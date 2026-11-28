@@ -138,12 +138,12 @@ describe("barra inferior e módulo", () => {
     expect(destinoDoMais("/orcamentos")).toBeNull();
     expect(destinoDoMais("/orcamento/contratos/abc")).toBe("/orcamento/contratos/novo");
   });
-  it("só Pagamentos ainda não está pronta", () => {
+  it("todas as abas do módulo estão prontas", () => {
     expect(ABAS_ORCAMENTO.map((a) => [a.v, a.pronta])).toEqual([
       ["orcamento", true],
       ["contratos", true],
       ["medicoes", true],
-      ["pagamentos", false],
+      ["pagamentos", true],
     ]);
   });
 });

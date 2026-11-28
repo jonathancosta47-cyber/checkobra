@@ -114,7 +114,7 @@ export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; desc
     {
       v: "pagamentos",
       l: "Pagamentos",
-      pronta: false,
+      pronta: true,
       descricao:
         "Programação dos pagamentos das medições aprovadas: vencimentos, fluxo de caixa por semana e mês e previsto x realizado.",
     },
