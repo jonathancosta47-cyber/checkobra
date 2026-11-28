@@ -14,15 +14,38 @@ import { Route as EmpreiteirosRouteImport } from './routes/empreiteiros'
 import { Route as EmpresaRouteImport } from './routes/empresa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NovaRouteImport } from './routes/nova'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as RelatoriosRouteImport } from './routes/relatorios'
+import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
+import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
+import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
+import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
+import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
 import { Route as EntregasIndexRouteImport } from './routes/entregas.index'
 import { Route as EntregasIdRouteImport } from './routes/entregas.$id'
 import { Route as EntregasNovaRouteImport } from './routes/entregas.nova'
 import { Route as EntregasSenhaRouteImport } from './routes/entregas.senha'
 import { Route as FvsIndexRouteImport } from './routes/fvs.index'
 import { Route as FvsIdRouteImport } from './routes/fvs.$id'
+import { Route as FvsEmpreiteirosRouteImport } from './routes/fvs.empreiteiros'
 import { Route as FvsModelosRouteImport } from './routes/fvs.modelos'
 import { Route as FvsNovaRouteImport } from './routes/fvs.nova'
 import { Route as OrdemIdRouteImport } from './routes/ordem.$id'
+import { Route as OsIndexRouteImport } from './routes/os.index'
+import { Route as OsIdRouteImport } from './routes/os.$id'
+import { Route as OsNovaRouteImport } from './routes/os.nova'
+import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.index'
+import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
+import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
+import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento.sequencia'
+import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
+import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
+import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
+import { Route as ConfiguracoesModelosIndexRouteImport } from './routes/configuracoes.modelos.index'
+import { Route as ConfiguracoesModelosIdRouteImport } from './routes/configuracoes.modelos.$id'
+import { Route as ConfiguracoesModelosNovoRouteImport } from './routes/configuracoes.modelos.novo'
+import { Route as EmpreendimentosIdIndexRouteImport } from './routes/empreendimentos.$id.index'
+import { Route as EmpreendimentosIdEstruturaRouteImport } from './routes/empreendimentos.$id.estrutura'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,6 +70,42 @@ const LoginRoute = LoginRouteImport.update({
 const NovaRoute = NovaRouteImport.update({
   id: '/nova',
   path: '/nova',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RelatoriosRoute = RelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
+  id: '/configuracoes/',
+  path: '/configuracoes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesEmpreiteirosRoute =
+  ConfiguracoesEmpreiteirosRouteImport.update({
+    id: '/configuracoes/empreiteiros',
+    path: '/configuracoes/empreiteiros',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ConfiguracoesEmpresaRoute = ConfiguracoesEmpresaRouteImport.update({
+  id: '/configuracoes/empresa',
+  path: '/configuracoes/empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesPadraoRoute = ConfiguracoesPadraoRouteImport.update({
+  id: '/configuracoes/padrao',
+  path: '/configuracoes/padrao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmpreendimentosNovoRoute = EmpreendimentosNovoRouteImport.update({
+  id: '/empreendimentos/novo',
+  path: '/empreendimentos/novo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntregasIndexRoute = EntregasIndexRouteImport.update({
@@ -79,6 +138,11 @@ const FvsIdRoute = FvsIdRouteImport.update({
   path: '/fvs/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FvsEmpreiteirosRoute = FvsEmpreiteirosRouteImport.update({
+  id: '/fvs/empreiteiros',
+  path: '/fvs/empreiteiros',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FvsModelosRoute = FvsModelosRouteImport.update({
   id: '/fvs/modelos',
   path: '/fvs/modelos',
@@ -94,6 +158,84 @@ const OrdemIdRoute = OrdemIdRouteImport.update({
   path: '/ordem/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OsIndexRoute = OsIndexRouteImport.update({
+  id: '/os/',
+  path: '/os/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OsIdRoute = OsIdRouteImport.update({
+  id: '/os/$id',
+  path: '/os/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OsNovaRoute = OsNovaRouteImport.update({
+  id: '/os/nova',
+  path: '/os/nova',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoIndexRoute = PlanejamentoIndexRouteImport.update({
+  id: '/planejamento/',
+  path: '/planejamento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoIdRoute = PlanejamentoIdRouteImport.update({
+  id: '/planejamento/$id',
+  path: '/planejamento/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoNovaRoute = PlanejamentoNovaRouteImport.update({
+  id: '/planejamento/nova',
+  path: '/planejamento/nova',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoSequenciaRoute = PlanejamentoSequenciaRouteImport.update({
+  id: '/planejamento/sequencia',
+  path: '/planejamento/sequencia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
+  id: '/vistorias/',
+  path: '/vistorias/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VistoriasIdRoute = VistoriasIdRouteImport.update({
+  id: '/vistorias/$id',
+  path: '/vistorias/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VistoriasNovaRoute = VistoriasNovaRouteImport.update({
+  id: '/vistorias/nova',
+  path: '/vistorias/nova',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesModelosIndexRoute =
+  ConfiguracoesModelosIndexRouteImport.update({
+    id: '/configuracoes/modelos/',
+    path: '/configuracoes/modelos/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ConfiguracoesModelosIdRoute = ConfiguracoesModelosIdRouteImport.update({
+  id: '/configuracoes/modelos/$id',
+  path: '/configuracoes/modelos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesModelosNovoRoute =
+  ConfiguracoesModelosNovoRouteImport.update({
+    id: '/configuracoes/modelos/novo',
+    path: '/configuracoes/modelos/novo',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const EmpreendimentosIdIndexRoute = EmpreendimentosIdIndexRouteImport.update({
+  id: '/empreendimentos/$id/',
+  path: '/empreendimentos/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmpreendimentosIdEstruturaRoute =
+  EmpreendimentosIdEstruturaRouteImport.update({
+    id: '/empreendimentos/$id/estrutura',
+    path: '/empreendimentos/$id/estrutura',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -101,15 +243,38 @@ export interface FileRoutesByFullPath {
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/relatorios': typeof RelatoriosRoute
+  '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
+  '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
   '/entregas/senha': typeof EntregasSenhaRoute
   '/fvs/$id': typeof FvsIdRoute
+  '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/ordem/$id': typeof OrdemIdRoute
+  '/os/$id': typeof OsIdRoute
+  '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/vistorias/$id': typeof VistoriasIdRoute
+  '/vistorias/nova': typeof VistoriasNovaRoute
+  '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
+  '/os/': typeof OsIndexRoute
+  '/planejamento/': typeof PlanejamentoIndexRoute
+  '/vistorias/': typeof VistoriasIndexRoute
+  '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
+  '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
+  '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
+  '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,15 +282,38 @@ export interface FileRoutesByTo {
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/relatorios': typeof RelatoriosRoute
+  '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
+  '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
   '/entregas/senha': typeof EntregasSenhaRoute
   '/fvs/$id': typeof FvsIdRoute
+  '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/ordem/$id': typeof OrdemIdRoute
+  '/os/$id': typeof OsIdRoute
+  '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/vistorias/$id': typeof VistoriasIdRoute
+  '/vistorias/nova': typeof VistoriasNovaRoute
+  '/configuracoes': typeof ConfiguracoesIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
+  '/os': typeof OsIndexRoute
+  '/planejamento': typeof PlanejamentoIndexRoute
+  '/vistorias': typeof VistoriasIndexRoute
+  '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
+  '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
+  '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/modelos': typeof ConfiguracoesModelosIndexRoute
+  '/empreendimentos/$id': typeof EmpreendimentosIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,15 +322,38 @@ export interface FileRoutesById {
   '/empresa': typeof EmpresaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/relatorios': typeof RelatoriosRoute
+  '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
+  '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
   '/entregas/senha': typeof EntregasSenhaRoute
   '/fvs/$id': typeof FvsIdRoute
+  '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/ordem/$id': typeof OrdemIdRoute
+  '/os/$id': typeof OsIdRoute
+  '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/vistorias/$id': typeof VistoriasIdRoute
+  '/vistorias/nova': typeof VistoriasNovaRoute
+  '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
+  '/os/': typeof OsIndexRoute
+  '/planejamento/': typeof PlanejamentoIndexRoute
+  '/vistorias/': typeof VistoriasIndexRoute
+  '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
+  '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
+  '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
+  '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -152,15 +363,38 @@ export interface FileRouteTypes {
     | '/empresa'
     | '/login'
     | '/nova'
+    | '/redefinir-senha'
+    | '/relatorios'
+    | '/configuracoes/empreiteiros'
+    | '/configuracoes/empresa'
+    | '/configuracoes/padrao'
+    | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
     | '/entregas/senha'
     | '/fvs/$id'
+    | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/ordem/$id'
+    | '/os/$id'
+    | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
+    | '/planejamento/sequencia'
+    | '/vistorias/$id'
+    | '/vistorias/nova'
+    | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
+    | '/os/'
+    | '/planejamento/'
+    | '/vistorias/'
+    | '/configuracoes/modelos/$id'
+    | '/configuracoes/modelos/novo'
+    | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/modelos/'
+    | '/empreendimentos/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -168,15 +402,38 @@ export interface FileRouteTypes {
     | '/empresa'
     | '/login'
     | '/nova'
+    | '/redefinir-senha'
+    | '/relatorios'
+    | '/configuracoes/empreiteiros'
+    | '/configuracoes/empresa'
+    | '/configuracoes/padrao'
+    | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
     | '/entregas/senha'
     | '/fvs/$id'
+    | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/ordem/$id'
+    | '/os/$id'
+    | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
+    | '/planejamento/sequencia'
+    | '/vistorias/$id'
+    | '/vistorias/nova'
+    | '/configuracoes'
     | '/entregas'
     | '/fvs'
+    | '/os'
+    | '/planejamento'
+    | '/vistorias'
+    | '/configuracoes/modelos/$id'
+    | '/configuracoes/modelos/novo'
+    | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/modelos'
+    | '/empreendimentos/$id'
   id:
     | '__root__'
     | '/'
@@ -184,15 +441,38 @@ export interface FileRouteTypes {
     | '/empresa'
     | '/login'
     | '/nova'
+    | '/redefinir-senha'
+    | '/relatorios'
+    | '/configuracoes/empreiteiros'
+    | '/configuracoes/empresa'
+    | '/configuracoes/padrao'
+    | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
     | '/entregas/senha'
     | '/fvs/$id'
+    | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/ordem/$id'
+    | '/os/$id'
+    | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
+    | '/planejamento/sequencia'
+    | '/vistorias/$id'
+    | '/vistorias/nova'
+    | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
+    | '/os/'
+    | '/planejamento/'
+    | '/vistorias/'
+    | '/configuracoes/modelos/$id'
+    | '/configuracoes/modelos/novo'
+    | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/modelos/'
+    | '/empreendimentos/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,15 +481,38 @@ export interface RootRouteChildren {
   EmpresaRoute: typeof EmpresaRoute
   LoginRoute: typeof LoginRoute
   NovaRoute: typeof NovaRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  RelatoriosRoute: typeof RelatoriosRoute
+  ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
+  ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
+  ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
+  EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
   EntregasIdRoute: typeof EntregasIdRoute
   EntregasNovaRoute: typeof EntregasNovaRoute
   EntregasSenhaRoute: typeof EntregasSenhaRoute
   FvsIdRoute: typeof FvsIdRoute
+  FvsEmpreiteirosRoute: typeof FvsEmpreiteirosRoute
   FvsModelosRoute: typeof FvsModelosRoute
   FvsNovaRoute: typeof FvsNovaRoute
   OrdemIdRoute: typeof OrdemIdRoute
+  OsIdRoute: typeof OsIdRoute
+  OsNovaRoute: typeof OsNovaRoute
+  PlanejamentoIdRoute: typeof PlanejamentoIdRoute
+  PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
+  PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
+  VistoriasIdRoute: typeof VistoriasIdRoute
+  VistoriasNovaRoute: typeof VistoriasNovaRoute
+  ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
+  OsIndexRoute: typeof OsIndexRoute
+  PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
+  VistoriasIndexRoute: typeof VistoriasIndexRoute
+  ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
+  ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
+  EmpreendimentosIdEstruturaRoute: typeof EmpreendimentosIdEstruturaRoute
+  ConfiguracoesModelosIndexRoute: typeof ConfiguracoesModelosIndexRoute
+  EmpreendimentosIdIndexRoute: typeof EmpreendimentosIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -247,6 +550,55 @@ declare module '@tanstack/react-router' {
       path: '/nova'
       fullPath: '/nova'
       preLoaderRoute: typeof NovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/relatorios': {
+      id: '/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof RelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/': {
+      id: '/configuracoes/'
+      path: '/configuracoes'
+      fullPath: '/configuracoes/'
+      preLoaderRoute: typeof ConfiguracoesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/empreiteiros': {
+      id: '/configuracoes/empreiteiros'
+      path: '/configuracoes/empreiteiros'
+      fullPath: '/configuracoes/empreiteiros'
+      preLoaderRoute: typeof ConfiguracoesEmpreiteirosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/empresa': {
+      id: '/configuracoes/empresa'
+      path: '/configuracoes/empresa'
+      fullPath: '/configuracoes/empresa'
+      preLoaderRoute: typeof ConfiguracoesEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/padrao': {
+      id: '/configuracoes/padrao'
+      path: '/configuracoes/padrao'
+      fullPath: '/configuracoes/padrao'
+      preLoaderRoute: typeof ConfiguracoesPadraoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empreendimentos/novo': {
+      id: '/empreendimentos/novo'
+      path: '/empreendimentos/novo'
+      fullPath: '/empreendimentos/novo'
+      preLoaderRoute: typeof EmpreendimentosNovoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entregas/': {
@@ -291,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FvsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fvs/empreiteiros': {
+      id: '/fvs/empreiteiros'
+      path: '/fvs/empreiteiros'
+      fullPath: '/fvs/empreiteiros'
+      preLoaderRoute: typeof FvsEmpreiteirosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fvs/modelos': {
       id: '/fvs/modelos'
       path: '/fvs/modelos'
@@ -312,6 +671,111 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/os/': {
+      id: '/os/'
+      path: '/os'
+      fullPath: '/os/'
+      preLoaderRoute: typeof OsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/os/$id': {
+      id: '/os/$id'
+      path: '/os/$id'
+      fullPath: '/os/$id'
+      preLoaderRoute: typeof OsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/os/nova': {
+      id: '/os/nova'
+      path: '/os/nova'
+      fullPath: '/os/nova'
+      preLoaderRoute: typeof OsNovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/': {
+      id: '/planejamento/'
+      path: '/planejamento'
+      fullPath: '/planejamento/'
+      preLoaderRoute: typeof PlanejamentoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/$id': {
+      id: '/planejamento/$id'
+      path: '/planejamento/$id'
+      fullPath: '/planejamento/$id'
+      preLoaderRoute: typeof PlanejamentoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/nova': {
+      id: '/planejamento/nova'
+      path: '/planejamento/nova'
+      fullPath: '/planejamento/nova'
+      preLoaderRoute: typeof PlanejamentoNovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/sequencia': {
+      id: '/planejamento/sequencia'
+      path: '/planejamento/sequencia'
+      fullPath: '/planejamento/sequencia'
+      preLoaderRoute: typeof PlanejamentoSequenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vistorias/': {
+      id: '/vistorias/'
+      path: '/vistorias'
+      fullPath: '/vistorias/'
+      preLoaderRoute: typeof VistoriasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vistorias/$id': {
+      id: '/vistorias/$id'
+      path: '/vistorias/$id'
+      fullPath: '/vistorias/$id'
+      preLoaderRoute: typeof VistoriasIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vistorias/nova': {
+      id: '/vistorias/nova'
+      path: '/vistorias/nova'
+      fullPath: '/vistorias/nova'
+      preLoaderRoute: typeof VistoriasNovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/modelos/': {
+      id: '/configuracoes/modelos/'
+      path: '/configuracoes/modelos'
+      fullPath: '/configuracoes/modelos/'
+      preLoaderRoute: typeof ConfiguracoesModelosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/modelos/$id': {
+      id: '/configuracoes/modelos/$id'
+      path: '/configuracoes/modelos/$id'
+      fullPath: '/configuracoes/modelos/$id'
+      preLoaderRoute: typeof ConfiguracoesModelosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/modelos/novo': {
+      id: '/configuracoes/modelos/novo'
+      path: '/configuracoes/modelos/novo'
+      fullPath: '/configuracoes/modelos/novo'
+      preLoaderRoute: typeof ConfiguracoesModelosNovoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empreendimentos/$id/': {
+      id: '/empreendimentos/$id/'
+      path: '/empreendimentos/$id'
+      fullPath: '/empreendimentos/$id/'
+      preLoaderRoute: typeof EmpreendimentosIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empreendimentos/$id/estrutura': {
+      id: '/empreendimentos/$id/estrutura'
+      path: '/empreendimentos/$id/estrutura'
+      fullPath: '/empreendimentos/$id/estrutura'
+      preLoaderRoute: typeof EmpreendimentosIdEstruturaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -321,15 +785,38 @@ const rootRouteChildren: RootRouteChildren = {
   EmpresaRoute: EmpresaRoute,
   LoginRoute: LoginRoute,
   NovaRoute: NovaRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
+  RelatoriosRoute: RelatoriosRoute,
+  ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
+  ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
+  ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
+  EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
   EntregasIdRoute: EntregasIdRoute,
   EntregasNovaRoute: EntregasNovaRoute,
   EntregasSenhaRoute: EntregasSenhaRoute,
   FvsIdRoute: FvsIdRoute,
+  FvsEmpreiteirosRoute: FvsEmpreiteirosRoute,
   FvsModelosRoute: FvsModelosRoute,
   FvsNovaRoute: FvsNovaRoute,
   OrdemIdRoute: OrdemIdRoute,
+  OsIdRoute: OsIdRoute,
+  OsNovaRoute: OsNovaRoute,
+  PlanejamentoIdRoute: PlanejamentoIdRoute,
+  PlanejamentoNovaRoute: PlanejamentoNovaRoute,
+  PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
+  VistoriasIdRoute: VistoriasIdRoute,
+  VistoriasNovaRoute: VistoriasNovaRoute,
+  ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
+  OsIndexRoute: OsIndexRoute,
+  PlanejamentoIndexRoute: PlanejamentoIndexRoute,
+  VistoriasIndexRoute: VistoriasIndexRoute,
+  ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
+  ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,
+  EmpreendimentosIdEstruturaRoute: EmpreendimentosIdEstruturaRoute,
+  ConfiguracoesModelosIndexRoute: ConfiguracoesModelosIndexRoute,
+  EmpreendimentosIdIndexRoute: EmpreendimentosIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

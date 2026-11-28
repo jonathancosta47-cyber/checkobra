@@ -1,57 +1,109 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { loadInspections, type FvsInspection } from "@/lib/fvs";
+import { listarInspecoes } from "@/lib/fvs-store";
+import { numeroFvs, type InspecaoResumo } from "@/lib/fvs-db";
+import type { Empreendimento } from "@/lib/empreendimentos";
+import { filtrarFvs, modelosDasFvs, progressoFvs, type FiltroPendencia, type FiltroStatusFvs } from "@/lib/modules";
+import { BuscaCard, CardItem, Etiqueta, Pagina, Pilulas, SeletorFiltro, Vazio } from "@/components/modulos";
+import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 
 export const Route = createFileRoute("/fvs/")({
   head: () => ({
     meta: [
-      { title: "FVS — Fichas de Verificação de Serviço" },
-      { name: "description", content: "Vistorias FVS para obras com checklist, fotos e assinatura." },
-      { property: "og:title", content: "FVS — Fichas de Verificação de Serviço" },
-      { property: "og:description", content: "Vistorias de obra com checklist e assinatura." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "FVS — Ficha de Verificação de Serviço — CheckObra" },
+      { name: "description", content: "Fichas de verificação de serviço da obra." },
     ],
   }),
-  component: FvsList,
+  component: Page,
 });
 
-function FvsList() {
-  const [list, setList] = useState<FvsInspection[]>([]);
-  useEffect(() => setList(loadInspections()), []);
+function Page() {
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-4 pb-28 pt-6">
-      <Link to="/" className="text-sm text-muted-foreground">← Ordens de serviço</Link>
-      <header className="mb-6 mt-2 flex items-end justify-between gap-3">
-        <div><p className="eyebrow">Obras</p><h1 className="font-display text-4xl font-bold">Vistorias FVS</h1></div>
-        <div className="flex flex-wrap justify-end gap-2"><Link to="/empreiteiros" className="btn-ghost">Empreiteiros</Link><Link to="/fvs/modelos" className="btn-ghost">Modelos de FVS</Link></div>
-      </header>
-      <Link to="/entregas" className="btn-ghost mb-5">Entrega de apartamentos →</Link>
-      {list.length === 0 ? (
-        <div className="panel text-center text-muted-foreground">
-          <p className="font-display text-lg text-foreground">Nenhuma vistoria ainda</p>
-          <p className="mt-1 text-sm">Toque em “Nova FVS” para começar.</p>
-        </div>
+    <Pagina>
+      <ComEmpreendimento>{(emp) => <ListaFvs key={emp.id} emp={emp} />}</ComEmpreendimento>
+    </Pagina>
+  );
+}
+
+const FILTRO_NC: { v: FiltroPendencia; l: string }[] = [
+  { v: "todas", l: "Todas" },
+  { v: "com", l: "Com NC" },
+  { v: "sem", l: "Sem NC" },
+];
+const FILTRO_STATUS: { v: FiltroStatusFvs; l: string }[] = [
+  { v: "todas", l: "Qualquer status" },
+  { v: "rascunho", l: "Em andamento" },
+  { v: "concluida", l: "Concluídas" },
+];
+
+function ListaFvs({ emp }: { emp: Empreendimento }) {
+  const [list, setList] = useState<InspecaoResumo[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [q, setQ] = useState("");
+  const [nc, setNc] = useState<FiltroPendencia>("todas");
+  const [status, setStatus] = useState<FiltroStatusFvs>("todas");
+  const [modelo, setModelo] = useState("");
+
+  useEffect(() => {
+    listarInspecoes(emp.id)
+      .then(setList)
+      .catch(() => setErro("Não foi possível carregar as FVS."))
+      .finally(() => setCarregando(false));
+  }, [emp.id]);
+  const lista = filtrarFvs(list, { q, nc, status, modelo });
+
+  return (
+    <>
+      <BuscaCard label="Buscar FVS" placeholder="Nº, modelo, obra ou local" value={q} onChange={setQ} />
+
+
+      <div className="mt-4 space-y-3">
+        <Pilulas label="Filtrar por não conformidade" opcoes={FILTRO_NC} valor={nc} onChange={setNc} />
+        <Pilulas label="Filtrar por status" opcoes={FILTRO_STATUS} valor={status} onChange={setStatus} />
+        <SeletorFiltro label="Filtrar por modelo" todos="Todos os modelos" valor={modelo} onChange={setModelo} opcoes={modelosDasFvs(list)} />
+      </div>
+
+      {erro && <p role="alert" className="obra-alerta-erro mt-4">{erro}</p>}
+      {carregando ? (
+        <p role="status" className="mt-6 text-center text-obra-suave">Carregando…</p>
       ) : (
-        <ul className="space-y-3">
-          {list.map((i) => {
-            const nc = i.items.filter((x) => x.result === "NC").length;
-            return (
-              <li key={i.id}>
-                <Link to="/fvs/$id" params={{ id: i.id }} className="panel flex items-center gap-4 transition hover:border-primary">
-                  <span className="font-display text-2xl font-bold text-primary">#{String(i.number).padStart(4, "0")}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{i.templateName}</p>
-                    <p className="truncate text-sm text-muted-foreground">{i.obra || "—"} · {i.local || "—"} · {new Date(i.createdAt).toLocaleDateString("pt-BR")}</p>
-                  </div>
-                  <span className={`badge ${nc ? "badge-aberta" : "badge-concluida"}`}>{nc ? `${nc} NC` : "OK"}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <p className="mb-3 mt-4 text-sm font-bold text-obra-suave">
+            {lista.length} de {list.length} fichas
+          </p>
+          {lista.length === 0 ? (
+            <Vazio
+              modulo="fvs"
+              titulo={list.length ? "Nenhuma FVS com esses filtros" : "Nenhuma FVS ainda"}
+              texto={list.length ? "Limpe a busca ou escolha outro filtro." : "Toque no + para preencher a primeira."}
+            />
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {lista.map((i) => (
+                <CardItem
+                  key={i.id}
+                  modulo="fvs"
+                  id={i.id}
+                  numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
+                  titulo={i.modelo || "Sem modelo"}
+                  detalhe={i.local || "—"}
+                  etiqueta={
+                    i.nc ? (
+                      <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
+                    ) : i.status === "rascunho" ? (
+                      <Etiqueta tom="andamento">Em andamento</Etiqueta>
+                    ) : (
+                      <Etiqueta tom="ok">Conforme</Etiqueta>
+                    )
+                  }
+                  progresso={progressoFvs(i)}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       )}
-      <Link to="/fvs/nova" className="btn-primary fixed bottom-6 left-1/2 -translate-x-1/2 shadow-lg">+ Nova FVS</Link>
-    </main>
+    </>
   );
 }

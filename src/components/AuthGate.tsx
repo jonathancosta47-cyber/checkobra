@@ -1,19 +1,24 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
-import { getSession, isPublicPath, onSessionChange } from "@/lib/field-auth";
+import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
+import { getSession, isPublicPath, onSessionChange, type FieldSession } from "@/lib/field-auth";
+import { AppShell } from "@/components/AppShell";
 
 // A sessão do Supabase fica no navegador, então a checagem só acontece no cliente.
 // Até lá, páginas protegidas não aparecem (evita mostrar conteúdo e depois redirecionar).
 export function AuthGate({ children }: { children: ReactNode }) {
   const { pathname, href } = useLocation();
   const navigate = useNavigate();
-  const isPublic = isPublicPath(pathname);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // Numa navegação, o endereço muda antes da tela: decidir pela página que ainda está
+  // desenhada evita mostrar uma tela logada sem a moldura (ex.: "/" indo para "/login").
+  const telaAtual = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
+  const isPublic = isPublicPath(telaAtual);
+  // undefined = ainda verificando; null = sem login
+  const [session, setSession] = useState<FieldSession | null | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
-    getSession().then((s) => active && setSignedIn(!!s));
-    const stop = onSessionChange((s) => setSignedIn(!!s));
+    getSession().then((s) => active && setSession(s));
+    const stop = onSessionChange((s) => setSession(s));
     return () => {
       active = false;
       stop();
@@ -21,10 +26,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (signedIn === false && !isPublic) {
+    if (session === null && !isPublicPath(pathname)) {
       navigate({ to: "/login", search: { redirect: href }, replace: true });
     }
-  }, [signedIn, isPublic, href, navigate]);
+  }, [session, pathname, href, navigate]);
 
-  return isPublic || signedIn ? <>{children}</> : null;
+  if (isPublic) return <>{children}</>;
+  if (!session) return null;
+  return <AppShell session={session}>{children}</AppShell>;
 }

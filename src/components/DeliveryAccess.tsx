@@ -30,14 +30,10 @@ export function DeliveryAccess({ children }: { children: ReactNode }) {
         Carregando…
       </p>
     );
+  // O botão Sair fica na barra do topo (AuthGate), comum a todas as páginas.
   if (signed)
     return (
       <>
-        <div className="no-print mb-4 flex justify-end">
-          <Button variant="ghost" onClick={() => supabase.auth.signOut()}>
-            Sair da conta
-          </Button>
-        </div>
         {children}
       </>
     );
@@ -66,7 +62,7 @@ export function DeliveryAccess({ children }: { children: ReactNode }) {
             const { data, error } =
               mode === "reset"
                 ? await supabase.auth.resetPasswordForEmail(email, {
-                    redirectTo: window.location.origin + "/entregas/senha",
+                    redirectTo: window.location.origin + "/redefinir-senha",
                   })
                 : mode === "signup"
                   ? await supabase.auth.signUp({
@@ -121,7 +117,7 @@ export function DeliveryAccess({ children }: { children: ReactNode }) {
             onClick={async () => {
               const { error } = await supabase.auth.signInWithOAuth({
                 provider: "google",
-                options: { redirectTo: window.location.origin + "/entregas" },
+                options: { redirectTo: window.location.origin + "/vistorias" },
               });
               if (error) setMessage("Não foi possível entrar com Google.");
             }}

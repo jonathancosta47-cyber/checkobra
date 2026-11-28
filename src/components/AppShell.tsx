@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Building2, CalendarRange, ChevronDown, ClipboardCheck, FileBarChart, Home, LogOut, Plus, Settings, Wrench, X, type LucideIcon } from "lucide-react";
+import { signOut, type FieldSession } from "@/lib/field-auth";
+import { destinoDoMais, emPlanejamento, moduloDaRota, MODULOS, PLANEJAMENTO } from "@/lib/modules";
+import { ICONE_MODULO } from "@/components/modulos";
+import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
+import { gerencia } from "@/lib/fvs-db";
+import { EmpreendimentoProvider, EscolherEmpreendimento, useEmpreendimentos } from "@/components/EmpreendimentoContext";
+
+// Títulos do cabeçalho por rota (só apresentação).
+const TITULOS: [prefixo: string, titulo: string][] = [
+  ["/os/nova", "Ordem de serviço"],
+  ["/os/", "Ordem de serviço"],
+  ["/os", "Ordens de Serviço"],
+  ["/vistorias/nova", "Vistoria de entrega"],
+  ["/vistorias/", "Vistoria de entrega"],
+  ["/vistorias", "Vistorias de entrega"],
+  ["/fvs/nova", "Ficha FVS"],
+  ["/fvs/", "Ficha FVS"],
+  ["/fvs", "FVS"],
+  ["/planejamento/nova", "Nova tarefa"],
+  ["/planejamento/sequencia", "Sequenciamento"],
+  ["/planejamento/", "Tarefa"],
+  ["/planejamento", "Last Planner"],
+  ["/relatorios", "Relatórios"],
+  ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
+  ["/configuracoes/modelos/", "Modelo de FVS"],
+  ["/configuracoes/modelos", "Modelos de FVS"],
+  ["/configuracoes/empreiteiros", "Empreiteiros"],
+  ["/configuracoes/empresa", "Empresa"],
+  ["/configuracoes/padrao", "Modelos padrão"],
+  ["/configuracoes", "Configurações"],
+  ["/empreendimentos/novo", "Novo empreendimento"],
+];
+// Rotas /empreendimentos/<id>/estrutura e /empreendimentos/<id>
+const TITULO_EMPREENDIMENTO = (p: string) => (p.endsWith("/estrutura") ? "Estrutura" : "Empreendimento");
+export function tituloDaRota(pathname: string) {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  const hit = TITULOS.find(([pre]) => (pre.endsWith("/") ? p.startsWith(pre) : p === pre || p.startsWith(pre + "/")));
+  if (hit) return hit[1];
+  if (p.startsWith("/empreendimentos/")) return TITULO_EMPREENDIMENTO(p);
+  return p === "/" ? "Empreendimentos" : "CheckObra";
+}
+
+// Moldura das páginas logadas: cabeçalho laranja + barra de navegação inferior.
+// Carrega a empresa (perfil) uma vez para o app inteiro: sem empresa, todas as abas
+// mostram "Criar empresa / Tenho convite". Nada disso aparece na impressão/PDF (no-print).
+export function AppShell({ session, children }: { session: FieldSession; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const { perfil, carregando, erro, recarregar } = usePerfilCarregado();
+  const titulo = tituloDaRota(pathname);
+
+  if (perfil)
+    return (
+      <PerfilValor perfil={perfil}>
+        <EmpreendimentoProvider>
+          <Moldura
+            pathname={pathname}
+            cabecalho={<AppHeader title={titulo} subtitulo={perfil.empresaNome} seletor={<SeletorEmpreendimento />} configuracoes={gerencia(perfil.papel)} />}
+          >
+            {children}
+          </Moldura>
+        </EmpreendimentoProvider>
+      </PerfilValor>
+    );
+  return (
+    <Moldura pathname={pathname} semNav cabecalho={<AppHeader title="CheckObra" subtitulo={session.email} />}>
+      <main className="mx-auto w-full max-w-3xl px-4 pb-6">
+        <div className="relative z-10 -mt-7">
+          {carregando ? (
+            <p role="status" className="obra-card p-5 text-center text-obra-suave">Carregando…</p>
+          ) : erro ? (
+            <div className="obra-card space-y-3 p-5 text-center">
+              <p role="alert" className="obra-alerta-erro">Não foi possível carregar sua empresa. Verifique a internet.</p>
+              <button type="button" className="obra-btn w-full" onClick={recarregar}>Tentar de novo</button>
+            </div>
+          ) : (
+            <SemEmpresa onPronto={recarregar} />
+          )}
+        </div>
+      </main>
+    </Moldura>
+  );
+}
+
+function Moldura({ pathname, cabecalho, children, semNav }: { pathname: string; cabecalho: ReactNode; children: ReactNode; semNav?: boolean }) {
+  return (
+    <div className="min-h-dvh bg-obra-fundo">
+      {cabecalho}
+      <div className="obra-com-nav">{children}</div>
+      {!semNav && <BottomNav pathname={pathname} />}
+    </div>
+  );
+}
+
+function AppHeader({ title, subtitulo, seletor, configuracoes }: { title: string; subtitulo: string; seletor?: ReactNode; configuracoes?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <header className="obra-cabecalho no-print relative z-0">
+      <div className="mx-auto max-w-3xl px-3 pb-10 pt-3">
+        <div className="flex items-center gap-2">
+          {/* Configurações: só admin e engenheiro */}
+          {configuracoes ? (
+            <Link to="/configuracoes" className="obra-icone-btn" aria-label="Configurações" title="Configurações">
+              <Settings className="h-5 w-5" aria-hidden />
+            </Link>
+          ) : (
+            <span className="w-12 shrink-0" aria-hidden />
+          )}
+          <div className="min-w-0 flex-1 text-center">
+            <h1 className="truncate text-lg font-extrabold leading-tight">{title}</h1>
+            <p className="truncate text-xs font-semibold opacity-80" title={subtitulo}>
+              {subtitulo}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="obra-icone-btn"
+            aria-label={busy ? "Saindo…" : "Sair"}
+            title="Sair"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              // ao sair, o AuthGate percebe e leva para /login
+              await signOut().finally(() => setBusy(false));
+            }}
+          >
+            <LogOut className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+        {seletor && <div className="mt-2 flex justify-center">{seletor}</div>}
+      </div>
+    </header>
+  );
+}
+
+// Botão no cabeçalho com o empreendimento atual; abre a lista para trocar.
+function SeletorEmpreendimento() {
+  const { atual } = useEmpreendimentos();
+  const [aberto, setAberto] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setAberto(false), [pathname]);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        aria-haspopup="dialog"
+        className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-obra-card/45 px-4 text-sm font-extrabold transition hover:bg-obra-card/70"
+      >
+        <Building2 className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="truncate">{atual ? atual.nome : "Escolher empreendimento"}</span>
+        <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+      </button>
+      {aberto && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Trocar empreendimento">
+          <button type="button" className="absolute inset-0 bg-obra-grafite/40" aria-label="Fechar" onClick={() => setAberto(false)} />
+          <div className="absolute inset-x-0 top-4 mx-auto max-w-lg px-3 text-left text-obra-grafite">
+            <EscolherEmpreendimento titulo="Trocar empreendimento" onEscolhido={() => setAberto(false)} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+type Item = { to: "/" | "/os" | "/planejamento" | "/vistorias" | "/fvs" | "/relatorios"; label: string; icon: LucideIcon };
+const ESQUERDA: Item[] = [
+  { to: "/", label: "Início", icon: Home },
+  { to: "/os", label: "OS", icon: Wrench },
+  { to: "/planejamento", label: "Planejar", icon: CalendarRange },
+];
+const DIREITA: Item[] = [
+  { to: "/vistorias", label: "Vistorias", icon: Building2 },
+  { to: "/fvs", label: "FVS", icon: ClipboardCheck },
+  { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
+];
+const estaEm = (pathname: string, to: Item["to"]) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/"));
+
+function BottomNav({ pathname: bruto }: { pathname: string }) {
+  const pathname = bruto.replace(/\/+$/, "") || "/";
+  const navigate = useNavigate();
+  const [menu, setMenu] = useState(false);
+  const destino = destinoDoMais(pathname);
+  useEffect(() => setMenu(false), [pathname]);
+
+  const item = (i: Item) => {
+    const ativo = estaEm(pathname, i.to);
+    const Icon = i.icon;
+    return (
+      <Link
+        key={i.to}
+        to={i.to}
+        aria-current={ativo ? "page" : undefined}
+        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
+      >
+        <span className={`flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}>
+          <Icon className="h-5 w-5" aria-hidden strokeWidth={ativo ? 2.5 : 2} />
+        </span>
+        <span className="max-w-full truncate">{i.label}</span>
+      </Link>
+    );
+  };
+
+  const modulo = moduloDaRota(pathname);
+  const rotuloMais = modulo ? MODULOS[modulo].novoRotulo : emPlanejamento(pathname) ? PLANEJAMENTO.novoRotulo : "Novo";
+
+  return (
+    <>
+      {menu && <MenuNovo onClose={() => setMenu(false)} />}
+      <nav
+        aria-label="Navegação principal"
+        className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-card shadow-[0_-8px_24px_-12px_oklch(0.235_0_0/0.25)]"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        {/* 3 itens + botão central + 3 itens: o centro tem largura fixa para o "+" (64 px) e o rótulo dele;
+            as 6 laterais dividem o resto (~52 px cada a 390 px, o bastante para "Relatórios"). */}
+        <div
+          className="mx-auto grid max-w-lg grid-cols-[repeat(3,minmax(0,1fr))_4.5rem_repeat(3,minmax(0,1fr))] items-end px-1 pt-1.5 pb-1.5"
+          style={{ minHeight: "var(--obra-nav-altura)" }}
+        >
+          {ESQUERDA.map(item)}
+          <div className="flex flex-col items-center">
+            <button
+              type="button"
+              aria-label={destino ? rotuloMais : "Criar novo: escolher módulo"}
+              aria-haspopup={destino ? undefined : "dialog"}
+              aria-expanded={destino ? undefined : menu}
+              onClick={() => (destino ? navigate({ to: destino as "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" }) : setMenu((v) => !v))}
+              className="-mt-9 flex h-16 w-16 items-center justify-center rounded-full bg-obra-laranja text-obra-grafite shadow-obra ring-4 ring-obra-fundo transition hover:bg-obra-laranja-forte active:scale-95"
+            >
+              {menu ? <X className="h-8 w-8" strokeWidth={2.75} aria-hidden /> : <Plus className="h-8 w-8" strokeWidth={2.75} aria-hidden />}
+            </button>
+            <span className="mt-1 max-w-full truncate text-[11px] font-bold text-obra-grafite">{rotuloMais}</span>
+          </div>
+          {DIREITA.map(item)}
+        </div>
+      </nav>
+    </>
+  );
+}
+
+// Menu do "+" na Início e em Relatórios: escolher o que criar.
+function MenuNovo({ onClose }: { onClose: () => void }) {
+  const primeiro = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    primeiro.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
+  const onde = atual ? ` em ${atual.nome}` : "";
+  const opcoes: { chave: string; to: "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" | "/empreendimentos/novo"; rotulo: string; desc: string; Icone: LucideIcon }[] = [
+    ...(gerencia(perfil.papel)
+      ? [{ chave: "emp", to: "/empreendimentos/novo" as const, rotulo: "Novo empreendimento", desc: "Torres, pavimentos, unidades e áreas comuns", Icone: Building2 }]
+      : []),
+    { chave: "os", to: "/os/nova", rotulo: MODULOS.os.novoRotulo, desc: `Manutenção com cliente, fotos e assinaturas${onde}`, Icone: ICONE_MODULO.os },
+    { chave: "vistorias", to: "/vistorias/nova", rotulo: MODULOS.vistorias.novoRotulo, desc: `Entrega de unidade: cômodos e pendências${onde}`, Icone: ICONE_MODULO.vistorias },
+    { chave: "fvs", to: "/fvs/nova", rotulo: MODULOS.fvs.novoRotulo, desc: `Verificação de serviço${onde}`, Icone: ICONE_MODULO.fvs },
+    ...(gerencia(perfil.papel)
+      ? [{ chave: "lp", to: "/planejamento/nova" as const, rotulo: "Nova tarefa (Last Planner)", desc: `Programação semanal${onde}`, Icone: CalendarRange }]
+      : []),
+  ];
+  return (
+    <div className="no-print fixed inset-0 z-30" role="dialog" aria-modal="true" aria-label="O que você quer criar?">
+      <button type="button" className="absolute inset-0 bg-obra-grafite/40" aria-label="Fechar menu" onClick={onClose} />
+      <div
+        className="absolute inset-x-0 mx-auto max-w-lg px-3"
+        style={{ bottom: "calc(var(--obra-nav-altura) + env(safe-area-inset-bottom) + 1.25rem)" }}
+      >
+        <ul className="obra-card space-y-1 p-2">
+          {opcoes.map((o, k) => {
+            const Icone = o.Icone;
+            return (
+              <li key={o.chave}>
+                <Link
+                  ref={k === 0 ? primeiro : undefined}
+                  to={o.to}
+                  onClick={onClose}
+                  className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-obra-fundo focus:bg-obra-fundo"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+                    <Icone className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-extrabold text-obra-grafite">{o.rotulo}</span>
+                    <span className="block truncate text-xs text-obra-suave">{o.desc}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
