@@ -55,6 +55,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/orcamento/novo", "Novo orçamento"],
   ["/orcamento/contratos/novo", "Novo contrato"],
   ["/orcamento/contratos/", "Contrato"],
+  ["/orcamento/medicoes/", "Boletim de medição"],
   ["/orcamento/", "Orçamento"],
   ["/orcamento", "Orçamento e Medições"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],

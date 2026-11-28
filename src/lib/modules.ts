@@ -107,7 +107,7 @@ export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; desc
     {
       v: "medicoes",
       l: "Medições",
-      pronta: false,
+      pronta: true,
       descricao:
         "Boletins de medição dos empreiteiros sobre os itens do orçamento aprovado: quantidade medida, saldo, retenção e aprovação.",
     },

@@ -1167,6 +1167,216 @@ export type Database = {
           },
         ];
       };
+      medicao_anexos: {
+        Row: {
+          caminho: string;
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          id: string;
+          legenda: string;
+          medicao_id: string;
+          medicao_item_id: string | null;
+          nome: string;
+          tipo: string;
+        };
+        Insert: {
+          caminho: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          id?: string;
+          legenda?: string;
+          medicao_id: string;
+          medicao_item_id?: string | null;
+          nome?: string;
+          tipo?: string;
+        };
+        Update: {
+          caminho?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          id?: string;
+          legenda?: string;
+          medicao_id?: string;
+          medicao_item_id?: string | null;
+          nome?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicao_anexos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicao_anexos_empresa_id_medicao_id_fkey";
+            columns: ["empresa_id", "medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "medicao_anexos_medicao_item_id_fkey";
+            columns: ["medicao_item_id"];
+            isOneToOne: false;
+            referencedRelation: "medicao_itens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      medicao_itens: {
+        Row: {
+          contrato_item_id: string;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          justificativa: string;
+          medicao_id: string;
+          observacao: string;
+          quantidade: number;
+          quantidade_sugerida: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          contrato_item_id: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          justificativa?: string;
+          medicao_id: string;
+          observacao?: string;
+          quantidade?: number;
+          quantidade_sugerida?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          contrato_item_id?: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          justificativa?: string;
+          medicao_id?: string;
+          observacao?: string;
+          quantidade?: number;
+          quantidade_sugerida?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicao_itens_contrato_item_id_fkey";
+            columns: ["contrato_item_id"];
+            isOneToOne: false;
+            referencedRelation: "contrato_itens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicao_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medicao_itens_empresa_id_medicao_id_fkey";
+            columns: ["empresa_id", "medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      medicoes: {
+        Row: {
+          aprovada_em: string | null;
+          aprovada_por: string | null;
+          contrato_id: string;
+          created_at: string;
+          criado_por: string | null;
+          descontos: number;
+          descricao_descontos: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          enviada_em: string | null;
+          enviada_por: string | null;
+          id: string;
+          motivo_rejeicao: string;
+          numero: number;
+          observacoes: string;
+          periodo_fim: string;
+          periodo_inicio: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          contrato_id: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descontos?: number;
+          descricao_descontos?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          enviada_em?: string | null;
+          enviada_por?: string | null;
+          id?: string;
+          motivo_rejeicao?: string;
+          numero: number;
+          observacoes?: string;
+          periodo_fim: string;
+          periodo_inicio: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          contrato_id?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descontos?: number;
+          descricao_descontos?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          enviada_em?: string | null;
+          enviada_por?: string | null;
+          id?: string;
+          motivo_rejeicao?: string;
+          numero?: number;
+          observacoes?: string;
+          periodo_fim?: string;
+          periodo_inicio?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medicoes_empresa_id_contrato_id_fkey";
+            columns: ["empresa_id", "contrato_id"];
+            isOneToOne: false;
+            referencedRelation: "contratos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "medicoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "medicoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       modelo_itens: {
         Row: {
           created_at: string;
@@ -1894,13 +2104,22 @@ export type Database = {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
       };
+      medido_aprovado_antes: {
+        Args: { p_contrato_item: string; p_numero: number };
+        Returns: number;
+      };
       meu_papel: {
         Args: never;
         Returns: Database["public"]["Enums"]["papel_usuario"];
       };
       minha_empresa_id: { Args: never; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
+      pode_editar_arquivo_medicao: {
+        Args: { p_nome: string };
+        Returns: boolean;
+      };
       pode_editar_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
+      pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
         Returns: boolean;
