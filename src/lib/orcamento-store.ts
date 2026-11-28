@@ -299,3 +299,42 @@ export async function dadosParaAbc(
   }
   return { analitico, insumos };
 }
+
+// Para importar planilha: custo, descrição e unidade dos códigos na referência
+// (composição tem prioridade sobre insumo com o mesmo código).
+export async function baseSinapiDosCodigos(
+  referenciaId: string,
+  codigos: string[],
+): Promise<Map<string, { custo: number | null; descricao: string; unidade: string }>> {
+  const m = new Map<string, { custo: number | null; descricao: string; unidade: string }>();
+  const unicos = [...new Set(codigos.map((c) => c.replace(/^0+(?=\d)/, "")).filter(Boolean))];
+  for (const parte of emPartes(unicos)) {
+    const [ins, comp] = await Promise.all([
+      supabase
+        .from("sinapi_insumos")
+        .select("codigo, descricao, unidade, preco")
+        .eq("referencia_id", referenciaId)
+        .in("codigo", parte),
+      supabase
+        .from("sinapi_composicoes")
+        .select("codigo, descricao, unidade, custo_total")
+        .eq("referencia_id", referenciaId)
+        .in("codigo", parte),
+    ]);
+    falhou(ins.error);
+    falhou(comp.error);
+    for (const i of ins.data ?? [])
+      m.set(i.codigo, {
+        custo: i.preco === null ? null : Number(i.preco),
+        descricao: i.descricao,
+        unidade: i.unidade,
+      });
+    for (const c of comp.data ?? [])
+      m.set(c.codigo, {
+        custo: c.custo_total === null ? null : Number(c.custo_total),
+        descricao: c.descricao,
+        unidade: c.unidade,
+      });
+  }
+  return m;
+}

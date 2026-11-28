@@ -46,6 +46,7 @@ import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
 import { Route as ConfiguracoesImportacoesIndexRouteImport } from './routes/configuracoes.importacoes.index'
 import { Route as ConfiguracoesImportacoesCronogramaRouteImport } from './routes/configuracoes.importacoes.cronograma'
+import { Route as ConfiguracoesImportacoesOrcamentoRouteImport } from './routes/configuracoes.importacoes.orcamento'
 import { Route as ConfiguracoesImportacoesSinapiRouteImport } from './routes/configuracoes.importacoes.sinapi'
 import { Route as ConfiguracoesModelosIndexRouteImport } from './routes/configuracoes.modelos.index'
 import { Route as ConfiguracoesModelosIdRouteImport } from './routes/configuracoes.modelos.$id'
@@ -241,6 +242,12 @@ const ConfiguracoesImportacoesCronogramaRoute =
     path: '/configuracoes/importacoes/cronograma',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesImportacoesOrcamentoRoute =
+  ConfiguracoesImportacoesOrcamentoRouteImport.update({
+    id: '/configuracoes/importacoes/orcamento',
+    path: '/configuracoes/importacoes/orcamento',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesImportacoesSinapiRoute =
   ConfiguracoesImportacoesSinapiRouteImport.update({
     id: '/configuracoes/importacoes/sinapi',
@@ -313,6 +320,7 @@ export interface FileRoutesByFullPath {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -358,6 +366,7 @@ export interface FileRoutesByTo {
   '/planejamento': typeof PlanejamentoIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -404,6 +413,7 @@ export interface FileRoutesById {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -451,6 +461,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -496,6 +507,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/vistorias'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -541,6 +553,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -587,6 +600,7 @@ export interface RootRouteChildren {
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
+  ConfiguracoesImportacoesOrcamentoRoute: typeof ConfiguracoesImportacoesOrcamentoRoute
   ConfiguracoesImportacoesSinapiRoute: typeof ConfiguracoesImportacoesSinapiRoute
   ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
   ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
@@ -857,6 +871,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfiguracoesImportacoesCronogramaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/configuracoes/importacoes/orcamento': {
+      id: '/configuracoes/importacoes/orcamento'
+      path: '/configuracoes/importacoes/orcamento'
+      fullPath: '/configuracoes/importacoes/orcamento'
+      preLoaderRoute: typeof ConfiguracoesImportacoesOrcamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes/importacoes/sinapi': {
       id: '/configuracoes/importacoes/sinapi'
       path: '/configuracoes/importacoes/sinapi'
@@ -940,6 +961,8 @@ const rootRouteChildren: RootRouteChildren = {
   VistoriasIndexRoute: VistoriasIndexRoute,
   ConfiguracoesImportacoesCronogramaRoute:
     ConfiguracoesImportacoesCronogramaRoute,
+  ConfiguracoesImportacoesOrcamentoRoute:
+    ConfiguracoesImportacoesOrcamentoRoute,
   ConfiguracoesImportacoesSinapiRoute: ConfiguracoesImportacoesSinapiRoute,
   ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
   ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,

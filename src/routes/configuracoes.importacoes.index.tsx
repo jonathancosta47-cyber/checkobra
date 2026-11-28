@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarRange, ChevronRight, Database, Undo2, type LucideIcon } from "lucide-react";
+import {
+  Calculator,
+  CalendarRange,
+  ChevronRight,
+  Database,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -13,7 +20,10 @@ export const Route = createFileRoute("/configuracoes/importacoes/")({
 
 // Cada tipo de importação é uma opção desta lista (pronta para receber outras no futuro).
 type Opcao = {
-  to: "/configuracoes/importacoes/cronograma" | "/configuracoes/importacoes/sinapi";
+  to:
+    | "/configuracoes/importacoes/cronograma"
+    | "/configuracoes/importacoes/orcamento"
+    | "/configuracoes/importacoes/sinapi";
   titulo: string;
   desc: string;
   Icone: LucideIcon;
@@ -25,6 +35,12 @@ const OPCOES: Opcao[] = [
     titulo: "Importar cronograma",
     desc: "MS Project (XML) ou planilha (CSV/XLSX) para as tarefas do Last Planner",
     Icone: CalendarRange,
+  },
+  {
+    to: "/configuracoes/importacoes/orcamento",
+    titulo: "Importar planilha orçamentária",
+    desc: "Excel ou CSV com itens, códigos SINAPI, quantidades e custos",
+    Icone: Calculator,
   },
   {
     to: "/configuracoes/importacoes/sinapi",
