@@ -54,7 +54,7 @@ function Estrutura() {
 
   if (!locais) return <Pagina className="pt-5"><p role="status" className="text-center text-obra-suave">{erro || "Carregando…"}</p></Pagina>;
 
-  const alternar = (lid: string) => setAbertos((s) => { const n = new Set(s); n.has(lid) ? n.delete(lid) : n.add(lid); return n; });
+  const alternar = (lid: string) => setAbertos((s) => { const n = new Set(s); if (n.has(lid)) n.delete(lid); else n.add(lid); return n; });
 
   const executar = async (fn: () => Promise<void>, falha: string) => {
     setOcupado(true);
