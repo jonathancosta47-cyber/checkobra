@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, Plus } from "lucide-react";
+import { Building2, ChevronRight, FileBarChart, Plus } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
@@ -145,6 +145,23 @@ function Inicio() {
             })}
           </ul>
         )}
+        {/* Relatórios saiu da barra inferior: o atalho fica aqui para todos (o inspetor não vê
+            Configurações, onde admin e engenheiro também o encontram) */}
+        <Link
+          to="/relatorios"
+          className="obra-card flex min-h-18 items-center gap-3 px-4 py-4 transition active:scale-[0.99]"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+            <FileBarChart className="h-6 w-6" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-obra-grafite">Relatórios</span>
+            <span className="block text-sm text-obra-suave">
+              Indicadores e relatórios de OS, vistorias e FVS
+            </span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+        </Link>
       </div>
     </Pagina>
   );
