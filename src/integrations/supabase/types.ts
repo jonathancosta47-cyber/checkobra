@@ -584,6 +584,57 @@ export type Database = {
           },
         ];
       };
+      lp_importacoes: {
+        Row: {
+          arquivo: string;
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          formato: string;
+          id: string;
+          importadas: number;
+          total: number;
+        };
+        Insert: {
+          arquivo?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          formato: string;
+          id?: string;
+          importadas?: number;
+          total?: number;
+        };
+        Update: {
+          arquivo?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          formato?: string;
+          id?: string;
+          importadas?: number;
+          total?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_importacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_importacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lp_restricoes: {
         Row: {
           concluida_em: string | null;
@@ -657,10 +708,12 @@ export type Database = {
           empresa_id: string;
           executado: number;
           id: string;
+          importacao_id: string | null;
           inicio: string;
           local_id: string | null;
           nome: string;
           observacao: string;
+          origem: string;
           pacote: string;
           peso: number | null;
           termino: string;
@@ -678,10 +731,12 @@ export type Database = {
           empresa_id?: string;
           executado?: number;
           id?: string;
+          importacao_id?: string | null;
           inicio: string;
           local_id?: string | null;
           nome: string;
           observacao?: string;
+          origem?: string;
           pacote?: string;
           peso?: number | null;
           termino: string;
@@ -699,10 +754,12 @@ export type Database = {
           empresa_id?: string;
           executado?: number;
           id?: string;
+          importacao_id?: string | null;
           inicio?: string;
           local_id?: string | null;
           nome?: string;
           observacao?: string;
+          origem?: string;
           pacote?: string;
           peso?: number | null;
           termino?: string;
@@ -736,6 +793,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "empresas";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_tarefas_importacao_fk";
+            columns: ["empresa_id", "empreendimento_id", "importacao_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_importacoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
           },
         ];
       };

@@ -109,6 +109,7 @@ export async function criarTarefas(
     ...camposTarefa(d),
     empreendimento_id: empreendimentoId,
     codigo_sequencia: d.codigoSequencia,
+    origem: "sequencia",
   }));
   const { data, error } = await supabase.from("lp_tarefas").insert(linhas).select(COLUNAS_TAREFA);
   falhou(error);

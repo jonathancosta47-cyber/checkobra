@@ -23,6 +23,8 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/empreiteiros")).toBe("Empreiteiros");
     expect(tituloDaRota("/configuracoes/empresa")).toBe("Empresa");
     expect(tituloDaRota("/configuracoes/padrao")).toBe("Modelos padrão");
+    expect(tituloDaRota("/configuracoes/importacoes")).toBe("Importações");
+    expect(tituloDaRota("/configuracoes/importacoes/cronograma")).toBe("Importar cronograma");
     expect(tituloDaRota("/relatorios")).toBe("Relatórios");
     expect(tituloDaRota("/configuracoes")).toBe("Configurações");
     expect(tituloDaRota("/planejamento")).toBe("Last Planner");

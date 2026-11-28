@@ -47,6 +47,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/empreiteiros", "Empreiteiros"],
   ["/configuracoes/empresa", "Empresa"],
   ["/configuracoes/padrao", "Modelos padrão"],
+  ["/configuracoes/importacoes/cronograma", "Importar cronograma"],
+  ["/configuracoes/importacoes", "Importações"],
   ["/configuracoes", "Configurações"],
   ["/empreendimentos/novo", "Novo empreendimento"],
 ];
