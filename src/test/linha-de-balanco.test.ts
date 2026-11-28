@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Local } from "@/lib/empreendimentos";
 import type { Tarefa } from "@/lib/last-planner";
-import { marcasDeTempo, montarLob, ordemDasLinhas } from "@/lib/linha-de-balanco";
+import {
+  datasReais,
+  desvioDaTarefa,
+  marcasDeTempo,
+  montarLob,
+  ordemDasLinhas,
+  rotuloDesvio,
+} from "@/lib/linha-de-balanco";
+import type { Avanco } from "@/lib/last-planner";
 
 const loc = (
   id: string,
@@ -108,5 +116,86 @@ describe("marcas de tempo", () => {
     const m = marcasDeTempo("2026-01-26", "2026-02-15");
     expect(m.semanas).toEqual(["2026-01-26", "2026-02-02", "2026-02-09"]);
     expect(m.meses).toEqual(["2026-01-26", "2026-02-01"]);
+  });
+});
+
+describe("datas reais e desvios", () => {
+  const av = (tarefa_id: string, data: string, executado: number): Avanco => ({
+    tarefa_id,
+    data,
+    executado,
+  });
+  const avancos = [
+    av("a", "2026-02-03", 0), // avanço zerado não conta como início
+    av("a", "2026-02-05", 20),
+    av("a", "2026-02-04", 10),
+    av("b", "2026-02-02", 30),
+    av("outra", "2026-01-01", 50),
+  ];
+
+  it("início = primeiro avanço > 0; término = conclusão", () => {
+    expect(datasReais({ id: "a", concluida_em: "2026-02-10" }, avancos, "2026-02-20")).toEqual({
+      inicio: "2026-02-04",
+      termino: "2026-02-10",
+      emAndamento: false,
+      fim: "2026-02-10",
+    });
+  });
+
+  it("começou e não terminou: em andamento até hoje", () => {
+    expect(datasReais({ id: "b", concluida_em: null }, avancos, "2026-02-12")).toEqual({
+      inicio: "2026-02-02",
+      termino: null,
+      emAndamento: true,
+      fim: "2026-02-12",
+    });
+  });
+
+  it("não iniciada; e concluída sem avanço registrado começa e termina no mesmo dia", () => {
+    expect(datasReais({ id: "c", concluida_em: null }, avancos, "2026-02-12")).toEqual({
+      inicio: null,
+      termino: null,
+      emAndamento: false,
+      fim: null,
+    });
+    expect(datasReais({ id: "c", concluida_em: "2026-02-09" }, avancos, "2026-02-12").inicio).toBe(
+      "2026-02-09",
+    );
+  });
+
+  it("desvio em dias: + atrasado, − adiantado", () => {
+    const planejada = { inicio: "2026-02-02", termino: "2026-02-06" };
+    const r = datasReais({ id: "a", concluida_em: "2026-02-10" }, avancos, "2026-02-20");
+    expect(desvioDaTarefa(planejada, r)).toEqual({ inicio: 2, termino: 4 });
+    const cedo = datasReais({ id: "b", concluida_em: "2026-02-05" }, avancos, "2026-02-20");
+    expect(desvioDaTarefa({ inicio: "2026-02-04", termino: "2026-02-06" }, cedo)).toEqual({
+      inicio: -2,
+      termino: -1,
+    });
+    expect(rotuloDesvio(4)).toBe("+4 dias (atrasado)");
+    expect(rotuloDesvio(-1)).toBe("−1 dia (adiantado)");
+    expect(rotuloDesvio(0)).toBe("no prazo");
+    expect(rotuloDesvio(null)).toBe("—");
+  });
+
+  it("na linha de balanço: ritmo real, desvio médio de término e período que cobre o real", () => {
+    const e1 = t("ap.reboco", "Reboco", "p1", "2026-03-02", "2026-03-06", 100);
+    const e2 = t("ap.reboco", "Reboco", "p2", "2026-03-09", "2026-03-13", 100);
+    const e3 = t("ap.reboco", "Reboco", "p10", "2026-03-16", "2026-03-20", 40);
+    e1.concluida_em = "2026-03-08"; // +2
+    e2.concluida_em = "2026-03-17"; // +4
+    const lob = montarLob([e1, e2, e3], locais, "2026-04-03", {}, [
+      av(e1.id, "2026-03-03", 30),
+      av(e2.id, "2026-03-16", 20), // começou 14 dias depois do 1º pav
+      av(e3.id, "2026-03-30", 40), // começou 27 dias depois do 1º pav, segue em andamento
+    ])!;
+    const s = lob.servicos[0]!;
+    expect(s.ritmo).toBe(1); // 2 pavimentos em 14 dias
+    expect(s.ritmoReal).toBeCloseTo(2 / (27 / 7)); // 2 pavimentos em 27 dias
+    expect(s.desvioMedioTermino).toBe(3);
+    const it3 = s.itens.find((i) => i.tarefa.id === e3.id)!;
+    expect(it3.real).toMatchObject({ emAndamento: true, fim: "2026-04-03" });
+    expect(it3.desvio).toEqual({ inicio: 14, termino: null });
+    expect(lob.fim >= "2026-04-03").toBe(true); // a faixa real em andamento cabe no gráfico
   });
 });

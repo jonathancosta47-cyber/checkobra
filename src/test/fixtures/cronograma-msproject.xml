@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+  <SaveVersion>14</SaveVersion>
+  <Name>Residencial Exemplo.xml</Name>
+  <Title>Residencial Exemplo</Title>
+  <Tasks>
+    <Task>
+      <UID>0</UID>
+      <ID>0</ID>
+      <Name>Residencial Exemplo</Name>
+      <OutlineLevel>0</OutlineLevel>
+      <Summary>1</Summary>
+      <Start>2026-03-02T08:00:00</Start>
+      <Finish>2026-04-17T17:00:00</Finish>
+    </Task>
+    <Task>
+      <UID>1</UID>
+      <ID>1</ID>
+      <Name>Estrutura</Name>
+      <OutlineLevel>1</OutlineLevel>
+      <Summary>1</Summary>
+      <Start>2026-03-02T08:00:00</Start>
+      <Finish>2026-03-13T17:00:00</Finish>
+      <PercentComplete>50</PercentComplete>
+    </Task>
+    <Task>
+      <UID>2</UID>
+      <ID>2</ID>
+      <Name>Concretagem da laje do 5º pavimento</Name>
+      <OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary>
+      <Milestone>0</Milestone>
+      <Start>2026-03-02T08:00:00</Start>
+      <Finish>2026-03-06T17:00:00</Finish>
+      <Duration>PT40H0M0S</Duration>
+      <PercentComplete>100</PercentComplete>
+    </Task>
+    <Task>
+      <UID>3</UID>
+      <ID>3</ID>
+      <Name>Laje concretada</Name>
+      <OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary>
+      <Milestone>1</Milestone>
+      <Start>2026-03-06T17:00:00</Start>
+      <Finish>2026-03-06T17:00:00</Finish>
+      <Duration>PT0H0M0S</Duration>
+      <PercentComplete>0</PercentComplete>
+    </Task>
+    <Task>
+      <UID>4</UID>
+      <ID>4</ID>
+      <Name>Apartamento</Name>
+      <OutlineLevel>1</OutlineLevel>
+      <Summary>1</Summary>
+      <Start>2026-03-09T08:00:00</Start>
+      <Finish>2026-04-17T17:00:00</Finish>
+    </Task>
+    <Task>
+      <UID>5</UID>
+      <ID>5</ID>
+      <Name>Revestimentos</Name>
+      <OutlineLevel>2</OutlineLevel>
+      <Summary>1</Summary>
+      <Start>2026-03-09T08:00:00</Start>
+      <Finish>2026-04-03T17:00:00</Finish>
+    </Task>
+    <Task>
+      <UID>6</UID>
+      <ID>6</ID>
+      <Name>Emboço interno</Name>
+      <OutlineLevel>3</OutlineLevel>
+      <Summary>0</Summary>
+      <Start>2026-03-09T08:00:00</Start>
+      <Finish>2026-03-20T17:00:00</Finish>
+      <Duration>PT80H0M0S</Duration>
+      <PercentComplete>30</PercentComplete>
+    </Task>
+    <Task>
+      <UID>7</UID>
+      <ID>7</ID>
+      <Name>Cerâmica paredes e piso</Name>
+      <OutlineLevel>3</OutlineLevel>
+      <Summary>0</Summary>
+      <Start>2026-03-23T08:00:00</Start>
+      <Finish>2026-04-03T17:00:00</Finish>
+      <Duration>PT80H0M0S</Duration>
+      <PercentComplete>0</PercentComplete>
+    </Task>
+    <Task>
+      <UID>8</UID>
+      <ID>8</ID>
+      <Name>Limpeza final</Name>
+      <OutlineLevel>2</OutlineLevel>
+      <Summary>0</Summary>
+      <Start>2026-04-13T08:00:00</Start>
+      <Finish>2026-04-17T17:00:00</Finish>
+      <Duration>PT40H0M0S</Duration>
+      <PercentComplete>0</PercentComplete>
+    </Task>
+  </Tasks>
+</Project>

@@ -3,6 +3,7 @@ import {
   Building,
   ChevronRight,
   ClipboardList,
+  FileUp,
   Globe,
   HardHat,
   type LucideIcon,
@@ -20,6 +21,7 @@ type Opcao = {
     | "/configuracoes/empresa"
     | "/configuracoes/modelos"
     | "/configuracoes/empreiteiros"
+    | "/configuracoes/importacoes"
     | "/configuracoes/padrao";
   titulo: string;
   desc: string;
@@ -37,6 +39,12 @@ const OPCOES: Opcao[] = [
     titulo: "Empreiteiros",
     desc: "Quem executa os serviços da obra",
     Icone: HardHat,
+  },
+  {
+    to: "/configuracoes/importacoes",
+    titulo: "Importações",
+    desc: "Trazer cronograma do MS Project ou de planilha",
+    Icone: FileUp,
   },
   {
     to: "/configuracoes/empresa",

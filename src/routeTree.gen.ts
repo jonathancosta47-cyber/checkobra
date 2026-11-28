@@ -41,6 +41,8 @@ import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
+import { Route as ConfiguracoesImportacoesIndexRouteImport } from './routes/configuracoes.importacoes.index'
+import { Route as ConfiguracoesImportacoesCronogramaRouteImport } from './routes/configuracoes.importacoes.cronograma'
 import { Route as ConfiguracoesModelosIndexRouteImport } from './routes/configuracoes.modelos.index'
 import { Route as ConfiguracoesModelosIdRouteImport } from './routes/configuracoes.modelos.$id'
 import { Route as ConfiguracoesModelosNovoRouteImport } from './routes/configuracoes.modelos.novo'
@@ -208,6 +210,18 @@ const VistoriasNovaRoute = VistoriasNovaRouteImport.update({
   path: '/vistorias/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesImportacoesIndexRoute =
+  ConfiguracoesImportacoesIndexRouteImport.update({
+    id: '/configuracoes/importacoes/',
+    path: '/configuracoes/importacoes/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ConfiguracoesImportacoesCronogramaRoute =
+  ConfiguracoesImportacoesCronogramaRouteImport.update({
+    id: '/configuracoes/importacoes/cronograma',
+    path: '/configuracoes/importacoes/cronograma',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesModelosIndexRoute =
   ConfiguracoesModelosIndexRouteImport.update({
     id: '/configuracoes/modelos/',
@@ -270,9 +284,11 @@ export interface FileRoutesByFullPath {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
+  '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
 }
@@ -309,9 +325,11 @@ export interface FileRoutesByTo {
   '/os': typeof OsIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
+  '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/importacoes': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id': typeof EmpreendimentosIdIndexRoute
 }
@@ -349,9 +367,11 @@ export interface FileRoutesById {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
+  '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
 }
@@ -390,9 +410,11 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/vistorias/'
+    | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -429,9 +451,11 @@ export interface FileRouteTypes {
     | '/os'
     | '/planejamento'
     | '/vistorias'
+    | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/importacoes'
     | '/configuracoes/modelos'
     | '/empreendimentos/$id'
   id:
@@ -468,9 +492,11 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/vistorias/'
+    | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
   fileRoutesById: FileRoutesById
@@ -508,9 +534,11 @@ export interface RootRouteChildren {
   OsIndexRoute: typeof OsIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
+  ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
   ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
   ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
   EmpreendimentosIdEstruturaRoute: typeof EmpreendimentosIdEstruturaRoute
+  ConfiguracoesImportacoesIndexRoute: typeof ConfiguracoesImportacoesIndexRoute
   ConfiguracoesModelosIndexRoute: typeof ConfiguracoesModelosIndexRoute
   EmpreendimentosIdIndexRoute: typeof EmpreendimentosIdIndexRoute
 }
@@ -741,6 +769,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VistoriasNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/configuracoes/importacoes/': {
+      id: '/configuracoes/importacoes/'
+      path: '/configuracoes/importacoes'
+      fullPath: '/configuracoes/importacoes/'
+      preLoaderRoute: typeof ConfiguracoesImportacoesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/importacoes/cronograma': {
+      id: '/configuracoes/importacoes/cronograma'
+      path: '/configuracoes/importacoes/cronograma'
+      fullPath: '/configuracoes/importacoes/cronograma'
+      preLoaderRoute: typeof ConfiguracoesImportacoesCronogramaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes/modelos/': {
       id: '/configuracoes/modelos/'
       path: '/configuracoes/modelos'
@@ -812,9 +854,12 @@ const rootRouteChildren: RootRouteChildren = {
   OsIndexRoute: OsIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
+  ConfiguracoesImportacoesCronogramaRoute:
+    ConfiguracoesImportacoesCronogramaRoute,
   ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
   ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,
   EmpreendimentosIdEstruturaRoute: EmpreendimentosIdEstruturaRoute,
+  ConfiguracoesImportacoesIndexRoute: ConfiguracoesImportacoesIndexRoute,
   ConfiguracoesModelosIndexRoute: ConfiguracoesModelosIndexRoute,
   EmpreendimentosIdIndexRoute: EmpreendimentosIdIndexRoute,
 }

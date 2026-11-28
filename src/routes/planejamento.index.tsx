@@ -27,6 +27,7 @@ import {
   type StatusTarefa,
 } from "@/lib/last-planner";
 import { EtiquetaStatus, PainelLastPlanner } from "@/components/PainelLastPlanner";
+import { PlanoSemanalPdf } from "@/components/PlanoSemanalPdf";
 import { BuscaCard, Pagina, Pilulas, SeletorFiltro } from "@/components/modulos";
 
 export const Route = createFileRoute("/planejamento/")({
@@ -80,6 +81,11 @@ function Planejador({ emp }: { emp: Empreendimento }) {
       <div className="obra-card relative z-10 -mt-7 p-2">
         <Pilulas label="Seção do planejamento" opcoes={ABAS} valor={aba} onChange={setAba} />
       </div>
+      {dados && (
+        <div className="mt-3">
+          <PlanoSemanalPdf emp={emp} dados={dados} locais={locais} hoje={hoje} />
+        </div>
+      )}
       {erro && (
         <p role="alert" className="obra-alerta-erro mt-4">
           {erro}
@@ -101,7 +107,14 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               hoje={hoje}
             />
           )}
-          {aba === "lob" && <LinhaDeBalanco tarefas={dados.tarefas} locais={locais} hoje={hoje} />}
+          {aba === "lob" && (
+            <LinhaDeBalanco
+              tarefas={dados.tarefas}
+              avancos={dados.avancos}
+              locais={locais}
+              hoje={hoje}
+            />
+          )}
           {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} />}
           {aba === "restricoes" && (
             <ListaRestricoes

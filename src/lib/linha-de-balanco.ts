@@ -3,8 +3,11 @@
 import {
   diasEntre,
   inicioDaSemana,
+  maior,
+  menor,
   somarDias,
   statusDaTarefa,
+  type Avanco,
   type StatusTarefa,
   type Tarefa,
 } from "./last-planner";
@@ -17,10 +20,52 @@ export interface LinhaLob {
   grupo: string; // torre (ou "Áreas comuns" / "Geral")
 }
 
+// ───────────── executado real ─────────────
+
+export interface DatasReais {
+  inicio: string | null; // primeiro avanço > 0 (ou a conclusão, se concluiu sem avanço registrado)
+  termino: string | null; // concluida_em
+  emAndamento: boolean; // começou e não terminou: a faixa real vai até hoje, tracejada
+  fim: string | null; // até onde desenhar a faixa real (término ou hoje)
+}
+
+export function datasReais(
+  t: Pick<Tarefa, "id" | "concluida_em">,
+  avancos: Pick<Avanco, "tarefa_id" | "data" | "executado">[],
+  hoje: string,
+): DatasReais {
+  let inicio: string | null = null;
+  for (const a of avancos)
+    if (a.tarefa_id === t.id && a.executado > 0 && (!inicio || a.data < inicio)) inicio = a.data;
+  const termino = t.concluida_em;
+  if (termino) inicio = inicio ? menor(inicio, termino) : termino;
+  const emAndamento = !!inicio && !termino;
+  return { inicio, termino, emAndamento, fim: termino ?? (inicio ? maior(inicio, hoje) : null) };
+}
+
+// Desvio em dias corridos: + atrasado, − adiantado, 0 no prazo (null = ainda não aconteceu).
+export interface Desvio {
+  inicio: number | null;
+  termino: number | null;
+}
+export const desvioDaTarefa = (t: Pick<Tarefa, "inicio" | "termino">, r: DatasReais): Desvio => ({
+  inicio: r.inicio ? diasEntre(t.inicio, r.inicio) : null,
+  termino: r.termino ? diasEntre(t.termino, r.termino) : null,
+});
+
+export function rotuloDesvio(dias: number | null): string {
+  if (dias === null) return "—";
+  if (dias === 0) return "no prazo";
+  const n = Math.abs(Math.round(dias));
+  return `${dias > 0 ? "+" : "−"}${n} ${n === 1 ? "dia" : "dias"} (${dias > 0 ? "atrasado" : "adiantado"})`;
+}
+
 export interface ItemLob {
   tarefa: Tarefa;
   linha: number; // índice da linha (0 = topo)
   status: StatusTarefa;
+  real: DatasReais;
+  desvio: Desvio;
 }
 
 export interface ServicoLob {
@@ -30,7 +75,18 @@ export interface ServicoLob {
   itens: ItemLob[]; // ordenados de baixo para cima (do primeiro local executado ao último)
   executado: number; // média ponderada pela duração
   ritmo: number | null; // locais por semana (início do primeiro → início do último)
+  ritmoReal: number | null; // o mesmo, pelas datas reais de início dos locais já começados
+  desvioMedioTermino: number | null; // média dos desvios de término das tarefas concluídas
   atrasados: number;
+}
+
+// Pavimentos por semana entre o primeiro e o último local (null se só um local ou mesmo dia).
+function ritmoDe(itens: { linha: number; data: string }[]): number | null {
+  if (!itens.length) return null;
+  const ordenados = [...itens].sort((a, b) => a.data.localeCompare(b.data));
+  const locais = new Set(ordenados.map((i) => i.linha)).size;
+  const semanas = diasEntre(ordenados[0]!.data, ordenados[ordenados.length - 1]!.data) / 7;
+  return locais > 1 && semanas > 0 ? (locais - 1) / semanas : null;
 }
 
 export interface Lob {
@@ -86,6 +142,7 @@ export function montarLob(
   locais: Local[],
   hoje: string,
   filtro: { agrupador?: string } = {},
+  avancos: Pick<Avanco, "tarefa_id" | "data" | "executado">[] = [],
 ): Lob | null {
   const ts = tarefas.filter((t) => !filtro.agrupador || t.agrupador === filtro.agrupador);
   if (!ts.length) return null;
@@ -100,11 +157,16 @@ export function montarLob(
 
   const servicos: Omit<ServicoLob, "slot">[] = [...grupos.entries()].map(([chave, lista]) => {
     const itens = lista
-      .map((tarefa) => ({
-        tarefa,
-        linha: idxLinha.get(linhaDoLocal(tarefa.local_id, porId))!,
-        status: statusDaTarefa(tarefa, hoje),
-      }))
+      .map((tarefa) => {
+        const real = datasReais(tarefa, avancos, hoje);
+        return {
+          tarefa,
+          linha: idxLinha.get(linhaDoLocal(tarefa.local_id, porId))!,
+          status: statusDaTarefa(tarefa, hoje),
+          real,
+          desvio: desvioDaTarefa(tarefa, real),
+        };
+      })
       .sort((a, b) => a.tarefa.inicio.localeCompare(b.tarefa.inicio) || b.linha - a.linha);
     const pesos = itens.reduce((s, i) => s + diasEntre(i.tarefa.inicio, i.tarefa.termino) + 1, 0);
     const executado = pesos
@@ -113,16 +175,21 @@ export function montarLob(
           0,
         ) / pesos
       : 0;
-    const locaisDistintos = new Set(itens.map((i) => i.linha)).size;
-    const primeiro = itens[0]!.tarefa.inicio;
-    const ultimo = itens[itens.length - 1]!.tarefa.inicio;
-    const semanas = diasEntre(primeiro, ultimo) / 7;
+    const desviosTermino = itens
+      .map((i) => i.desvio.termino)
+      .filter((d): d is number => d !== null);
     return {
       chave,
       nome: lista[0]!.pacote.trim() || lista[0]!.nome.trim(),
       itens,
       executado,
-      ritmo: locaisDistintos > 1 && semanas > 0 ? (locaisDistintos - 1) / semanas : null,
+      ritmo: ritmoDe(itens.map((i) => ({ linha: i.linha, data: i.tarefa.inicio }))),
+      ritmoReal: ritmoDe(
+        itens.filter((i) => i.real.inicio).map((i) => ({ linha: i.linha, data: i.real.inicio! })),
+      ),
+      desvioMedioTermino: desviosTermino.length
+        ? desviosTermino.reduce((s, d) => s + d, 0) / desviosTermino.length
+        : null,
       atrasados: itens.filter((i) => i.status === "atrasado").length,
     };
   });
@@ -137,8 +204,17 @@ export function montarLob(
     );
   });
 
-  const primeiro = ts.reduce((m, t) => (t.inicio < m ? t.inicio : m), ts[0]!.inicio);
-  const ultimo = ts.reduce((m, t) => (t.termino > m ? t.termino : m), ts[0]!.termino);
+  // o período cobre o planejado e o real (tarefa atrasada pode terminar depois do previsto)
+  let primeiro = ts[0]!.inicio;
+  let ultimo = ts[0]!.termino;
+  for (const s of servicos)
+    for (const i of s.itens) {
+      primeiro = menor(
+        primeiro,
+        i.real.inicio ? menor(i.tarefa.inicio, i.real.inicio) : i.tarefa.inicio,
+      );
+      ultimo = maior(ultimo, i.real.fim ? maior(i.tarefa.termino, i.real.fim) : i.tarefa.termino);
+    }
   const inicio = inicioDaSemana(primeiro);
   const fim = somarDias(inicioDaSemana(ultimo), 13); // folga de uma semana depois do fim
   return {
