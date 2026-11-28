@@ -60,6 +60,11 @@ export const ORCAMENTO = {
   novo: "/orcamento/novo",
   novoRotulo: "Novo orçamento",
 } as const;
+export const CONTRATO = {
+  novo: "/orcamento/contratos/novo",
+  novoRotulo: "Novo contrato",
+} as const;
+export const emContratos = (pathname: string) => pathname.startsWith("/orcamento/contratos");
 export const emOrcamento = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === ORCAMENTO.lista || p.startsWith(ORCAMENTO.lista + "/");
@@ -84,7 +89,7 @@ export function itensDaBarra<T extends { soGerencia?: boolean }>(
 
 // Abas do módulo Orçamento e Medições. Para ligar Medições ou Pagamentos depois, troque
 // "pronta" para true (e crie a aba na página).
-export type AbaOrcamento = "orcamento" | "medicoes" | "pagamentos";
+export type AbaOrcamento = "orcamento" | "contratos" | "medicoes" | "pagamentos";
 export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; descricao: string }[] =
   [
     {
@@ -92,6 +97,12 @@ export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; desc
       l: "Orçamento",
       pronta: true,
       descricao: "Planilha, resumo por etapa, curva ABC e físico-financeiro.",
+    },
+    {
+      v: "contratos",
+      l: "Contratos",
+      pronta: true,
+      descricao: "Contratos de empreiteiros sobre os itens do orçamento aprovado, com aditivos.",
     },
     {
       v: "medicoes",
@@ -114,6 +125,7 @@ export const destinoDoMais = (pathname: string) => {
   const m = moduloDaRota(pathname);
   if (m) return MODULOS[m].novo;
   if (emPlanejamento(pathname)) return PLANEJAMENTO.novo;
+  if (emContratos(pathname)) return CONTRATO.novo;
   return emOrcamento(pathname) ? ORCAMENTO.novo : null;
 };
 

@@ -33,6 +33,262 @@ export type Database = {
   };
   public: {
     Tables: {
+      contrato_aditivo_itens: {
+        Row: {
+          aditivo_id: string;
+          empresa_id: string;
+          id: string;
+          orcamento_item_id: string;
+          preco_anterior: number | null;
+          preco_novo: number;
+          quantidade_anterior: number | null;
+          quantidade_nova: number;
+        };
+        Insert: {
+          aditivo_id: string;
+          empresa_id?: string;
+          id?: string;
+          orcamento_item_id: string;
+          preco_anterior?: number | null;
+          preco_novo: number;
+          quantidade_anterior?: number | null;
+          quantidade_nova: number;
+        };
+        Update: {
+          aditivo_id?: string;
+          empresa_id?: string;
+          id?: string;
+          orcamento_item_id?: string;
+          preco_anterior?: number | null;
+          preco_novo?: number;
+          quantidade_anterior?: number | null;
+          quantidade_nova?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contrato_aditivo_itens_empresa_id_aditivo_id_fkey";
+            columns: ["empresa_id", "aditivo_id"];
+            isOneToOne: false;
+            referencedRelation: "contrato_aditivos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "contrato_aditivo_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contrato_aditivo_itens_orcamento_item_id_fkey";
+            columns: ["orcamento_item_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamento_itens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contrato_aditivos: {
+        Row: {
+          aplicado_em: string | null;
+          aplicado_por: string | null;
+          contrato_id: string;
+          created_at: string;
+          criado_por: string | null;
+          data: string;
+          empresa_id: string;
+          id: string;
+          motivo: string;
+          novo_termino: string | null;
+          numero: number;
+          status: string;
+        };
+        Insert: {
+          aplicado_em?: string | null;
+          aplicado_por?: string | null;
+          contrato_id: string;
+          created_at?: string;
+          criado_por?: string | null;
+          data?: string;
+          empresa_id?: string;
+          id?: string;
+          motivo: string;
+          novo_termino?: string | null;
+          numero: number;
+          status?: string;
+        };
+        Update: {
+          aplicado_em?: string | null;
+          aplicado_por?: string | null;
+          contrato_id?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          data?: string;
+          empresa_id?: string;
+          id?: string;
+          motivo?: string;
+          novo_termino?: string | null;
+          numero?: number;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contrato_aditivos_empresa_id_contrato_id_fkey";
+            columns: ["empresa_id", "contrato_id"];
+            isOneToOne: false;
+            referencedRelation: "contratos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "contrato_aditivos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contrato_itens: {
+        Row: {
+          contrato_id: string;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          orcamento_item_id: string;
+          preco_unitario: number;
+          quantidade: number;
+          updated_at: string;
+        };
+        Insert: {
+          contrato_id: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          orcamento_item_id: string;
+          preco_unitario: number;
+          quantidade: number;
+          updated_at?: string;
+        };
+        Update: {
+          contrato_id?: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          orcamento_item_id?: string;
+          preco_unitario?: number;
+          quantidade?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contrato_itens_empresa_id_contrato_id_fkey";
+            columns: ["empresa_id", "contrato_id"];
+            isOneToOne: false;
+            referencedRelation: "contratos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "contrato_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contrato_itens_orcamento_item_id_fkey";
+            columns: ["orcamento_item_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamento_itens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contratos: {
+        Row: {
+          ativado_em: string | null;
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empreiteiro_id: string;
+          empresa_id: string;
+          id: string;
+          inicio: string | null;
+          numero: string;
+          objeto: string;
+          observacoes: string;
+          orcamento_id: string;
+          retencao_percentual: number;
+          status: string;
+          termino: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          ativado_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empreiteiro_id: string;
+          empresa_id?: string;
+          id?: string;
+          inicio?: string | null;
+          numero: string;
+          objeto: string;
+          observacoes?: string;
+          orcamento_id: string;
+          retencao_percentual?: number;
+          status?: string;
+          termino?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          ativado_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empreiteiro_id?: string;
+          empresa_id?: string;
+          id?: string;
+          inicio?: string | null;
+          numero?: string;
+          objeto?: string;
+          observacoes?: string;
+          orcamento_id?: string;
+          retencao_percentual?: number;
+          status?: string;
+          termino?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contratos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "contratos_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "contratos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contratos_empresa_id_orcamento_id_fkey";
+            columns: ["empresa_id", "orcamento_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       convites: {
         Row: {
           aceito_em: string | null;
@@ -1617,6 +1873,7 @@ export type Database = {
     };
     Functions: {
       aceitar_convite: { Args: { p_nome_usuario?: string }; Returns: string };
+      aplicar_aditivo: { Args: { p_aditivo: string }; Returns: undefined };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
       criar_empreendimento: {
         Args: {
