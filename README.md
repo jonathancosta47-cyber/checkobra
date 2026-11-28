@@ -46,9 +46,9 @@ do `.env` no painel da hospedagem.
 
 ## Comandos
 
-| Comando | O que faz |
-|---|---|
-| `npm run dev` | servidor de desenvolvimento |
-| `npm test` | testes (Vitest) |
-| `npm run build` / `npm start` | build e servidor de produção |
+| Comando                                | O que faz                      |
+| -------------------------------------- | ------------------------------ |
+| `npm run dev`                          | servidor de desenvolvimento    |
+| `npm test`                             | testes (Vitest)                |
+| `npm run build` / `npm start`          | build e servidor de produção   |
 | `npm run db:push` / `npm run db:types` | migrations e tipos do Supabase |
