@@ -1,25 +1,20 @@
 // Desenho do PDF do plano semanal (A4 paisagem, jsPDF desenhando direto: tabelas com quebra de
 // linha dentro da célula e cabeçalho repetido quando continuam na página seguinte).
 // Os dados vêm prontos de plano-semanal.ts.
-import type { jsPDF as JsPdf } from "jspdf";
-import { companyLogos } from "@/components/CompanyHeader";
-import { loadCompany } from "./orders";
 import { dataBr, dataCurta, pct0, ROTULO_STATUS, type StatusTarefa } from "./last-planner";
 import type { LinhaLookahead, LinhaRestricao, LinhaTarefa, PlanoSemanal } from "./plano-semanal";
+import {
+  A4_PAISAGEM,
+  cabecalhoDaEmpresa,
+  COR,
+  Desenho,
+  rodapeDasPaginas,
+  textoPdf,
+  type Cor,
+} from "./pdf-tabela";
 
-type Cor = [number, number, number];
-const COR = {
-  laranja: [232, 160, 64] as Cor,
-  laranjaTexto: [140, 84, 10] as Cor,
-  grafite: [30, 30, 30] as Cor,
-  suave: [107, 101, 96] as Cor,
-  bege: [252, 241, 223] as Cor,
-  borda: [210, 200, 186] as Cor,
-  ok: [23, 107, 58] as Cor,
-  nc: [169, 46, 37] as Cor,
-  ncFundo: [251, 229, 227] as Cor,
-  zebra: [250, 248, 245] as Cor,
-};
+export { textoPdf };
+
 const COR_STATUS: Record<StatusTarefa, Cor> = {
   em_dia: COR.grafite,
   concluido: COR.ok,
@@ -27,177 +22,13 @@ const COR_STATUS: Record<StatusTarefa, Cor> = {
   atrasado: COR.nc,
 };
 
-const PAG_L = 297;
-const PAG_A = 210;
-const MARGEM = 10;
-const LARGURA = PAG_L - MARGEM * 2;
-const TOPO_CONTEUDO = 33;
-const LIMITE = PAG_A - 14; // acima do rodapé
-const PT = 0.3528; // mm por ponto
-
-// As fontes padrão do PDF só têm o alfabeto latino (Windows-1252): troca o resto por "?".
-const EXTRAS_1252 = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
-export function textoPdf(s: string) {
-  return [...s.normalize("NFC")]
-    .map((c) => (c.charCodeAt(0) <= 0xff || EXTRAS_1252.includes(c) ? c : "?"))
-    .join("");
-}
-
-interface Coluna<T> {
-  titulo: string;
-  largura: number;
-  valor: (l: T) => string;
-  alinhar?: "left" | "center" | "right";
-  cor?: (l: T) => Cor | null;
-  negrito?: (l: T) => boolean;
-}
+const MARGEM = A4_PAISAGEM.margem;
+const LARGURA = A4_PAISAGEM.largura - MARGEM * 2;
 
 export interface CabecalhoPlano {
   empresa: string; // nome da empresa (perfil); o logo e os dados vêm de Configurações › Empresa
   empreendimento: string;
   emissao: string; // AAAA-MM-DD
-}
-
-class Desenho {
-  y = TOPO_CONTEUDO;
-  constructor(
-    readonly pdf: JsPdf,
-    private readonly cabecalho: () => void,
-  ) {
-    this.cabecalho();
-  }
-  novaPagina() {
-    this.pdf.addPage("a4", "landscape");
-    this.cabecalho();
-    this.y = TOPO_CONTEUDO;
-  }
-  garantir(altura: number) {
-    if (this.y + altura > LIMITE) this.novaPagina();
-  }
-  fonte(tam: number, estilo: "normal" | "bold" = "normal", cor: Cor = COR.grafite) {
-    this.pdf.setFont("helvetica", estilo);
-    this.pdf.setFontSize(tam);
-    this.pdf.setTextColor(...cor);
-  }
-  linhas(texto: string, largura: number): string[] {
-    return this.pdf.splitTextToSize(textoPdf(texto || "—"), largura) as string[];
-  }
-  // O título nunca fica sozinho no pé da página: só começa a seção se couberem as primeiras linhas.
-  titulo(texto: string, sub = "", espacoMinimo = 32) {
-    this.garantir(espacoMinimo);
-    this.fonte(11, "bold");
-    this.pdf.text(textoPdf(texto), MARGEM, this.y + 4);
-    if (sub) {
-      const w = this.pdf.getTextWidth(textoPdf(texto));
-      this.fonte(8, "normal", COR.suave);
-      this.pdf.text(textoPdf(sub), MARGEM + w + 3, this.y + 4);
-    }
-    this.pdf.setDrawColor(...COR.laranja);
-    this.pdf.setLineWidth(0.6);
-    this.pdf.line(MARGEM, this.y + 6, MARGEM + LARGURA, this.y + 6);
-    this.y += 9;
-  }
-  vazio(texto: string) {
-    this.fonte(9, "normal", COR.suave);
-    this.pdf.text(textoPdf(texto), MARGEM, this.y + 4);
-    this.y += 9;
-  }
-
-  // Tabela com quebra de linha nas células; se não couber, continua na página seguinte
-  // repetindo o título da seção e o cabeçalho das colunas.
-  tabela<T>(
-    colunas: Coluna<T>[],
-    linhas: T[],
-    opcoes: { titulo: string; fundo?: (l: T) => Cor | null; tamanho?: number },
-  ) {
-    const tam = opcoes.tamanho ?? 8;
-    const alturaLinha = tam * PT * 1.2;
-    const pad = 1.4;
-    const cabecalho = () => {
-      this.fonte(tam, "bold");
-      const alturas = colunas.map((c) => this.linhas(c.titulo, c.largura - pad * 2).length);
-      const h = Math.max(...alturas) * alturaLinha + pad * 2;
-      let x = MARGEM;
-      this.pdf.setFillColor(...COR.bege);
-      this.pdf.setDrawColor(...COR.borda);
-      this.pdf.setLineWidth(0.2);
-      this.pdf.rect(MARGEM, this.y, LARGURA, h, "FD");
-      for (const c of colunas) {
-        this.pdf.text(
-          this.linhas(c.titulo, c.largura - pad * 2),
-          posX(c, x, pad),
-          this.y + pad + tam * PT,
-          {
-            align: c.alinhar ?? "left",
-          },
-        );
-        x += c.largura;
-      }
-      this.y += h;
-    };
-    const posX = (c: Coluna<T>, x: number, p: number) =>
-      c.alinhar === "center"
-        ? x + c.largura / 2
-        : c.alinhar === "right"
-          ? x + c.largura - p
-          : x + p;
-
-    cabecalho();
-    linhas.forEach((l, i) => {
-      // quebra calculada com a mesma fonte (normal ou negrito) usada para escrever a célula
-      const textos = colunas.map((c) => {
-        this.fonte(tam, c.negrito?.(l) ? "bold" : "normal");
-        return this.linhas(c.valor(l), c.largura - pad * 2);
-      });
-      const h = Math.max(...textos.map((t) => t.length)) * alturaLinha + pad * 2;
-      if (this.y + h > LIMITE) {
-        this.novaPagina();
-        this.titulo(opcoes.titulo, "(continuação)", 0);
-        cabecalho();
-      }
-      const fundo = opcoes.fundo?.(l) ?? (i % 2 ? COR.zebra : null);
-      if (fundo) {
-        this.pdf.setFillColor(...fundo);
-        this.pdf.rect(MARGEM, this.y, LARGURA, h, "F");
-      }
-      this.pdf.setDrawColor(...COR.borda);
-      this.pdf.setLineWidth(0.2);
-      let x = MARGEM;
-      colunas.forEach((c, k) => {
-        this.pdf.rect(x, this.y, c.largura, h, "S");
-        this.fonte(tam, c.negrito?.(l) ? "bold" : "normal", c.cor?.(l) ?? COR.grafite);
-        this.pdf.text(textos[k]!, posX(c, x, pad), this.y + pad + tam * PT, {
-          align: c.alinhar ?? "left",
-        });
-        x += c.largura;
-      });
-      this.y += h;
-    });
-    this.y += 5;
-  }
-}
-
-// Logo em PNG/JPEG (o jsPDF não lê os outros formatos): converte pelo canvas quando precisa.
-async function prepararLogo(
-  src: string,
-): Promise<{ data: string; formato: "PNG" | "JPEG"; w: number; h: number } | null> {
-  try {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    let data = src;
-    if (!/^data:image\/(png|jpe?g);/i.test(src)) {
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      c.getContext("2d")?.drawImage(img, 0, 0);
-      data = c.toDataURL("image/png");
-    }
-    const formato = /^data:image\/jpe?g;/i.test(data) ? "JPEG" : "PNG";
-    return { data, formato, w: img.naturalWidth, h: img.naturalHeight };
-  } catch {
-    return null;
-  }
 }
 
 const pct = (v: number | null) => (v === null ? "—" : pct0(v));
@@ -208,58 +39,15 @@ export async function gerarPdfPlanoSemanal(
 ): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const empresa = loadCompany();
-  const logos = (await Promise.all(companyLogos(empresa).map((src) => prepararLogo(src)))).filter(
-    (l): l is NonNullable<typeof l> => l !== null,
-  );
-  const nomeEmpresa = cab.empresa || empresa.name;
-  const infoEmpresa = empresa.info?.split("\n")[0] ?? "";
   const tituloSemana = `Plano semanal — semana de ${dataCurta(plano.inicio)} a ${dataBr(plano.fim)}`;
+  const cabecalho = await cabecalhoDaEmpresa(pdf, A4_PAISAGEM, {
+    empresa: cab.empresa,
+    linhaEsquerda: `Empreendimento: ${cab.empreendimento}`,
+    titulo: tituloSemana,
+    subtitulo: `Emitido em ${dataBr(cab.emissao)} · CheckObra · Last Planner`,
+  });
 
-  // ─── cabeçalho de todas as páginas ───
-  const cabecalho = () => {
-    let x = MARGEM;
-    for (const l of logos) {
-      const h = Math.min(16, (l.h / l.w) * 34);
-      const w = (l.w / l.h) * h;
-      try {
-        pdf.addImage(l.data, l.formato, x, MARGEM, w, h);
-        x += w + 4;
-      } catch {
-        /* logo ilegível: segue sem ele */
-      }
-    }
-    pdf.setTextColor(...COR.grafite);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(11);
-    if (nomeEmpresa) pdf.text(textoPdf(nomeEmpresa), x, MARGEM + 5);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(8);
-    pdf.setTextColor(...COR.suave);
-    if (infoEmpresa) pdf.text(textoPdf(infoEmpresa).slice(0, 90), x, MARGEM + 9.5);
-    pdf.text(textoPdf(`Empreendimento: ${cab.empreendimento}`), x, MARGEM + 14);
-    const dir = PAG_L - MARGEM;
-    pdf.setTextColor(...COR.grafite);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(13);
-    pdf.text(textoPdf(tituloSemana), dir, MARGEM + 5, { align: "right" });
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(8);
-    pdf.setTextColor(...COR.suave);
-    pdf.text(
-      textoPdf(`Emitido em ${dataBr(cab.emissao)} · CheckObra · Last Planner`),
-      dir,
-      MARGEM + 10,
-      {
-        align: "right",
-      },
-    );
-    pdf.setDrawColor(...COR.laranja);
-    pdf.setLineWidth(1);
-    pdf.line(MARGEM, MARGEM + 18.5, PAG_L - MARGEM, MARGEM + 18.5);
-  };
-
-  const d = new Desenho(pdf, cabecalho);
+  const d = new Desenho(pdf, A4_PAISAGEM, cabecalho);
   const ind = plano.indicadores;
 
   // ─── 2. indicadores ───
@@ -501,18 +289,6 @@ export async function gerarPdfPlanoSemanal(
   d.y += 48;
 
   // ─── rodapé: página X de Y ───
-  const total = pdf.getNumberOfPages();
-  for (let i = 1; i <= total; i++) {
-    pdf.setPage(i);
-    const y = PAG_A - 8;
-    pdf.setDrawColor(...COR.borda);
-    pdf.setLineWidth(0.3);
-    pdf.line(MARGEM, y - 3.5, PAG_L - MARGEM, y - 3.5);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(8);
-    pdf.setTextColor(...COR.suave);
-    pdf.text(textoPdf(`${cab.empreendimento} · ${tituloSemana}`), MARGEM, y);
-    pdf.text(`Página ${i} de ${total}`, PAG_L - MARGEM, y, { align: "right" });
-  }
+  rodapeDasPaginas(pdf, A4_PAISAGEM, `${cab.empreendimento} · ${tituloSemana}`);
   return pdf.output("blob");
 }

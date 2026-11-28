@@ -146,3 +146,117 @@ describe("insumos da empresa", () => {
     expect(insp).toBe("42501");
   });
 });
+
+describe("orçamentos", () => {
+  let empA = "";
+  let orc = "";
+  beforeAll(async () => {
+    empA = (
+      await db.query<{ id: string }>(
+        "select id from empreendimentos where empresa_id = $1 limit 1",
+        [EMPRESA_A],
+      )
+    ).rows[0]!.id;
+    orc = await asUser(db, ENG_A, async (tx) => {
+      const o = await tx.query<{ id: string }>(
+        "insert into orcamentos (empreendimento_id, nome, bdi_percentual, referencia_sinapi_id) values ($1, 'Obra', 25.1234, $2) returning id",
+        [empA, refId],
+      );
+      const id = o.rows[0]!.id;
+      const etapa = await tx.query<{ id: string }>(
+        "insert into orcamento_itens (orcamento_id, numero, nivel, tipo, descricao, ordem) values ($1, '1', 1, 'etapa', 'Alvenaria', 1) returning id",
+        [id],
+      );
+      await tx.query(
+        `insert into orcamento_itens (orcamento_id, pai_id, numero, nivel, tipo, fonte, codigo, descricao, unidade, quantidade, custo_unitario, ordem)
+         values ($1, $2, '1.1', 2, 'item', 'SINAPI', '87292', 'Argamassa', 'M3', 12.3456789, 480.12, 2)`,
+        [id, etapa.rows[0]!.id],
+      );
+      return id;
+    });
+  });
+
+  it("só admin e engenheiro da empresa veem; inspetor e outra empresa não", async () => {
+    expect(await asUser(db, ADMIN_A, (tx) => count(tx, "select * from orcamento_itens"))).toBe(2);
+    expect(await asUser(db, INSP_A, (tx) => count(tx, "select * from orcamentos"))).toBe(0);
+    expect(await asUser(db, INSP_A, (tx) => count(tx, "select * from orcamento_itens"))).toBe(0);
+    expect(await asUser(db, ADMIN_B, (tx) => count(tx, "select * from orcamentos"))).toBe(0);
+    expect(
+      await resultado(
+        asUser(db, INSP_A, (tx) =>
+          tx.query("insert into orcamentos (empreendimento_id, nome) values ($1, 'X')", [empA]),
+        ),
+      ),
+    ).toBe("42501");
+  });
+
+  it("quantidade com 7 casas e valores em numeric", async () => {
+    const r = await asUser(db, ENG_A, (tx) =>
+      tx.query<{ q: string; c: string }>(
+        "select quantidade::text as q, custo_unitario::text as c from orcamento_itens where tipo = 'item'",
+      ),
+    );
+    expect(r.rows[0]).toEqual({ q: "12.3456789", c: "480.12" });
+  });
+
+  it("aprovado vira só leitura; nova versão copia os itens com a hierarquia", async () => {
+    await asUser(db, ENG_A, (tx) =>
+      tx.query("update orcamentos set status = 'aprovado' where id = $1", [orc]),
+    );
+    const aprovado = await db.query<{ aprovado_em: string | null }>(
+      "select aprovado_em from orcamentos where id = $1",
+      [orc],
+    );
+    expect(aprovado.rows[0]!.aprovado_em).not.toBeNull();
+    for (const sql of [
+      "update orcamento_itens set quantidade = 1 where orcamento_id = $1",
+      "delete from orcamento_itens where orcamento_id = $1",
+      "update orcamentos set bdi_percentual = 10 where id = $1",
+      "delete from orcamentos where id = $1",
+    ])
+      expect(await resultado(asUser(db, ADMIN_A, (tx) => tx.query(sql, [orc])))).toBe("42501");
+    expect(
+      await resultado(
+        asUser(db, ADMIN_A, (tx) =>
+          tx.query("insert into orcamento_itens (orcamento_id, descricao) values ($1, 'Novo')", [
+            orc,
+          ]),
+        ),
+      ),
+    ).toBe("42501");
+
+    const nova = await asUser(db, ENG_A, (tx) =>
+      tx.query<{ id: string }>("select nova_versao_orcamento($1) as id", [orc]),
+    );
+    const id = nova.rows[0]!.id;
+    const v = await db.query<{ versao: number; status: string; origem_id: string; bdi: string }>(
+      "select versao, status, origem_id, bdi_percentual::text as bdi from orcamentos where id = $1",
+      [id],
+    );
+    expect(v.rows[0]).toEqual({ versao: 2, status: "rascunho", origem_id: orc, bdi: "25.1234" });
+    const itens = await db.query<{ numero: string; pai_numero: string | null }>(
+      `select i.numero, p.numero as pai_numero from orcamento_itens i
+         left join orcamento_itens p on p.id = i.pai_id
+        where i.orcamento_id = $1 order by i.ordem`,
+      [id],
+    );
+    expect(itens.rows).toEqual([
+      { numero: "1", pai_numero: null },
+      { numero: "1.1", pai_numero: "1" },
+    ]);
+    // a nova versão pode ser editada
+    expect(
+      await resultado(
+        asUser(db, ENG_A, (tx) =>
+          tx.query("update orcamento_itens set quantidade = 2 where orcamento_id = $1", [id]),
+        ),
+      ),
+    ).toBe("ok");
+    // inspetor não cria versão
+    expect(
+      await resultado(
+        asUser(db, INSP_A, (tx) => tx.query("select nova_versao_orcamento($1)", [orc])),
+      ),
+    ).not.toBe("ok");
+  });
+});

@@ -31,6 +31,8 @@ import { Route as FvsIdRouteImport } from './routes/fvs.$id'
 import { Route as FvsEmpreiteirosRouteImport } from './routes/fvs.empreiteiros'
 import { Route as FvsModelosRouteImport } from './routes/fvs.modelos'
 import { Route as FvsNovaRouteImport } from './routes/fvs.nova'
+import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
+import { Route as OrcamentoIdRouteImport } from './routes/orcamento.$id'
 import { Route as OrdemIdRouteImport } from './routes/ordem.$id'
 import { Route as OsIndexRouteImport } from './routes/os.index'
 import { Route as OsIdRouteImport } from './routes/os.$id'
@@ -162,6 +164,16 @@ const FvsNovaRoute = FvsNovaRouteImport.update({
   path: '/fvs/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrcamentoIndexRoute = OrcamentoIndexRouteImport.update({
+  id: '/orcamento/',
+  path: '/orcamento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrcamentoIdRoute = OrcamentoIdRouteImport.update({
+  id: '/orcamento/$id',
+  path: '/orcamento/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdemIdRoute = OrdemIdRouteImport.update({
   id: '/ordem/$id',
   path: '/ordem/$id',
@@ -284,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
+  '/orcamento/$id': typeof OrcamentoIdRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -295,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
@@ -327,6 +341,7 @@ export interface FileRoutesByTo {
   '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
+  '/orcamento/$id': typeof OrcamentoIdRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -338,6 +353,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
+  '/orcamento': typeof OrcamentoIndexRoute
   '/os': typeof OsIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
@@ -371,6 +387,7 @@ export interface FileRoutesById {
   '/fvs/empreiteiros': typeof FvsEmpreiteirosRoute
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
+  '/orcamento/$id': typeof OrcamentoIdRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -382,6 +399,7 @@ export interface FileRoutesById {
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
@@ -416,6 +434,7 @@ export interface FileRouteTypes {
     | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
+    | '/orcamento/$id'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -427,6 +446,7 @@ export interface FileRouteTypes {
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
+    | '/orcamento/'
     | '/os/'
     | '/planejamento/'
     | '/vistorias/'
@@ -459,6 +479,7 @@ export interface FileRouteTypes {
     | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
+    | '/orcamento/$id'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -470,6 +491,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/entregas'
     | '/fvs'
+    | '/orcamento'
     | '/os'
     | '/planejamento'
     | '/vistorias'
@@ -502,6 +524,7 @@ export interface FileRouteTypes {
     | '/fvs/empreiteiros'
     | '/fvs/modelos'
     | '/fvs/nova'
+    | '/orcamento/$id'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -513,6 +536,7 @@ export interface FileRouteTypes {
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
+    | '/orcamento/'
     | '/os/'
     | '/planejamento/'
     | '/vistorias/'
@@ -546,6 +570,7 @@ export interface RootRouteChildren {
   FvsEmpreiteirosRoute: typeof FvsEmpreiteirosRoute
   FvsModelosRoute: typeof FvsModelosRoute
   FvsNovaRoute: typeof FvsNovaRoute
+  OrcamentoIdRoute: typeof OrcamentoIdRoute
   OrdemIdRoute: typeof OrdemIdRoute
   OsIdRoute: typeof OsIdRoute
   OsNovaRoute: typeof OsNovaRoute
@@ -557,6 +582,7 @@ export interface RootRouteChildren {
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
+  OrcamentoIndexRoute: typeof OrcamentoIndexRoute
   OsIndexRoute: typeof OsIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
@@ -726,6 +752,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FvsNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orcamento/': {
+      id: '/orcamento/'
+      path: '/orcamento'
+      fullPath: '/orcamento/'
+      preLoaderRoute: typeof OrcamentoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orcamento/$id': {
+      id: '/orcamento/$id'
+      path: '/orcamento/$id'
+      fullPath: '/orcamento/$id'
+      preLoaderRoute: typeof OrcamentoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ordem/$id': {
       id: '/ordem/$id'
       path: '/ordem/$id'
@@ -882,6 +922,7 @@ const rootRouteChildren: RootRouteChildren = {
   FvsEmpreiteirosRoute: FvsEmpreiteirosRoute,
   FvsModelosRoute: FvsModelosRoute,
   FvsNovaRoute: FvsNovaRoute,
+  OrcamentoIdRoute: OrcamentoIdRoute,
   OrdemIdRoute: OrdemIdRoute,
   OsIdRoute: OsIdRoute,
   OsNovaRoute: OsNovaRoute,
@@ -893,6 +934,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
+  OrcamentoIndexRoute: OrcamentoIndexRoute,
   OsIndexRoute: OsIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
