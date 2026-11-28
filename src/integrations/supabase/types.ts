@@ -174,6 +174,7 @@ export type Database = {
       };
       empreendimentos: {
         Row: {
+          area_construida: number | null;
           created_at: string;
           empresa_id: string;
           endereco: string;
@@ -184,6 +185,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          area_construida?: number | null;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
@@ -194,6 +196,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          area_construida?: number | null;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;

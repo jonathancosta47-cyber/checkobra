@@ -1,11 +1,44 @@
-import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { linhasVisiveis, type No, type Totais } from "@/lib/orcamento";
-import { percentual, quantidade, valor2 } from "@/lib/moeda";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { Pilulas } from "@/components/modulos";
+import {
+  etapasDaArvore,
+  filtrarArvore,
+  linhasVisiveis,
+  ROTULO_FONTE,
+  type Fonte,
+  type No,
+  type Totais,
+} from "@/lib/orcamento";
+import { percentual, quantidade, reais, valor2 } from "@/lib/moeda";
 import { lerNumero } from "@/lib/importar-cronograma";
+import { atividade } from "@/lib/sequenciamento-padrao";
 
-// Planilha em árvore: etapas recolhíveis, quantidade editável na linha, cabeçalho e rodapé fixos.
-// Funciona no celular (rolagem horizontal) e no computador (tabela inteira).
+type Coluna = "custoUnit" | "precoUnit" | "percentual" | "atividade";
+const COLUNAS: { v: Coluna; l: string }[] = [
+  { v: "custoUnit", l: "Custo unit." },
+  { v: "precoUnit", l: "Preço c/ BDI" },
+  { v: "percentual", l: "% do total" },
+  { v: "atividade", l: "Atividade" },
+];
+const CHAVE_COLUNAS = "checkobra:orcamento:colunas";
+const lerColunas = (): Set<Coluna> => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_COLUNAS) ?? "null");
+    if (Array.isArray(v)) return new Set(v as Coluna[]);
+  } catch {
+    /* sem armazenamento: padrão */
+  }
+  return new Set<Coluna>(["custoUnit", "precoUnit", "percentual"]);
+};
+
+const ehEtapa = (n: No) => n.item.tipo === "etapa" || n.filhos.length > 0;
+const nomeAtividade = (c: string) => (c ? (atividade(c)?.nome ?? c) : "—");
+const ESPACO = String.fromCharCode(160);
+
+// Planilha do orçamento: busca, filtro por etapa e por fonte, etapas recolhíveis.
+// Computador: tabela com cabeçalho, coluna de descrição e total geral fixos e colunas opcionais.
+// Celular: lista de etapas com um card por item; tocar abre o detalhe.
 export function PlanilhaOrcamento({
   raiz,
   totais,
@@ -13,6 +46,7 @@ export function PlanilhaOrcamento({
   selecionado,
   onSelecionar,
   onQuantidade,
+  etapaInicial,
 }: {
   raiz: No[];
   totais: Totais;
@@ -20,9 +54,26 @@ export function PlanilhaOrcamento({
   selecionado: string | null;
   onSelecionar: (id: string | null) => void;
   onQuantidade: (id: string, q: number) => void;
+  etapaInicial?: string | undefined;
 }) {
   const [recolhidas, setRecolhidas] = useState<Set<string>>(new Set());
-  const linhas = linhasVisiveis(raiz, recolhidas);
+  const [q, setQ] = useState("");
+  const [etapaId, setEtapaId] = useState<string | null>(etapaInicial ?? null);
+  const [fonte, setFonte] = useState<Fonte | "todas">("todas");
+  const [colunas, setColunas] = useState<Set<Coluna>>(() => lerColunas());
+  useEffect(() => {
+    if (etapaInicial) setEtapaId(etapaInicial);
+  }, [etapaInicial]);
+
+  const etapas = useMemo(() => etapasDaArvore(raiz), [raiz]);
+  const filtrada = useMemo(
+    () => filtrarArvore(raiz, { q, etapaId, fonte }),
+    [raiz, q, etapaId, fonte],
+  );
+  const buscando = !!q.trim() || fonte !== "todas";
+  // com busca ou filtro de fonte, tudo aberto (para ver o que achou)
+  const recolhidasEfetivas = buscando ? new Set<string>() : recolhidas;
+  const linhas = linhasVisiveis(filtrada, recolhidasEfetivas);
   const alternar = (id: string) =>
     setRecolhidas((r) => {
       const n = new Set(r);
@@ -30,88 +81,269 @@ export function PlanilhaOrcamento({
       else n.add(id);
       return n;
     });
-  const etapas = raiz.filter((n) => n.filhos.length || n.item.tipo === "etapa");
+  const alternarColuna = (c: Coluna) =>
+    setColunas((s) => {
+      const n = new Set(s);
+      if (n.has(c)) n.delete(c);
+      else n.add(c);
+      try {
+        localStorage.setItem(CHAVE_COLUNAS, JSON.stringify([...n]));
+      } catch {
+        /* só nesta visita */
+      }
+      return n;
+    });
+  const todas = (abrir: boolean) =>
+    setRecolhidas(abrir ? new Set() : new Set(etapas.map((e) => e.id)));
+  const filtrando = buscando || !!etapaId;
 
   if (!raiz.length)
     return (
       <p className="obra-card p-5 text-center text-sm text-obra-suave">
-        Planilha vazia. Comece adicionando uma etapa e os itens dela.
+        Planilha vazia.{editavel ? " Comece adicionando uma etapa e os itens dela." : ""}
       </p>
     );
 
   return (
-    <div className="obra-card overflow-hidden p-0">
-      {etapas.length > 0 && (
-        <div className="flex gap-2 border-b border-obra-borda p-2 text-sm">
-          <button type="button" className="obra-link px-2" onClick={() => setRecolhidas(new Set())}>
-            Abrir todas
-          </button>
-          <button
-            type="button"
-            className="obra-link px-2"
-            onClick={() => setRecolhidas(new Set(etapas.map((e) => e.item.id)))}
-          >
-            Recolher todas
-          </button>
+    <div className="space-y-3">
+      <div className="obra-card space-y-3 p-3">
+        <div className="flex gap-2">
+          <label className="relative flex-1">
+            <span className="sr-only">Buscar por código ou descrição</span>
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-obra-suave"
+              aria-hidden
+            />
+            <input
+              className="obra-input pl-9"
+              placeholder="Buscar código ou descrição"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </label>
+          {filtrando && (
+            <button
+              type="button"
+              className="obra-btn-claro shrink-0 text-sm"
+              onClick={() => {
+                setQ("");
+                setEtapaId(null);
+                setFonte("todas");
+              }}
+            >
+              <X className="h-4 w-4" aria-hidden /> Limpar
+            </button>
+          )}
         </div>
+        <label className="block md:max-w-sm">
+          <span className="sr-only">Filtrar por etapa</span>
+          <select
+            className="field w-full"
+            value={etapaId ?? ""}
+            onChange={(e) => setEtapaId(e.target.value || null)}
+          >
+            <option value="">Todas as etapas</option>
+            {etapas.map((e) => (
+              <option key={e.id} value={e.id}>
+                {ESPACO.repeat((e.nivel - 1) * 2)}
+                {e.rotulo}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Pilulas
+          label="Filtrar por fonte"
+          opcoes={[
+            { v: "todas" as const, l: "Todas as fontes" },
+            { v: "SINAPI" as const, l: "SINAPI" },
+            { v: "PROPRIO" as const, l: "Próprio" },
+            { v: "COTACAO" as const, l: "Cotação" },
+          ]}
+          valor={fonte}
+          onChange={setFonte}
+        />
+        <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 text-sm md:flex">
+          <span className="font-bold text-obra-suave">Colunas:</span>
+          {COLUNAS.map((c) => (
+            <label key={c.v} className="flex min-h-11 cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--obra-laranja-forte)]"
+                checked={colunas.has(c.v)}
+                onChange={() => alternarColuna(c.v)}
+              />
+              {c.l}
+            </label>
+          ))}
+          {!buscando && etapas.length > 0 && (
+            <span className="ml-auto flex gap-3">
+              <button type="button" className="obra-link min-h-11 px-1" onClick={() => todas(true)}>
+                Expandir tudo
+              </button>
+              <button
+                type="button"
+                className="obra-link min-h-11 px-1"
+                onClick={() => todas(false)}
+              >
+                Recolher tudo
+              </button>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {linhas.length === 0 ? (
+        <p className="obra-card p-5 text-center text-sm text-obra-suave">
+          Nenhum item com esses filtros.
+        </p>
+      ) : (
+        <>
+          <TabelaComputador
+            linhas={linhas}
+            totais={totais}
+            colunas={colunas}
+            editavel={editavel}
+            selecionado={selecionado}
+            recolhidas={recolhidasEfetivas}
+            onAlternar={alternar}
+            onSelecionar={onSelecionar}
+            onQuantidade={onQuantidade}
+            filtrando={filtrando}
+          />
+          <ListaCelular
+            raiz={filtrada}
+            totais={totais}
+            recolhidas={recolhidasEfetivas}
+            onAlternar={alternar}
+            selecionado={selecionado}
+            onSelecionar={onSelecionar}
+            mostrarTodas={!buscando && etapas.length > 0}
+            onTodas={todas}
+          />
+        </>
       )}
+    </div>
+  );
+}
+
+type Cab = { t: string; w: number; c: string };
+
+function TabelaComputador({
+  linhas,
+  totais,
+  colunas,
+  editavel,
+  selecionado,
+  recolhidas,
+  onAlternar,
+  onSelecionar,
+  onQuantidade,
+  filtrando,
+}: {
+  linhas: No[];
+  totais: Totais;
+  colunas: Set<Coluna>;
+  editavel: boolean;
+  selecionado: string | null;
+  recolhidas: Set<string>;
+  onAlternar: (id: string) => void;
+  onSelecionar: (id: string | null) => void;
+  onQuantidade: (id: string, q: number) => void;
+  filtrando: boolean;
+}) {
+  const ver = (c: Coluna) => colunas.has(c);
+  const cab: Cab[] = [
+    { t: "Código", w: 88, c: "" },
+    { t: "Fonte", w: 76, c: "" },
+    { t: "Un.", w: 52, c: "" },
+    { t: "Qtd.", w: 108, c: "text-right" },
+    ...(ver("custoUnit") ? [{ t: "Custo unit.", w: 104, c: "text-right" }] : []),
+    { t: "Custo total", w: 120, c: "text-right" },
+    ...(ver("precoUnit") ? [{ t: "Preço unit. c/ BDI", w: 112, c: "text-right" }] : []),
+    { t: "Preço total", w: 128, c: "text-right" },
+    ...(ver("percentual") ? [{ t: "% total", w: 72, c: "text-right" }] : []),
+    ...(ver("atividade") ? [{ t: "Atividade", w: 180, c: "" }] : []),
+  ];
+  const larguraDescricao = 360;
+  const largura = larguraDescricao + cab.reduce((s, c) => s + c.w, 0);
+  const td = "border-b border-obra-borda px-2 py-1.5 align-top";
+  // célula fixa à esquerda (item + descrição): precisa de fundo próprio para não deixar ver o que passa por baixo
+  const fixa = "sticky left-0 border-r border-obra-borda";
+  const rodape = (t: string): ReactNode =>
+    t === "Custo total" ? (
+      valor2(totais.custo)
+    ) : t === "Preço total" ? (
+      valor2(totais.preco)
+    ) : t === "Preço unit. c/ BDI" ? (
+      <span className="text-xs font-bold opacity-80">BDI {valor2(totais.bdiValor)}</span>
+    ) : t === "% total" ? (
+      "100%"
+    ) : (
+      ""
+    );
+
+  return (
+    <div className="obra-card hidden overflow-hidden p-0 md:block">
       <div className="max-h-[70vh] overflow-auto">
-        <table className="w-full min-w-[1180px] table-fixed border-separate border-spacing-0 text-sm">
-          {/* larguras fixas: a descrição fica com o espaço que sobra */}
+        <table
+          className="table-fixed border-separate border-spacing-0 text-sm"
+          style={{ width: largura, minWidth: "100%" }}
+        >
           <colgroup>
-            {[96, 80, 72, null, 52, 104, 100, 112, 108, 120, 68].map((w, k) => (
-              <col key={k} style={w ? { width: w } : undefined} />
+            <col style={{ width: larguraDescricao }} />
+            {cab.map((c) => (
+              <col key={c.t} style={{ width: c.w }} />
             ))}
           </colgroup>
-          <thead className="sticky top-0 z-10 bg-obra-bege text-left text-xs text-obra-grafite">
+          <thead className="sticky top-0 z-20 text-left text-xs text-obra-grafite">
             <tr>
-              {[
-                ["Item", ""],
-                ["Código", ""],
-                ["Fonte", ""],
-                ["Descrição", ""],
-                ["Un.", ""],
-                ["Qtd.", "text-right"],
-                ["Custo unit.", "text-right"],
-                ["Custo total", "text-right"],
-                ["Preço unit. c/ BDI", "text-right"],
-                ["Preço total", "text-right"],
-                ["% total", "text-right"],
-              ].map(([t, c]) => (
+              <th
+                scope="col"
+                className={`${fixa} z-30 border-b bg-obra-bege px-2 py-2 font-extrabold`}
+              >
+                Item · Descrição
+              </th>
+              {cab.map((c) => (
                 <th
-                  key={t}
+                  key={c.t}
                   scope="col"
-                  className={`border-b border-obra-borda px-2 py-2 font-extrabold ${c}`}
+                  className={`border-b border-obra-borda bg-obra-bege px-2 py-2 font-extrabold ${c.c}`}
                 >
-                  {t}
+                  {c.t}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {linhas.map((n) => {
-              const etapa = n.item.tipo === "etapa" || n.filhos.length > 0;
+              const etapa = ehEtapa(n);
               const sel = selecionado === n.item.id;
+              const fundo = sel ? "bg-obra-bege" : etapa ? "bg-obra-fundo" : "bg-obra-card";
               return (
                 <tr
                   key={n.item.id}
                   onClick={() => onSelecionar(sel ? null : n.item.id)}
                   aria-selected={sel}
-                  className={`cursor-pointer ${etapa ? "bg-obra-fundo font-extrabold" : ""} ${sel ? "outline outline-2 -outline-offset-2 outline-obra-laranja" : ""}`}
+                  className={`cursor-pointer ${etapa ? "font-extrabold" : ""}`}
                 >
-                  <td className="border-b border-obra-borda px-2 py-1.5 align-top whitespace-nowrap">
-                    <span className="flex items-center" style={{ paddingLeft: (n.nivel - 1) * 10 }}>
+                  <td className={`${td} ${fixa} z-10 ${fundo}`}>
+                    <span
+                      className="flex items-start gap-1"
+                      style={{ paddingLeft: (n.nivel - 1) * 12 }}
+                    >
                       {etapa ? (
                         <button
                           type="button"
-                          className="-ml-1 flex h-8 w-8 items-center justify-center rounded-lg"
+                          className="-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                           aria-label={
-                            recolhidas.has(n.item.id) ? `Abrir ${n.numero}` : `Recolher ${n.numero}`
+                            recolhidas.has(n.item.id)
+                              ? `Expandir ${n.numero}`
+                              : `Recolher ${n.numero}`
                           }
                           aria-expanded={!recolhidas.has(n.item.id)}
                           onClick={(e) => {
                             e.stopPropagation();
-                            alternar(n.item.id);
+                            onAlternar(n.item.id);
                           }}
                         >
                           {recolhidas.has(n.item.id) ? (
@@ -120,69 +352,190 @@ export function PlanilhaOrcamento({
                             <ChevronDown className="h-4 w-4" aria-hidden />
                           )}
                         </button>
-                      ) : null}
-                      {n.numero}
+                      ) : (
+                        <span className="w-2 shrink-0" />
+                      )}
+                      <span className="w-12 shrink-0 tabular-nums">{n.numero}</span>
+                      <span className="min-w-0">{n.item.descricao}</span>
                     </span>
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 align-top font-mono text-xs">
+                  <td className={`${td} ${fundo} font-mono text-xs`}>
                     {etapa ? "" : n.item.codigo}
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 align-top text-xs">
-                    {etapa ? "" : n.item.fonte}
+                  <td className={`${td} ${fundo} text-xs`}>
+                    {etapa ? "" : ROTULO_FONTE[n.item.fonte as Fonte]}
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 align-top">
-                    {n.item.descricao}
-                  </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 align-top">
-                    {etapa ? "" : n.item.unidade}
-                  </td>
-                  <td className="border-b border-obra-borda px-1 py-1 text-right align-top">
+                  <td className={`${td} ${fundo}`}>{etapa ? "" : n.item.unidade}</td>
+                  <td className={`${td} ${fundo} px-1 py-1 text-right`}>
                     {etapa ? (
                       ""
                     ) : editavel ? (
                       <CampoQuantidade
                         valor={Number(n.item.quantidade)}
                         rotulo={`Quantidade do item ${n.numero}`}
-                        onSalvar={(q) => onQuantidade(n.item.id, q)}
+                        onSalvar={(qv) => onQuantidade(n.item.id, qv)}
                       />
                     ) : (
-                      quantidade(Number(n.item.quantidade), 4)
+                      <span className="tabular-nums">
+                        {quantidade(Number(n.item.quantidade), 4)}
+                      </span>
                     )}
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 text-right align-top tabular-nums">
-                    {etapa ? "" : valor2(n.custoUnitario)}
-                  </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 text-right align-top tabular-nums">
+                  {ver("custoUnit") && (
+                    <td className={`${td} ${fundo} text-right tabular-nums`}>
+                      {etapa ? "" : valor2(n.custoUnitario)}
+                    </td>
+                  )}
+                  <td className={`${td} ${fundo} text-right tabular-nums`}>
                     {valor2(n.custoTotal)}
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 text-right align-top tabular-nums">
-                    {etapa ? "" : valor2(n.precoUnitario)}
-                  </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 text-right align-top tabular-nums">
+                  {ver("precoUnit") && (
+                    <td className={`${td} ${fundo} text-right tabular-nums`}>
+                      {etapa ? "" : valor2(n.precoUnitario)}
+                    </td>
+                  )}
+                  <td className={`${td} ${fundo} text-right tabular-nums`}>
                     {valor2(n.precoTotal)}
                   </td>
-                  <td className="border-b border-obra-borda px-2 py-1.5 text-right align-top tabular-nums">
-                    {percentual(n.percentual, 1)}
-                  </td>
+                  {ver("percentual") && (
+                    <td className={`${td} ${fundo} text-right tabular-nums`}>
+                      {percentual(n.percentual, 1)}
+                    </td>
+                  )}
+                  {ver("atividade") && (
+                    <td className={`${td} ${fundo} text-xs font-normal`}>
+                      {nomeAtividade(n.item.codigo_sequencia)}
+                    </td>
+                  )}
                 </tr>
               );
             })}
           </tbody>
-          <tfoot className="sticky bottom-0 bg-obra-grafite text-white">
+          <tfoot className="sticky bottom-0 z-20 text-white">
             <tr className="font-extrabold">
-              <td colSpan={7} className="px-2 py-2">
-                Total geral
+              <td className={`${fixa} z-30 border-r-obra-grafite bg-obra-grafite px-2 py-2`}>
+                Total geral{filtrando ? " (orçamento inteiro)" : ""}
               </td>
-              <td className="px-2 py-2 text-right tabular-nums">{valor2(totais.custo)}</td>
-              <td className="px-2 py-2 text-right text-xs font-bold opacity-80">
-                BDI {valor2(totais.bdiValor)}
-              </td>
-              <td className="px-2 py-2 text-right tabular-nums">{valor2(totais.preco)}</td>
-              <td className="px-2 py-2 text-right">100%</td>
+              {cab.map((c) => (
+                <td key={c.t} className="bg-obra-grafite px-2 py-2 text-right tabular-nums">
+                  {rodape(c.t)}
+                </td>
+              ))}
             </tr>
           </tfoot>
         </table>
       </div>
+    </div>
+  );
+}
+
+function ListaCelular({
+  raiz,
+  totais,
+  recolhidas,
+  onAlternar,
+  selecionado,
+  onSelecionar,
+  mostrarTodas,
+  onTodas,
+}: {
+  raiz: No[];
+  totais: Totais;
+  recolhidas: Set<string>;
+  onAlternar: (id: string) => void;
+  selecionado: string | null;
+  onSelecionar: (id: string | null) => void;
+  mostrarTodas: boolean;
+  onTodas: (abrir: boolean) => void;
+}) {
+  const desenhar = (nos: No[]): ReactNode =>
+    nos.map((n) => {
+      if (ehEtapa(n)) {
+        const aberta = !recolhidas.has(n.item.id);
+        return (
+          <li key={n.item.id} className={n.nivel > 1 ? "border-l-2 border-obra-borda pl-2" : ""}>
+            <button
+              type="button"
+              aria-expanded={aberta}
+              onClick={() => onAlternar(n.item.id)}
+              className={`flex min-h-14 w-full items-center gap-2 rounded-2xl px-3 py-2 text-left ${n.nivel === 1 ? "obra-card" : "bg-obra-fundo"}`}
+            >
+              {aberta ? (
+                <ChevronDown className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+              ) : (
+                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold text-obra-suave">
+                  {n.numero} · {percentual(n.percentual, 1)} do total
+                </span>
+                <span className="block font-extrabold text-obra-grafite">{n.item.descricao}</span>
+              </span>
+              <span className="shrink-0 text-right font-extrabold text-obra-grafite tabular-nums">
+                {reais(n.precoTotal)}
+              </span>
+            </button>
+            {aberta && <ul className="mt-2 space-y-2">{desenhar(n.filhos)}</ul>}
+          </li>
+        );
+      }
+      const sel = selecionado === n.item.id;
+      return (
+        <li key={n.item.id}>
+          <button
+            type="button"
+            aria-pressed={sel}
+            onClick={() => onSelecionar(sel ? null : n.item.id)}
+            className={`obra-card block w-full space-y-1.5 p-3 text-left ${sel ? "ring-2 ring-obra-laranja" : ""}`}
+          >
+            <span className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-obra-suave">
+                {n.numero}
+                {n.item.codigo && <span className="ml-1.5 font-mono">{n.item.codigo}</span>}
+              </span>
+              <span className="rounded-full bg-obra-bege px-2 py-0.5 font-extrabold text-obra-laranja-texto">
+                {ROTULO_FONTE[n.item.fonte as Fonte]}
+              </span>
+            </span>
+            <span className="block text-sm font-bold text-obra-grafite">{n.item.descricao}</span>
+            <span className="flex items-end justify-between gap-2">
+              <span className="text-xs text-obra-suave">
+                {quantidade(Number(n.item.quantidade), 4)} {n.item.unidade} ×{" "}
+                {reais(n.custoUnitario)}
+              </span>
+              <span className="text-right">
+                <span className="block text-base font-extrabold text-obra-grafite tabular-nums">
+                  {reais(n.precoTotal)}
+                </span>
+                <span className="block text-[11px] text-obra-suave">
+                  custo {reais(n.custoTotal)}
+                </span>
+              </span>
+            </span>
+          </button>
+        </li>
+      );
+    });
+
+  return (
+    <div className="space-y-2 md:hidden">
+      <div className="obra-card flex items-center justify-between gap-2 p-3">
+        <span className="text-xs font-bold text-obra-suave">Total com BDI</span>
+        <span className="text-xl font-extrabold text-obra-grafite tabular-nums">
+          {reais(totais.preco)}
+        </span>
+      </div>
+      {mostrarTodas && (
+        <div className="flex justify-end gap-3 text-sm">
+          <button type="button" className="obra-link min-h-11 px-1" onClick={() => onTodas(true)}>
+            Expandir tudo
+          </button>
+          <button type="button" className="obra-link min-h-11 px-1" onClick={() => onTodas(false)}>
+            Recolher tudo
+          </button>
+        </div>
+      )}
+      <ul className="space-y-2">{desenhar(raiz)}</ul>
     </div>
   );
 }
@@ -208,8 +561,8 @@ function CampoQuantidade({
       return;
     }
     setErro(false);
-    const q = Math.round(n * 1e7) / 1e7; // até 7 casas
-    if (q !== valor) onSalvar(q);
+    const qv = Math.round(n * 1e7) / 1e7; // até 7 casas
+    if (qv !== valor) onSalvar(qv);
   };
   return (
     <input

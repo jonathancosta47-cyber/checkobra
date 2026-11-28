@@ -33,6 +33,7 @@ import { Route as FvsModelosRouteImport } from './routes/fvs.modelos'
 import { Route as FvsNovaRouteImport } from './routes/fvs.nova'
 import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
 import { Route as OrcamentoIdRouteImport } from './routes/orcamento.$id'
+import { Route as OrcamentoNovoRouteImport } from './routes/orcamento.novo'
 import { Route as OrdemIdRouteImport } from './routes/ordem.$id'
 import { Route as OsIndexRouteImport } from './routes/os.index'
 import { Route as OsIdRouteImport } from './routes/os.$id'
@@ -175,6 +176,11 @@ const OrcamentoIdRoute = OrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrcamentoNovoRoute = OrcamentoNovoRouteImport.update({
+  id: '/orcamento/novo',
+  path: '/orcamento/novo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdemIdRoute = OrdemIdRouteImport.update({
   id: '/ordem/$id',
   path: '/ordem/$id',
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/orcamento/$id': typeof OrcamentoIdRoute
+  '/orcamento/novo': typeof OrcamentoNovoRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -350,6 +357,7 @@ export interface FileRoutesByTo {
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/orcamento/$id': typeof OrcamentoIdRoute
+  '/orcamento/novo': typeof OrcamentoNovoRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/fvs/modelos': typeof FvsModelosRoute
   '/fvs/nova': typeof FvsNovaRoute
   '/orcamento/$id': typeof OrcamentoIdRoute
+  '/orcamento/novo': typeof OrcamentoNovoRoute
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/orcamento/$id'
+    | '/orcamento/novo'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -491,6 +501,7 @@ export interface FileRouteTypes {
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/orcamento/$id'
+    | '/orcamento/novo'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/fvs/modelos'
     | '/fvs/nova'
     | '/orcamento/$id'
+    | '/orcamento/novo'
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
@@ -584,6 +596,7 @@ export interface RootRouteChildren {
   FvsModelosRoute: typeof FvsModelosRoute
   FvsNovaRoute: typeof FvsNovaRoute
   OrcamentoIdRoute: typeof OrcamentoIdRoute
+  OrcamentoNovoRoute: typeof OrcamentoNovoRoute
   OrdemIdRoute: typeof OrdemIdRoute
   OsIdRoute: typeof OsIdRoute
   OsNovaRoute: typeof OsNovaRoute
@@ -780,6 +793,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrcamentoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orcamento/novo': {
+      id: '/orcamento/novo'
+      path: '/orcamento/novo'
+      fullPath: '/orcamento/novo'
+      preLoaderRoute: typeof OrcamentoNovoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ordem/$id': {
       id: '/ordem/$id'
       path: '/ordem/$id'
@@ -944,6 +964,7 @@ const rootRouteChildren: RootRouteChildren = {
   FvsModelosRoute: FvsModelosRoute,
   FvsNovaRoute: FvsNovaRoute,
   OrcamentoIdRoute: OrcamentoIdRoute,
+  OrcamentoNovoRoute: OrcamentoNovoRoute,
   OrdemIdRoute: OrdemIdRoute,
   OsIdRoute: OsIdRoute,
   OsNovaRoute: OsNovaRoute,

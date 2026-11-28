@@ -53,11 +53,68 @@ export const emPlanejamento = (pathname: string) => {
   return p === PLANEJAMENTO.lista || p.startsWith(PLANEJAMENTO.lista + "/");
 };
 
-// Para onde o "+" leva; null = abrir o menu de escolha (Início e Relatórios).
+// Orçamento e Medições (só admin e engenheiro): também fora dos 3 módulos de registros.
+export const ORCAMENTO = {
+  nome: "Orçamento e Medições",
+  lista: "/orcamento",
+  novo: "/orcamento/novo",
+  novoRotulo: "Novo orçamento",
+} as const;
+export const emOrcamento = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === ORCAMENTO.lista || p.startsWith(ORCAMENTO.lista + "/");
+};
+
+// Barra inferior: itens que a pessoa vê (o inspetor não vê os "só gerência") e a grade
+// (colunas iguais dos dois lados + o "+" de largura fixa no meio), pela quantidade real de itens.
+export function itensDaBarra<T extends { soGerencia?: boolean }>(
+  esquerda: T[],
+  direita: T[],
+  podeGerenciar: boolean,
+) {
+  const filtrar = (l: T[]) => l.filter((i) => !i.soGerencia || podeGerenciar);
+  const e = filtrar(esquerda);
+  const d = filtrar(direita);
+  return {
+    esquerda: e,
+    direita: d,
+    colunas: `repeat(${e.length},minmax(0,1fr)) 5.25rem repeat(${d.length},minmax(0,1fr))`,
+  };
+}
+
+// Abas do módulo Orçamento e Medições. Para ligar Medições ou Pagamentos depois, troque
+// "pronta" para true (e crie a aba na página).
+export type AbaOrcamento = "orcamento" | "medicoes" | "pagamentos";
+export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; descricao: string }[] =
+  [
+    {
+      v: "orcamento",
+      l: "Orçamento",
+      pronta: true,
+      descricao: "Planilha, resumo por etapa, curva ABC e físico-financeiro.",
+    },
+    {
+      v: "medicoes",
+      l: "Medições",
+      pronta: false,
+      descricao:
+        "Boletins de medição dos empreiteiros sobre os itens do orçamento aprovado: quantidade medida, saldo, retenção e aprovação.",
+    },
+    {
+      v: "pagamentos",
+      l: "Pagamentos",
+      pronta: false,
+      descricao:
+        "Programação dos pagamentos das medições aprovadas: vencimentos, fluxo de caixa por semana e mês e previsto x realizado.",
+    },
+  ];
+
+// Para onde o "+" leva; null = abrir o menu de escolha (Início e Configurações).
 export const destinoDoMais = (pathname: string) => {
   const m = moduloDaRota(pathname);
   if (m) return MODULOS[m].novo;
-  return emPlanejamento(pathname) ? PLANEJAMENTO.novo : null;
+  if (emPlanejamento(pathname)) return PLANEJAMENTO.novo;
+  return emOrcamento(pathname) ? ORCAMENTO.novo : null;
 };
 
 // ───────────── pendências e progresso ─────────────

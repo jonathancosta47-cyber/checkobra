@@ -1,39 +1,78 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Calculator, ChevronRight, Plus, X } from "lucide-react";
-import { Etiqueta, Pagina } from "@/components/modulos";
+import { useEffect, useMemo, useState } from "react";
+import { Calculator, ChevronRight, FileUp, Plus, Star } from "lucide-react";
+import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import type { Empreendimento } from "@/lib/empreendimentos";
-import { criarOrcamento, listarOrcamentos, type OrcamentoResumo } from "@/lib/orcamento-store";
-import { listarReferencias, type Referencia } from "@/lib/sinapi-store";
+import { listarOrcamentos, lerOrcamento, type OrcamentoResumo } from "@/lib/orcamento-store";
 import { rotuloReferencia } from "@/lib/sinapi";
-import { validarOrcamento } from "@/lib/orcamento";
+import type { Referencia } from "@/lib/sinapi-store";
+import {
+  calcularOrcamento,
+  contarItens,
+  custoPorM2,
+  orcamentoVigente,
+  ROTULO_SITUACAO,
+  situacaoDo,
+  totaisPorEtapa,
+  type ItemOrcamento,
+  type Orcamento,
+} from "@/lib/orcamento";
+import { ABAS_ORCAMENTO, type AbaOrcamento } from "@/lib/modules";
 import { percentual, reais } from "@/lib/moeda";
+import { dataBr } from "@/lib/last-planner";
 
 export const Route = createFileRoute("/orcamento/")({
-  head: () => ({ meta: [{ title: "Orçamento — CheckObra" }] }),
+  head: () => ({ meta: [{ title: "Orçamento e Medições — CheckObra" }] }),
   component: Page,
 });
-
-const TEXTO_SEM_ACESSO = "O orçamento é acessado pelo admin da empresa ou por um engenheiro.";
 
 function Page() {
   return (
     <Pagina>
       <div className="relative z-10 -mt-7">
-        <SoGerencia texto={TEXTO_SEM_ACESSO}>
-          <ComEmpreendimento>{(emp) => <Lista key={emp.id} emp={emp} />}</ComEmpreendimento>
+        <SoGerencia texto="O orçamento é acessado pelo admin da empresa ou por um engenheiro.">
+          <ComEmpreendimento>{(emp) => <Modulo key={emp.id} emp={emp} />}</ComEmpreendimento>
         </SoGerencia>
       </div>
     </Pagina>
   );
 }
 
-function Lista({ emp }: { emp: Empreendimento }) {
+function Modulo({ emp }: { emp: Empreendimento }) {
+  const [aba, setAba] = useState<AbaOrcamento>("orcamento");
+  const info = ABAS_ORCAMENTO.find((a) => a.v === aba)!;
+  return (
+    <div className="space-y-4">
+      <div className="obra-card p-2">
+        <Pilulas
+          label="Seção do módulo Orçamento e Medições"
+          opcoes={ABAS_ORCAMENTO.map((a) => ({ v: a.v, l: a.pronta ? a.l : `${a.l} · em breve` }))}
+          valor={aba}
+          onChange={setAba}
+        />
+      </div>
+      {info.pronta ? (
+        <AbaDoOrcamento emp={emp} />
+      ) : (
+        <section className="obra-card space-y-2 p-5 text-center">
+          <Etiqueta tom="andamento">Em breve</Etiqueta>
+          <p className="text-lg font-extrabold text-obra-grafite">{info.l}</p>
+          <p className="mx-auto max-w-md text-sm text-obra-suave">{info.descricao}</p>
+          <p className="text-xs text-obra-suave">
+            Vai usar como base o orçamento aprovado vigente de {emp.nome}.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
   const [lista, setLista] = useState<OrcamentoResumo[] | null>(null);
   const [erro, setErro] = useState("");
-  const [novo, setNovo] = useState(false);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
 
   useEffect(() => {
     listarOrcamentos(emp.id)
@@ -41,151 +80,252 @@ function Lista({ emp }: { emp: Empreendimento }) {
       .catch(() => setErro("Não foi possível carregar os orçamentos. Verifique a internet."));
   }, [emp.id]);
 
+  const vigente = useMemo(() => (lista ? orcamentoVigente(lista) : null), [lista]);
+  // o resumo mostra o escolhido; sem escolha, o vigente; sem vigente, o mais recente
+  const atual = lista?.find((o) => o.id === escolhido) ?? vigente ?? lista?.[0] ?? null;
+
+  if (erro)
+    return (
+      <p role="alert" className="obra-alerta-erro">
+        {erro}
+      </p>
+    );
+  if (!lista)
+    return (
+      <p role="status" className="obra-card p-4 text-center text-obra-suave">
+        Carregando orçamentos…
+      </p>
+    );
+  if (!lista.length)
+    return (
+      <div className="obra-card space-y-3 px-6 py-10 text-center">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
+          <Calculator className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+        </span>
+        <p className="text-lg font-extrabold text-obra-grafite">Nenhum orçamento em {emp.nome}</p>
+        <p className="text-sm text-obra-suave">
+          Toque no + para criar um, ou importe uma planilha pronta.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link to="/orcamento/novo" className="obra-btn">
+            <Plus className="h-5 w-5" aria-hidden /> Novo orçamento
+          </Link>
+          <Link to="/configuracoes/importacoes/orcamento" className="obra-btn-claro">
+            <FileUp className="h-5 w-5" aria-hidden /> Importar planilha
+          </Link>
+        </div>
+      </div>
+    );
+
   return (
     <div className="space-y-4">
-      {erro && (
-        <p role="alert" className="obra-alerta-erro">
-          {erro}
-        </p>
+      {lista.length > 1 && (
+        <section className="space-y-2" aria-label="Orçamentos e versões">
+          <h2 className="text-sm font-extrabold text-obra-grafite">
+            {lista.length} orçamentos e versões
+          </h2>
+          <ul className="space-y-2">
+            {lista.map((o) => {
+              const sit = situacaoDo(o, vigente?.id ?? null);
+              const ativo = o.id === atual?.id;
+              return (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => setEscolhido(o.id)}
+                    className={`obra-card flex min-h-16 w-full items-center gap-3 p-3 text-left transition ${ativo ? "ring-2 ring-obra-laranja" : ""} ${sit === "vigente" ? "border-2 border-obra-ok" : ""}`}
+                  >
+                    {sit === "vigente" && (
+                      <Star className="h-5 w-5 shrink-0 fill-current text-obra-ok" aria-hidden />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-obra-grafite">{o.nome}</span>
+                        <span className="text-xs font-bold text-obra-suave">v{o.versao}</span>
+                        <Etiqueta
+                          tom={
+                            sit === "vigente" ? "ok" : sit === "rascunho" ? "aberta" : "andamento"
+                          }
+                        >
+                          {ROTULO_SITUACAO[sit]}
+                        </Etiqueta>
+                      </p>
+                      <p className="text-xs text-obra-suave">
+                        {sit === "rascunho" ? "Criado em " : "Aprovado em "}
+                        {dataBr((o.aprovado_em ?? o.created_at).slice(0, 10))} · {o.itens} itens
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-right font-extrabold text-obra-grafite tabular-nums">
+                      {reais(o.preco)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
-      {novo ? (
-        <NovoOrcamento emp={emp} onFechar={() => setNovo(false)} />
-      ) : (
-        <button type="button" className="obra-btn w-full" onClick={() => setNovo(true)}>
-          <Plus className="h-5 w-5" aria-hidden /> Novo orçamento
-        </button>
-      )}
-      {!lista ? (
-        !erro && <p className="obra-card p-4 text-center text-obra-suave">Carregando…</p>
-      ) : lista.length === 0 ? (
-        <div className="obra-card px-6 py-10 text-center">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-            <Calculator className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
-          </span>
-          <p className="text-lg font-extrabold text-obra-grafite">Nenhum orçamento em {emp.nome}</p>
-          <p className="mt-1 text-sm text-obra-suave">
-            Crie um novo ou importe uma planilha em Configurações › Importações.
-          </p>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {lista.map((o) => (
-            <li key={o.id}>
-              <Link
-                to="/orcamento/$id"
-                params={{ id: o.id }}
-                className="obra-card flex items-center gap-3 p-4 transition active:scale-[0.99]"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2">
-                    <span className="font-extrabold text-obra-grafite">{o.nome}</span>
-                    <span className="text-xs font-bold text-obra-suave">v{o.versao}</span>
-                    <Etiqueta tom={o.status === "aprovado" ? "ok" : "aberta"}>
-                      {o.status === "aprovado" ? "Aprovado" : "Rascunho"}
-                    </Etiqueta>
-                  </p>
-                  <p className="mt-1 text-lg font-extrabold text-obra-grafite">{reais(o.preco)}</p>
-                  <p className="text-xs text-obra-suave">
-                    {o.itens} {o.itens === 1 ? "item" : "itens"} · custo {reais(o.custo)} · BDI{" "}
-                    {percentual(Number(o.bdi_percentual))}
-                  </p>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {atual && <Resumo key={atual.id} orc={atual} emp={emp} vigenteId={vigente?.id ?? null} />}
     </div>
   );
 }
 
-function NovoOrcamento({ emp, onFechar }: { emp: Empreendimento; onFechar: () => void }) {
+// Cards de resumo e total por etapa do orçamento escolhido (o vigente, se houver).
+function Resumo({
+  orc,
+  emp,
+  vigenteId,
+}: {
+  orc: Orcamento;
+  emp: Empreendimento;
+  vigenteId: string | null;
+}) {
   const navigate = useNavigate();
-  const [nome, setNome] = useState("Orçamento");
-  const [bdi, setBdi] = useState("25");
-  const [refs, setRefs] = useState<Referencia[]>([]);
-  const [refId, setRefId] = useState("");
+  const [dados, setDados] = useState<{
+    itens: ItemOrcamento[];
+    referencia: Referencia | null;
+  } | null>(null);
   const [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-
   useEffect(() => {
-    listarReferencias()
-      .then((l) => {
-        setRefs(l);
-        setRefId(l[0]?.id ?? "");
-      })
-      .catch(() => setRefs([]));
-  }, []);
+    lerOrcamento(orc.id)
+      .then((r) =>
+        setDados(
+          r ? { itens: r.itens, referencia: r.referencia } : { itens: [], referencia: null },
+        ),
+      )
+      .catch(() => setErro("Não foi possível carregar o resumo."));
+  }, [orc.id]);
+  const calc = useMemo(
+    () => (dados ? calcularOrcamento(dados.itens, Number(orc.bdi_percentual)) : null),
+    [dados, orc.bdi_percentual],
+  );
+  const sit = situacaoDo(orc, vigenteId);
 
-  const criar = async () => {
-    const e = validarOrcamento({ nome, bdi });
-    if (e) return setErro(e);
-    setOcupado(true);
-    setErro("");
-    try {
-      const o = await criarOrcamento({
-        empreendimentoId: emp.id,
-        nome,
-        referenciaId: refId || null,
-        bdi: Number(bdi.replace(",", ".")) || 0,
-      });
-      void navigate({ to: "/orcamento/$id", params: { id: o.id } });
-    } catch (err) {
-      setErro(
-        err instanceof Error && /duplicate|unique/i.test(err.message)
-          ? "Já existe um orçamento com esse nome neste empreendimento."
-          : "Não foi possível criar o orçamento.",
-      );
-      setOcupado(false);
-    }
-  };
+  if (erro)
+    return (
+      <p role="alert" className="obra-alerta-erro">
+        {erro}
+      </p>
+    );
+  if (!calc || !dados)
+    return (
+      <p role="status" className="obra-card p-4 text-center text-obra-suave">
+        Carregando resumo…
+      </p>
+    );
+  const etapas = totaisPorEtapa(calc.raiz);
+  const area = emp.area_construida === null ? null : Number(emp.area_construida);
+  const m2 = custoPorM2(calc.totais.preco, area);
+  const ref = dados.referencia;
+  const cards: { rotulo: string; valor: string; detalhe?: string }[] = [
+    { rotulo: "Valor total com BDI", valor: reais(calc.totais.preco) },
+    { rotulo: "Custo sem BDI", valor: reais(calc.totais.custo) },
+    {
+      rotulo: "BDI",
+      valor: percentual(Number(orc.bdi_percentual)),
+      detalhe: reais(calc.totais.bdiValor),
+    },
+    {
+      rotulo: "Referência SINAPI",
+      valor: ref ? rotuloReferencia(ref).split(" · ").slice(0, 2).join(" · ") : "—",
+      detalhe: ref ? (ref.desonerado ? "desonerado" : "não desonerado") : "sem referência",
+    },
+    { rotulo: "Itens", valor: contarItens(calc.raiz).toLocaleString("pt-BR") },
+    ...(m2 !== null && area !== null
+      ? [
+          {
+            rotulo: "Custo por m²",
+            valor: reais(m2),
+            detalhe: `${area.toLocaleString("pt-BR")} m²`,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <section className="obra-card space-y-3 p-4" aria-label="Novo orçamento">
-      <div className="flex items-center justify-between">
-        <h2 className="font-extrabold text-obra-grafite">Novo orçamento</h2>
-        <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onFechar}>
-          <X className="h-5 w-5" aria-hidden />
-        </button>
-      </div>
-      <label className="block">
-        <span className="obra-label">Nome</span>
-        <input className="obra-input" value={nome} onChange={(e) => setNome(e.target.value)} />
-      </label>
-      <label className="block">
-        <span className="obra-label">Referência SINAPI</span>
-        <select className="field w-full" value={refId} onChange={(e) => setRefId(e.target.value)}>
-          <option value="">Sem referência (só itens próprios)</option>
-          {refs.map((r) => (
-            <option key={r.id} value={r.id}>
-              {rotuloReferencia(r)}
-            </option>
+    <section className="space-y-4" aria-label={`Resumo de ${orc.nome} v${orc.versao}`}>
+      <div className="obra-card space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="text-lg font-extrabold text-obra-grafite">{orc.nome}</span>
+            <span className="text-sm font-bold text-obra-suave">v{orc.versao}</span>
+            <Etiqueta tom={sit === "vigente" ? "ok" : sit === "rascunho" ? "aberta" : "andamento"}>
+              {ROTULO_SITUACAO[sit]}
+            </Etiqueta>
+          </p>
+          <Link to="/orcamento/$id" params={{ id: orc.id }} className="obra-btn text-sm">
+            Abrir planilha <ChevronRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+        {sit === "vigente" && (
+          <p className="text-xs text-obra-suave">
+            Este é o orçamento aprovado vigente: a base das medições.
+          </p>
+        )}
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {cards.map((c) => (
+            <div key={c.rotulo} className="rounded-2xl bg-obra-fundo p-3">
+              <dt className="text-xs font-bold text-obra-suave">{c.rotulo}</dt>
+              <dd className="mt-0.5 text-lg leading-tight font-extrabold break-words text-obra-grafite tabular-nums">
+                {c.valor}
+              </dd>
+              {c.detalhe && <dd className="text-xs text-obra-suave">{c.detalhe}</dd>}
+            </div>
           ))}
-        </select>
-      </label>
-      <label className="block">
-        <span className="obra-label">BDI (%)</span>
-        <input
-          className="obra-input"
-          inputMode="decimal"
-          value={bdi}
-          onChange={(e) => setBdi(e.target.value)}
-        />
-      </label>
-      {erro && (
-        <p role="alert" className="obra-alerta-erro">
-          {erro}
-        </p>
-      )}
-      <button
-        type="button"
-        className="obra-btn w-full"
-        disabled={ocupado}
-        onClick={() => void criar()}
-      >
-        {ocupado ? "Criando…" : "Criar e abrir"}
-      </button>
+        </dl>
+        {m2 === null && (
+          <p className="text-xs text-obra-suave">
+            Cadastre a área construída na página do empreendimento para ver o custo por m².
+          </p>
+        )}
+      </div>
+
+      <div className="obra-card space-y-3 p-4">
+        <h2 className="font-extrabold text-obra-grafite">Total por etapa</h2>
+        {etapas.length === 0 ? (
+          <p className="text-sm text-obra-suave">Este orçamento ainda não tem etapas.</p>
+        ) : (
+          <ul className="space-y-1">
+            {etapas.map((e, k) => (
+              <li key={e.numero}>
+                <button
+                  type="button"
+                  className="block min-h-12 w-full space-y-1 rounded-xl px-1 py-1.5 text-left transition hover:bg-obra-fundo"
+                  onClick={() =>
+                    void navigate({
+                      to: "/orcamento/$id",
+                      params: { id: orc.id },
+                      search: { etapa: calc.raiz[k]!.item.id },
+                    })
+                  }
+                  aria-label={`${e.numero} ${e.descricao}: ${reais(e.preco)}, ${percentual(e.percentual, 1)} do total. Abrir na planilha`}
+                >
+                  <span className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate font-bold text-obra-grafite">
+                      {e.numero} {e.descricao}
+                    </span>
+                    <span className="shrink-0 font-extrabold text-obra-grafite tabular-nums">
+                      {reais(e.preco)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-obra-fundo">
+                      <span
+                        className="block h-full rounded-full bg-obra-laranja-forte"
+                        style={{ width: `${Math.max(0, Math.min(100, e.percentual))}%` }}
+                      />
+                    </span>
+                    <span className="w-12 text-right text-[11px] font-bold text-obra-grafite">
+                      {percentual(e.percentual, 1)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

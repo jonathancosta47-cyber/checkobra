@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -30,6 +30,8 @@ import {
   type Fonte,
   type ItemOrcamento,
   type Orcamento,
+  ROTULO_SITUACAO,
+  situacaoDo,
 } from "@/lib/orcamento";
 import {
   apagarItem,
@@ -42,6 +44,7 @@ import {
   novaVersao,
   salvarItem,
   trocarReferencia,
+  vigenteDoEmpreendimento,
 } from "@/lib/orcamento-store";
 import {
   buscarSinapi,
@@ -49,27 +52,33 @@ import {
   listarReferencias,
   type ItemBusca,
   type Referencia,
+  analiticoDaComposicao,
+  type LinhaAnalitico,
 } from "@/lib/sinapi-store";
 import { rotuloReferencia } from "@/lib/sinapi";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { sugerirAtividade } from "@/lib/importar-cronograma";
 import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento-padrao";
-import { centavos, percentual, reais } from "@/lib/moeda";
+import { centavos, multiplicar, percentual, qtd7, quantidade, reais } from "@/lib/moeda";
 import { baixarArquivo, compartilharArquivo } from "@/lib/pdf";
 import { hojeLocal } from "@/lib/last-planner";
 
 export const Route = createFileRoute("/orcamento/$id")({
   head: () => ({ meta: [{ title: "Orçamento — CheckObra" }] }),
+  // ?etapa=<id>: abre a planilha já filtrada naquela etapa (vem do total por etapa do módulo)
+  validateSearch: (s: Record<string, unknown>): { etapa?: string } =>
+    typeof s["etapa"] === "string" ? { etapa: s["etapa"] } : {},
   component: Page,
 });
 
 function Page() {
   const { id } = Route.useParams();
+  const { etapa } = Route.useSearch();
   return (
     <Pagina className="max-w-6xl">
       <div className="relative z-10 -mt-7">
         <SoGerencia texto="O orçamento é acessado pelo admin da empresa ou por um engenheiro.">
-          <Editor key={id} id={id} />
+          <Editor key={id} id={id} etapaInicial={etapa} />
         </SoGerencia>
       </div>
     </Pagina>
@@ -83,7 +92,7 @@ const numeroBr = (v: string) => {
   return n === null || Number.isNaN(n) ? null : n;
 };
 
-function Editor({ id }: { id: string }) {
+function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | undefined }) {
   const navigate = useNavigate();
   const perfil = usePerfil();
   const { lista: empreendimentos } = useEmpreendimentos();
@@ -97,6 +106,8 @@ function Editor({ id }: { id: string }) {
   const [painel, setPainel] = useState<Painel>(null);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState("");
+  const [vigenteId, setVigenteId] = useState<string | null>(null);
+  const [confirmarAprovacao, setConfirmarAprovacao] = useState(false);
 
   const recarregar = useCallback(async () => {
     try {
@@ -107,6 +118,7 @@ function Editor({ id }: { id: string }) {
         setOrc(r.orcamento);
         setItens(r.itens);
         setReferencia(r.referencia);
+        setVigenteId((await vigenteDoEmpreendimento(r.orcamento.empreendimento_id))?.id ?? null);
       }
     } catch {
       setErro("Não foi possível carregar o orçamento. Verifique a internet.");
@@ -181,6 +193,7 @@ function Editor({ id }: { id: string }) {
       </p>
     );
 
+  const situacao = situacaoDo(orc, vigenteId);
   const sel = selecionado ? calc.porId.get(selecionado) : undefined;
   const etapas = todasAsLinhas(calc.raiz).filter((n) => n.item.tipo === "etapa");
   const paiPadrao = sel
@@ -218,8 +231,12 @@ function Editor({ id }: { id: string }) {
             <p className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-extrabold text-obra-grafite">{orc.nome}</span>
               <span className="text-sm font-bold text-obra-suave">v{orc.versao}</span>
-              <Etiqueta tom={orc.status === "aprovado" ? "ok" : "aberta"}>
-                {orc.status === "aprovado" ? "Aprovado (só leitura)" : "Rascunho"}
+              <Etiqueta
+                tom={
+                  situacao === "vigente" ? "ok" : situacao === "rascunho" ? "aberta" : "andamento"
+                }
+              >
+                {ROTULO_SITUACAO[situacao]}
               </Etiqueta>
             </p>
             <p className="text-sm text-obra-suave">
@@ -229,7 +246,9 @@ function Editor({ id }: { id: string }) {
           </div>
           <div className="text-right">
             <p className="text-xs font-bold text-obra-suave">Preço total (com BDI)</p>
-            <p className="text-2xl font-extrabold text-obra-grafite">{reais(calc.totais.preco)}</p>
+            <p className="text-xl font-extrabold break-all text-obra-grafite tabular-nums sm:text-2xl">
+              {reais(calc.totais.preco)}
+            </p>
             <p className="text-xs text-obra-suave">custo {reais(calc.totais.custo)}</p>
           </div>
         </div>
@@ -276,28 +295,6 @@ function Editor({ id }: { id: string }) {
             >
               <FileSpreadsheet className="h-4 w-4" aria-hidden /> Excel
             </button>
-            {editavel ? (
-              <button
-                type="button"
-                className="obra-btn text-sm"
-                disabled={!!ocupado}
-                onClick={() => {
-                  if (
-                    !window.confirm(
-                      "Aprovar este orçamento? Depois de aprovado ele fica só leitura; para mudar, cria-se uma nova versão.",
-                    )
-                  )
-                    return;
-                  void executar(
-                    "Aprovando…",
-                    async () => setOrc(await aprovarOrcamento(orc.id)),
-                    "Não foi possível aprovar.",
-                  );
-                }}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden /> Aprovar
-              </button>
-            ) : null}
             <button
               type="button"
               className={editavel ? "obra-btn-claro text-sm" : "obra-btn text-sm"}
@@ -313,10 +310,74 @@ function Editor({ id }: { id: string }) {
                 )
               }
             >
-              <Copy className="h-4 w-4" aria-hidden /> Nova versão
+              <Copy className="h-4 w-4" aria-hidden /> Duplicar como nova versão
             </button>
+            {editavel && (
+              <button
+                type="button"
+                className="obra-btn text-sm"
+                disabled={!!ocupado}
+                aria-expanded={confirmarAprovacao}
+                onClick={() => setConfirmarAprovacao(true)}
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden /> Marcar como aprovado
+              </button>
+            )}
           </div>
         </div>
+        {confirmarAprovacao && editavel && (
+          <div
+            role="alertdialog"
+            aria-labelledby="titulo-aprovar"
+            className="space-y-2 rounded-2xl border-2 border-obra-laranja bg-obra-bege p-3 text-sm"
+          >
+            <p id="titulo-aprovar" className="font-extrabold text-obra-grafite">
+              Marcar {orc.nome} v{orc.versao} como aprovado?
+            </p>
+            <ul className="list-disc space-y-0.5 pl-5 text-obra-grafite">
+              <li>
+                Ele passa a ser o orçamento vigente de {emp?.nome ?? "o empreendimento"}: a base das
+                medições.
+              </li>
+              {vigenteId && vigenteId !== orc.id && (
+                <li>
+                  O aprovado que era o vigente fica como “substituído” (continua guardado, só
+                  leitura).
+                </li>
+              )}
+              <li>Fica só leitura. Para mudar depois, use “Duplicar como nova versão”.</li>
+            </ul>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                onClick={() => setConfirmarAprovacao(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="obra-btn text-sm"
+                disabled={!!ocupado}
+                onClick={() =>
+                  void executar(
+                    "Aprovando…",
+                    async () => {
+                      const aprovado = await aprovarOrcamento(orc.id);
+                      setOrc(aprovado);
+                      setVigenteId(aprovado.id);
+                      setConfirmarAprovacao(false);
+                      setAviso("Orçamento aprovado: agora é o vigente deste empreendimento.");
+                    },
+                    "Não foi possível aprovar.",
+                  )
+                }
+              >
+                Aprovar
+              </button>
+            </div>
+          </div>
+        )}
         {ocupado && (
           <p role="status" className="obra-aviso">
             {ocupado}
@@ -406,6 +467,7 @@ function Editor({ id }: { id: string }) {
               numero={sel.numero}
               editavel={editavel}
               bdiOrcamento={bdi}
+              referenciaId={orc.referencia_sinapi_id}
               onFechar={() => setSelecionado(null)}
               onSalvar={(d) => void atualizarItem(sel.item.id, d)}
               onApagar={() => {
@@ -437,6 +499,7 @@ function Editor({ id }: { id: string }) {
             />
           )}
           <PlanilhaOrcamento
+            etapaInicial={etapaInicial}
             raiz={calc.raiz}
             totais={calc.totais}
             editavel={editavel}
@@ -446,8 +509,8 @@ function Editor({ id }: { id: string }) {
           />
           {!editavel && (
             <p className="text-sm text-obra-suave">
-              Orçamento aprovado: para mudar, toque em <strong>Nova versão</strong> (os itens são
-              copiados).
+              Orçamento aprovado: para mudar, toque em <strong>Duplicar como nova versão</strong>{" "}
+              (os itens são copiados).
             </p>
           )}
           {editavel && (
@@ -805,6 +868,7 @@ function AdicionarItem({
 }
 
 function EditarItem({
+  referenciaId,
   item,
   numero,
   editavel,
@@ -813,6 +877,7 @@ function EditarItem({
   onSalvar,
   onApagar,
 }: {
+  referenciaId: string | null;
   item: ItemOrcamento;
   numero: string;
   editavel: boolean;
@@ -833,6 +898,9 @@ function EditarItem({
     atividade: item.codigo_sequencia,
   });
   const sugestao = useMemo(() => sugerirAtividade(d.descricao), [d.descricao]);
+  const ref = useRef<HTMLElement>(null);
+  // no celular o detalhe abre acima da lista: rola até ele
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), []);
   const salvar = () => {
     const custo = numeroBr(d.custo);
     const bdi = d.bdi.trim() ? numeroBr(d.bdi) : null;
@@ -853,7 +921,8 @@ function EditarItem({
   };
   return (
     <section
-      className="obra-card space-y-3 border-2 border-obra-laranja p-4"
+      ref={ref}
+      className="obra-card scroll-mt-24 space-y-3 border-2 border-obra-laranja p-4"
       aria-label={`Item ${numero}`}
     >
       <Cabecalho titulo={`${etapa ? "Etapa" : "Item"} ${numero}`} onFechar={onFechar} />
@@ -954,6 +1023,13 @@ function EditarItem({
           />
         </label>
       </fieldset>
+      {!etapa && item.fonte === "SINAPI" && item.codigo && referenciaId && (
+        <AnaliticoDoItem
+          referenciaId={referenciaId}
+          codigo={item.codigo}
+          quantidade={Number(item.quantidade)}
+        />
+      )}
       {editavel && (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="obra-btn-claro text-sm text-obra-nc" onClick={onApagar}>
@@ -1109,5 +1185,56 @@ function TrocarReferencia({
         </>
       )}
     </section>
+  );
+}
+
+// Composição analítica do SINAPI (insumos, coeficientes e custos), quando o item é uma composição.
+function AnaliticoDoItem({
+  referenciaId,
+  codigo,
+  quantidade: qtd,
+}: {
+  referenciaId: string;
+  codigo: string;
+  quantidade: number;
+}) {
+  const [linhas, setLinhas] = useState<LinhaAnalitico[] | null>(null);
+  const [erro, setErro] = useState(false);
+  useEffect(() => {
+    analiticoDaComposicao(referenciaId, codigo)
+      .then(setLinhas)
+      .catch(() => setErro(true));
+  }, [referenciaId, codigo]);
+  if (erro) return <p className="text-sm text-obra-nc">Não foi possível carregar a composição.</p>;
+  if (!linhas) return <p className="text-sm text-obra-suave">Carregando a composição…</p>;
+  if (!linhas.length)
+    return <p className="text-xs text-obra-suave">Insumo do SINAPI (sem composição analítica).</p>;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-extrabold text-obra-grafite">
+        Composição analítica (SINAPI {codigo})
+      </h3>
+      <ul className="divide-y divide-obra-borda rounded-2xl border border-obra-borda">
+        {linhas.map((l, k) => (
+          <li key={k} className="space-y-0.5 p-2 text-xs">
+            <p className="flex justify-between gap-2">
+              <span className="font-bold text-obra-grafite">
+                {l.tipo === "composicao" ? "Composição" : "Insumo"} {l.codigo}
+              </span>
+              <span className="font-extrabold tabular-nums">
+                {l.custoUnitario === null
+                  ? "—"
+                  : reais(multiplicar(qtd7(l.coeficiente), centavos(l.custoUnitario)))}
+              </span>
+            </p>
+            <p className="text-obra-grafite">{l.descricao}</p>
+            <p className="text-obra-suave">
+              {quantidade(l.coeficiente)} {l.unidade} × {reais(l.custoUnitario)}
+              {qtd > 0 && ` · no item: ${quantidade(l.coeficiente * qtd, 4)} ${l.unidade}`}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
