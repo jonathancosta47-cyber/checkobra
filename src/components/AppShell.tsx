@@ -164,10 +164,11 @@ function SeletorEmpreendimento() {
   );
 }
 
-type Item = { to: "/" | "/os" | "/vistorias" | "/fvs" | "/relatorios"; label: string; icon: LucideIcon };
+type Item = { to: "/" | "/os" | "/planejamento" | "/vistorias" | "/fvs" | "/relatorios"; label: string; icon: LucideIcon };
 const ESQUERDA: Item[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/os", label: "OS", icon: Wrench },
+  { to: "/planejamento", label: "Planejar", icon: CalendarRange },
 ];
 const DIREITA: Item[] = [
   { to: "/vistorias", label: "Vistorias", icon: Building2 },
@@ -193,7 +194,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         aria-current={ativo ? "page" : undefined}
         className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
       >
-        <span className={`flex h-8 w-11 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}>
+        <span className={`flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}>
           <Icon className="h-5 w-5" aria-hidden strokeWidth={ativo ? 2.5 : 2} />
         </span>
         <span className="max-w-full truncate">{i.label}</span>
@@ -212,7 +213,12 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-card shadow-[0_-8px_24px_-12px_oklch(0.235_0_0/0.25)]"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-6 items-end px-1 pt-1.5 pb-1.5" style={{ minHeight: "var(--obra-nav-altura)" }}>
+        {/* 3 itens + botão central + 3 itens: o centro tem largura fixa para o "+" (64 px) e o rótulo dele;
+            as 6 laterais dividem o resto (~52 px cada a 390 px, o bastante para "Relatórios"). */}
+        <div
+          className="mx-auto grid max-w-lg grid-cols-[repeat(3,minmax(0,1fr))_4.5rem_repeat(3,minmax(0,1fr))] items-end px-1 pt-1.5 pb-1.5"
+          style={{ minHeight: "var(--obra-nav-altura)" }}
+        >
           {ESQUERDA.map(item)}
           <div className="flex flex-col items-center">
             <button
