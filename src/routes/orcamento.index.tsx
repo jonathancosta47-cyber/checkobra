@@ -5,6 +5,7 @@ import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { ListaContratos } from "@/components/ListaContratos";
+import { ListaMedicoes } from "@/components/ListaMedicoes";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { listarOrcamentos, lerOrcamento, type OrcamentoResumo } from "@/lib/orcamento-store";
 import { rotuloReferencia } from "@/lib/sinapi";
@@ -57,6 +58,8 @@ function Modulo({ emp }: { emp: Empreendimento }) {
       {info.pronta ? (
         aba === "contratos" ? (
           <ListaContratos emp={emp} />
+        ) : aba === "medicoes" ? (
+          <ListaMedicoes emp={emp} />
         ) : (
           <AbaDoOrcamento emp={emp} />
         )

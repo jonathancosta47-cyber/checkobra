@@ -56,6 +56,7 @@ import { Route as EmpreendimentosIdIndexRouteImport } from './routes/empreendime
 import { Route as EmpreendimentosIdEstruturaRouteImport } from './routes/empreendimentos.$id.estrutura'
 import { Route as OrcamentoContratosIdRouteImport } from './routes/orcamento.contratos.$id'
 import { Route as OrcamentoContratosNovoRouteImport } from './routes/orcamento.contratos.novo'
+import { Route as OrcamentoMedicoesIdRouteImport } from './routes/orcamento.medicoes.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -300,6 +301,11 @@ const OrcamentoContratosNovoRoute = OrcamentoContratosNovoRouteImport.update({
   path: '/orcamento/contratos/novo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrcamentoMedicoesIdRoute = OrcamentoMedicoesIdRouteImport.update({
+  id: '/orcamento/medicoes/$id',
+  path: '/orcamento/medicoes/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -346,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
+  '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
@@ -395,6 +402,7 @@ export interface FileRoutesByTo {
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
+  '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
   '/configuracoes/importacoes': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id': typeof EmpreendimentosIdIndexRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
+  '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
@@ -496,6 +505,7 @@ export interface FileRouteTypes {
     | '/empreendimentos/$id/estrutura'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
+    | '/orcamento/medicoes/$id'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/empreendimentos/$id/estrutura'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
+    | '/orcamento/medicoes/$id'
     | '/configuracoes/importacoes'
     | '/configuracoes/modelos'
     | '/empreendimentos/$id'
@@ -594,6 +605,7 @@ export interface FileRouteTypes {
     | '/empreendimentos/$id/estrutura'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
+    | '/orcamento/medicoes/$id'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
@@ -644,6 +656,7 @@ export interface RootRouteChildren {
   EmpreendimentosIdEstruturaRoute: typeof EmpreendimentosIdEstruturaRoute
   OrcamentoContratosIdRoute: typeof OrcamentoContratosIdRoute
   OrcamentoContratosNovoRoute: typeof OrcamentoContratosNovoRoute
+  OrcamentoMedicoesIdRoute: typeof OrcamentoMedicoesIdRoute
   ConfiguracoesImportacoesIndexRoute: typeof ConfiguracoesImportacoesIndexRoute
   ConfiguracoesModelosIndexRoute: typeof ConfiguracoesModelosIndexRoute
   EmpreendimentosIdIndexRoute: typeof EmpreendimentosIdIndexRoute
@@ -980,6 +993,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrcamentoContratosNovoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orcamento/medicoes/$id': {
+      id: '/orcamento/medicoes/$id'
+      path: '/orcamento/medicoes/$id'
+      fullPath: '/orcamento/medicoes/$id'
+      preLoaderRoute: typeof OrcamentoMedicoesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1030,6 +1050,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmpreendimentosIdEstruturaRoute: EmpreendimentosIdEstruturaRoute,
   OrcamentoContratosIdRoute: OrcamentoContratosIdRoute,
   OrcamentoContratosNovoRoute: OrcamentoContratosNovoRoute,
+  OrcamentoMedicoesIdRoute: OrcamentoMedicoesIdRoute,
   ConfiguracoesImportacoesIndexRoute: ConfiguracoesImportacoesIndexRoute,
   ConfiguracoesModelosIndexRoute: ConfiguracoesModelosIndexRoute,
   EmpreendimentosIdIndexRoute: EmpreendimentosIdIndexRoute,

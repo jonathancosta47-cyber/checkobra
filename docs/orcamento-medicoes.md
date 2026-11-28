@@ -68,7 +68,14 @@ Regras:
   quantidade orçada sem confirmação (aviso na tela; decidir se é bloqueio no banco).
 - Contrato `vigente` só pode ter itens alterados por aditivo (ver dúvidas).
 
-## b) Medições — boletim de medição (fase 3)
+## b) Medições — boletim de medição (fase 3) — implementada
+
+> **Decisões tomadas:** aprova o admin da empresa ou um engenheiro diferente de quem enviou;
+> medir acima do contratado é permitido com justificativa (o banco não deixa enviar sem ela); FVS
+> só informativa (o boletim mostra as FVS concluídas no período ligadas às tarefas da atividade).
+> Migration `20261202000100_medicoes.sql` (com o bucket `medicoes` para fotos e PDFs); telas em
+> `/orcamento` (aba Medições) e `/orcamento/medicoes/$id`, com PDF do boletim e sugestão da
+> quantidade pelo % executado do Last Planner. Lógica em `src/lib/medicoes.ts`.
 
 ### Tabelas
 
@@ -233,10 +240,9 @@ em `src/test`.
 
 1. ~~O preço contratado é sem BDI ou com BDI?~~ **Decidido:** livre, sugerindo o custo (sem BDI). Em obra própria
    costuma ser o preço negociado com o empreiteiro, sem relação direta com o BDI.
-2. Quem aprova medições: só o admin da empresa, ou engenheiro também (desde que não seja quem
-   enviou)?
-3. Medir **acima do contratado**: bloquear, ou permitir com justificativa (gera aditivo)? (Contratar acima do **orçado** já foi decidido: permitido, com aviso.)
+2. ~~Quem aprova medições?~~ **Decidido:** o admin ou um engenheiro diferente de quem enviou.
+3. ~~Medir acima do contratado?~~ **Decidido:** permitido com justificativa. (Contratar acima do orçado: permitido, com aviso.)
 4. Retenção (caução): percentual por contrato está bom? Liberação no encerramento do contrato?
-5. FVS aprovada como **condição obrigatória** para medir: por empresa, por contrato ou nunca?
+5. ~~FVS obrigatória para medir?~~ **Decidido:** só informativa.
 6. Pagamentos: precisa de integração bancária (boletos/PIX) ou só programação e baixa manual?
 7. ~~Aditivos entram na fase 2 ou depois?~~ **Decidido:** entraram na fase 2.
