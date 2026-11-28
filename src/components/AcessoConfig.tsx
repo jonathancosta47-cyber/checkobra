@@ -30,7 +30,13 @@ export function useSuperAdmin() {
   return sim;
 }
 
-export function SoSuperAdmin({ children }: { children: ReactNode }) {
+export function SoSuperAdmin({
+  children,
+  texto = "Só o super admin do CheckObra publica modelos padrão.",
+}: {
+  children: ReactNode;
+  texto?: string;
+}) {
   const sim = useSuperAdmin();
   if (sim === null)
     return (
@@ -38,6 +44,6 @@ export function SoSuperAdmin({ children }: { children: ReactNode }) {
         Carregando…
       </p>
     );
-  if (!sim) return <SemAcesso texto="Só o super admin do CheckObra publica modelos padrão." />;
+  if (!sim) return <SemAcesso texto={texto} />;
   return <>{children}</>;
 }

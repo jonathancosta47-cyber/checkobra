@@ -20,6 +20,7 @@ import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.i
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
+import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
 import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
 import { Route as EntregasIndexRouteImport } from './routes/entregas.index'
 import { Route as EntregasIdRouteImport } from './routes/entregas.$id'
@@ -43,6 +44,7 @@ import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
 import { Route as ConfiguracoesImportacoesIndexRouteImport } from './routes/configuracoes.importacoes.index'
 import { Route as ConfiguracoesImportacoesCronogramaRouteImport } from './routes/configuracoes.importacoes.cronograma'
+import { Route as ConfiguracoesImportacoesSinapiRouteImport } from './routes/configuracoes.importacoes.sinapi'
 import { Route as ConfiguracoesModelosIndexRouteImport } from './routes/configuracoes.modelos.index'
 import { Route as ConfiguracoesModelosIdRouteImport } from './routes/configuracoes.modelos.$id'
 import { Route as ConfiguracoesModelosNovoRouteImport } from './routes/configuracoes.modelos.novo'
@@ -103,6 +105,11 @@ const ConfiguracoesEmpresaRoute = ConfiguracoesEmpresaRouteImport.update({
 const ConfiguracoesPadraoRoute = ConfiguracoesPadraoRouteImport.update({
   id: '/configuracoes/padrao',
   path: '/configuracoes/padrao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesSinapiRoute = ConfiguracoesSinapiRouteImport.update({
+  id: '/configuracoes/sinapi',
+  path: '/configuracoes/sinapi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmpreendimentosNovoRoute = EmpreendimentosNovoRouteImport.update({
@@ -222,6 +229,12 @@ const ConfiguracoesImportacoesCronogramaRoute =
     path: '/configuracoes/importacoes/cronograma',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesImportacoesSinapiRoute =
+  ConfiguracoesImportacoesSinapiRouteImport.update({
+    id: '/configuracoes/importacoes/sinapi',
+    path: '/configuracoes/importacoes/sinapi',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesModelosIndexRoute =
   ConfiguracoesModelosIndexRouteImport.update({
     id: '/configuracoes/modelos/',
@@ -262,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -285,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
@@ -303,6 +318,7 @@ export interface FileRoutesByTo {
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -326,6 +342,7 @@ export interface FileRoutesByTo {
   '/planejamento': typeof PlanejamentoIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
@@ -345,6 +362,7 @@ export interface FileRoutesById {
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -368,6 +386,7 @@ export interface FileRoutesById {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
+  '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
@@ -388,6 +407,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
+    | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -411,6 +431,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
@@ -429,6 +450,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
+    | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -452,6 +474,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/vistorias'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
@@ -470,6 +493,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
+    | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -493,6 +517,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
+    | '/configuracoes/importacoes/sinapi'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
@@ -512,6 +537,7 @@ export interface RootRouteChildren {
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
+  ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
   EntregasIdRoute: typeof EntregasIdRoute
   EntregasNovaRoute: typeof EntregasNovaRoute
@@ -535,6 +561,7 @@ export interface RootRouteChildren {
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
+  ConfiguracoesImportacoesSinapiRoute: typeof ConfiguracoesImportacoesSinapiRoute
   ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
   ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
   EmpreendimentosIdEstruturaRoute: typeof EmpreendimentosIdEstruturaRoute
@@ -620,6 +647,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/padrao'
       fullPath: '/configuracoes/padrao'
       preLoaderRoute: typeof ConfiguracoesPadraoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/sinapi': {
+      id: '/configuracoes/sinapi'
+      path: '/configuracoes/sinapi'
+      fullPath: '/configuracoes/sinapi'
+      preLoaderRoute: typeof ConfiguracoesSinapiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/empreendimentos/novo': {
@@ -783,6 +817,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfiguracoesImportacoesCronogramaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/configuracoes/importacoes/sinapi': {
+      id: '/configuracoes/importacoes/sinapi'
+      path: '/configuracoes/importacoes/sinapi'
+      fullPath: '/configuracoes/importacoes/sinapi'
+      preLoaderRoute: typeof ConfiguracoesImportacoesSinapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes/modelos/': {
       id: '/configuracoes/modelos/'
       path: '/configuracoes/modelos'
@@ -832,6 +873,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
+  ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
   EntregasIdRoute: EntregasIdRoute,
   EntregasNovaRoute: EntregasNovaRoute,
@@ -856,6 +898,7 @@ const rootRouteChildren: RootRouteChildren = {
   VistoriasIndexRoute: VistoriasIndexRoute,
   ConfiguracoesImportacoesCronogramaRoute:
     ConfiguracoesImportacoesCronogramaRoute,
+  ConfiguracoesImportacoesSinapiRoute: ConfiguracoesImportacoesSinapiRoute,
   ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
   ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,
   EmpreendimentosIdEstruturaRoute: EmpreendimentosIdEstruturaRoute,

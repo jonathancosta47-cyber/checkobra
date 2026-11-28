@@ -3,6 +3,7 @@ import {
   Building,
   ChevronRight,
   ClipboardList,
+  Database,
   FileUp,
   Globe,
   HardHat,
@@ -22,6 +23,7 @@ type Opcao = {
     | "/configuracoes/modelos"
     | "/configuracoes/empreiteiros"
     | "/configuracoes/importacoes"
+    | "/configuracoes/sinapi"
     | "/configuracoes/padrao";
   titulo: string;
   desc: string;
@@ -39,6 +41,12 @@ const OPCOES: Opcao[] = [
     titulo: "Empreiteiros",
     desc: "Quem executa os serviços da obra",
     Icone: HardHat,
+  },
+  {
+    to: "/configuracoes/sinapi",
+    titulo: "Base SINAPI",
+    desc: "Consultar insumos e composições; insumos da empresa",
+    Icone: Database,
   },
   {
     to: "/configuracoes/importacoes",
