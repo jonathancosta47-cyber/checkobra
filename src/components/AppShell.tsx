@@ -6,7 +6,6 @@ import {
   CalendarRange,
   ChevronDown,
   ClipboardCheck,
-  FileBarChart,
   Home,
   LogOut,
   Plus,
@@ -16,7 +15,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut, type FieldSession } from "@/lib/field-auth";
-import { destinoDoMais, emPlanejamento, moduloDaRota, MODULOS, PLANEJAMENTO } from "@/lib/modules";
+import {
+  destinoDoMais,
+  emOrcamento,
+  itensDaBarra,
+  emPlanejamento,
+  moduloDaRota,
+  MODULOS,
+  ORCAMENTO,
+  PLANEJAMENTO,
+} from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
@@ -42,8 +50,9 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
+  ["/orcamento/novo", "Novo orçamento"],
   ["/orcamento/", "Orçamento"],
-  ["/orcamento", "Orçamentos"],
+  ["/orcamento", "Orçamento e Medições"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
   ["/configuracoes/modelos/", "Modelo de FVS"],
   ["/configuracoes/modelos", "Modelos de FVS"],
@@ -249,26 +258,32 @@ function SeletorEmpreendimento() {
 }
 
 type Item = {
-  to: "/" | "/os" | "/planejamento" | "/vistorias" | "/fvs" | "/relatorios";
+  to: "/" | "/os" | "/planejamento" | "/orcamento" | "/vistorias" | "/fvs";
   label: string;
   icon: LucideIcon;
+  soGerencia?: boolean; // só admin e engenheiro (o inspetor não vê)
 };
+// Relatórios fica em Configurações (o rótulo cortava a 360 px). "Orçar" é o rótulo curto do
+// módulo Orçamento e Medições, para caber ao lado de "Planejar".
 const ESQUERDA: Item[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/os", label: "OS", icon: Wrench },
   { to: "/planejamento", label: "Planejar", icon: CalendarRange },
+  { to: "/orcamento", label: "Orçar", icon: Calculator, soGerencia: true },
 ];
 const DIREITA: Item[] = [
   { to: "/vistorias", label: "Vistorias", icon: Building2 },
   { to: "/fvs", label: "FVS", icon: ClipboardCheck },
-  { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
 ];
+
 const estaEm = (pathname: string, to: Item["to"]) =>
   to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 
 function BottomNav({ pathname: bruto }: { pathname: string }) {
   const pathname = bruto.replace(/\/+$/, "") || "/";
   const navigate = useNavigate();
+  const perfil = usePerfil();
+  const barra = itensDaBarra(ESQUERDA, DIREITA, gerencia(perfil.papel));
   const [menu, setMenu] = useState(false);
   const destino = destinoDoMais(pathname);
   useEffect(() => setMenu(false), [pathname]);
@@ -298,7 +313,9 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
     ? MODULOS[modulo].novoRotulo
     : emPlanejamento(pathname)
       ? PLANEJAMENTO.novoRotulo
-      : "Novo";
+      : emOrcamento(pathname)
+        ? ORCAMENTO.novoRotulo
+        : "Novo";
 
   return (
     <>
@@ -308,13 +325,13 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-card shadow-[0_-8px_24px_-12px_oklch(0.235_0_0/0.25)]"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        {/* 3 itens + botão central + 3 itens: o centro tem largura fixa para o "+" (64 px) e o rótulo dele;
-            as 6 laterais dividem o resto (~52 px cada a 390 px, o bastante para "Relatórios"). */}
+        {/* itens + botão central + itens: o centro tem largura fixa (84 px) para o "+" e o rótulo dele ("Novo orçamento");
+            as laterais dividem o resto (6 itens: ~44,7 px cada a 360 px; o maior rótulo, "Vistorias", tem ~40 px). */}
         <div
-          className="mx-auto grid max-w-lg grid-cols-[repeat(3,minmax(0,1fr))_4.5rem_repeat(3,minmax(0,1fr))] items-end px-1 pt-1.5 pb-1.5"
-          style={{ minHeight: "var(--obra-nav-altura)" }}
+          className="mx-auto grid max-w-lg items-end px-1 pt-1.5 pb-1.5"
+          style={{ minHeight: "var(--obra-nav-altura)", gridTemplateColumns: barra.colunas }}
         >
-          {ESQUERDA.map(item)}
+          {barra.esquerda.map(item)}
           <div className="flex flex-col items-center">
             <button
               type="button"
@@ -325,7 +342,11 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                 destino
                   ? navigate({
                       to: destino as
-                        "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova",
+                        | "/os/nova"
+                        | "/vistorias/nova"
+                        | "/fvs/nova"
+                        | "/planejamento/nova"
+                        | "/orcamento/novo",
                     })
                   : setMenu((v) => !v)
               }
@@ -341,7 +362,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
               {rotuloMais}
             </span>
           </div>
-          {DIREITA.map(item)}
+          {barra.direita.map(item)}
         </div>
       </nav>
     </>

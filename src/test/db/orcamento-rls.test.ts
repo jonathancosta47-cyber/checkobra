@@ -244,6 +244,17 @@ describe("orçamentos", () => {
       { numero: "1", pai_numero: null },
       { numero: "1.1", pai_numero: "1" },
     ]);
+    // ids estáveis e nunca reaproveitados entre versões (as medições vão apontar para os itens)
+    const idsDe = async (o: string) =>
+      (
+        await db.query<{ id: string }>("select id from orcamento_itens where orcamento_id = $1", [
+          o,
+        ])
+      ).rows.map((r) => r.id);
+    const antigos = await idsDe(orc);
+    const novos = await idsDe(id);
+    expect(novos).toHaveLength(antigos.length);
+    expect(novos.filter((x) => antigos.includes(x))).toEqual([]);
     // a nova versão pode ser editada
     expect(
       await resultado(

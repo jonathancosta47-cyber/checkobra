@@ -338,3 +338,19 @@ export async function baseSinapiDosCodigos(
   }
   return m;
 }
+
+// O orçamento aprovado vigente do empreendimento (o aprovado mais recente).
+export async function vigenteDoEmpreendimento(
+  empreendimentoId: string,
+): Promise<{ id: string; nome: string; versao: number } | null> {
+  const { data, error } = await supabase
+    .from("orcamentos")
+    .select("id, nome, versao")
+    .eq("empreendimento_id", empreendimentoId)
+    .eq("status", "aprovado")
+    .order("aprovado_em", { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+  falhou(error);
+  return data;
+}

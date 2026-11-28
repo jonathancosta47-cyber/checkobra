@@ -20,6 +20,7 @@ import {
   urlsDasFotos,
 } from "@/lib/empreendimentos-store";
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
+import { lerNumero } from "@/lib/importar-cronograma";
 import { listarOS } from "@/lib/os-store";
 import { listDeliveries } from "@/lib/delivery-store";
 import { listarInspecoes } from "@/lib/fvs-store";
@@ -340,7 +341,7 @@ function Painel() {
   );
 }
 
-// Editar nome, endereço e status do empreendimento (admin e engenheiro; o banco também confere).
+// Editar nome, endereço, área construída e status do empreendimento (admin e engenheiro; o banco também confere).
 function EditarDados({
   emp,
   onCancelar,
@@ -348,10 +349,15 @@ function EditarDados({
 }: {
   emp: Empreendimento;
   onCancelar: () => void;
-  onSalvar: (campos: Pick<Empreendimento, "nome" | "endereco" | "status">) => Promise<void>;
+  onSalvar: (
+    campos: Pick<Empreendimento, "nome" | "endereco" | "status" | "area_construida">,
+  ) => Promise<void>;
 }) {
   const [nome, setNome] = useState(emp.nome);
   const [endereco, setEndereco] = useState(emp.endereco);
+  const [area, setArea] = useState(
+    emp.area_construida === null ? "" : String(emp.area_construida).replace(".", ","),
+  );
   const [status, setStatus] = useState<Empreendimento["status"]>(emp.status);
   const [erro, setErro] = useState("");
   const [busy, setBusy] = useState(false);
@@ -361,10 +367,18 @@ function EditarDados({
       onSubmit={async (e) => {
         e.preventDefault();
         if (!nome.trim()) return setErro("Informe o nome do empreendimento.");
+        const areaNum = area.trim() ? lerNumero(area) : null;
+        if (areaNum !== null && (Number.isNaN(areaNum) || areaNum <= 0))
+          return setErro("Área construída inválida (em m², maior que zero).");
         setBusy(true);
         setErro("");
         try {
-          await onSalvar({ nome: nome.trim(), endereco: endereco.trim(), status });
+          await onSalvar({
+            nome: nome.trim(),
+            endereco: endereco.trim(),
+            status,
+            area_construida: areaNum === null ? null : Math.round(areaNum * 100) / 100,
+          });
         } catch {
           setErro("Não foi possível salvar. Verifique a internet e tente de novo.");
           setBusy(false);
@@ -382,6 +396,16 @@ function EditarDados({
           value={endereco}
           onChange={(e) => setEndereco(e.target.value)}
           autoComplete="street-address"
+        />
+      </label>
+      <label className="block">
+        <span className="obra-label">Área construída (m²)</span>
+        <input
+          className="obra-input"
+          inputMode="decimal"
+          placeholder="Ex.: 12.500,00 — usada no custo por m² do orçamento"
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
         />
       </label>
       <div>

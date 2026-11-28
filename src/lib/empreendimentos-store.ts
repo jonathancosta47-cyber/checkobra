@@ -17,7 +17,7 @@ const BUCKET = "empreendimentos";
 export async function listarEmpreendimentos(): Promise<Empreendimento[]> {
   const { data, error } = await supabase
     .from("empreendimentos")
-    .select("id, nome, endereco, status, foto_path")
+    .select("id, nome, endereco, status, foto_path, area_construida")
     .order("nome");
   falhou(error);
   return data ?? [];
@@ -45,7 +45,7 @@ export async function criarEmpreendimento(p: {
 
 export async function atualizarEmpreendimento(
   id: string,
-  campos: Partial<Pick<Empreendimento, "nome" | "endereco" | "status">>,
+  campos: Partial<Pick<Empreendimento, "nome" | "endereco" | "status" | "area_construida">>,
 ) {
   const { data, error } = await supabase
     .from("empreendimentos")

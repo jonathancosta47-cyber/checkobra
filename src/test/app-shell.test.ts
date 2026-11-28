@@ -26,7 +26,8 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/importacoes")).toBe("Importações");
     expect(tituloDaRota("/configuracoes/importacoes/sinapi")).toBe("Importar base SINAPI");
     expect(tituloDaRota("/configuracoes/sinapi")).toBe("Base SINAPI");
-    expect(tituloDaRota("/orcamento")).toBe("Orçamentos");
+    expect(tituloDaRota("/orcamento")).toBe("Orçamento e Medições");
+    expect(tituloDaRota("/orcamento/novo")).toBe("Novo orçamento");
     expect(tituloDaRota("/configuracoes/importacoes/orcamento")).toBe("Importar orçamento");
     expect(tituloDaRota("/orcamento/abc")).toBe("Orçamento");
     expect(tituloDaRota("/configuracoes/importacoes/cronograma")).toBe("Importar cronograma");

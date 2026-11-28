@@ -6,7 +6,7 @@ type Tabelas = Database["public"]["Tables"];
 export type TipoLocal = Database["public"]["Enums"]["tipo_local"];
 export type Empreendimento = Pick<
   Tabelas["empreendimentos"]["Row"],
-  "id" | "nome" | "endereco" | "status" | "foto_path"
+  "id" | "nome" | "endereco" | "status" | "foto_path" | "area_construida"
 >;
 export type Local = Pick<
   Tabelas["locais"]["Row"],

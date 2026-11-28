@@ -398,3 +398,88 @@ export function validarOrcamento(d: { nome: string; bdi: string }) {
 }
 
 export const rotuloVersao = (o: Pick<Orcamento, "nome" | "versao">) => `${o.nome} · v${o.versao}`;
+
+// ───────────── vigente, custo por m² e filtros da planilha ─────────────
+
+// Só um aprovado vigente por empreendimento: o aprovado mais recente. Como aprovado é só leitura e
+// só rascunho pode ser aprovado, aprovar uma nova versão substitui o vigente anterior.
+export function orcamentoVigente<
+  T extends Pick<Orcamento, "id" | "status" | "aprovado_em" | "created_at">,
+>(lista: T[]): T | null {
+  return (
+    lista
+      .filter((o) => o.status === "aprovado")
+      .sort((a, b) =>
+        (b.aprovado_em ?? b.created_at).localeCompare(a.aprovado_em ?? a.created_at),
+      )[0] ?? null
+  );
+}
+
+export type Situacao = "vigente" | "substituido" | "rascunho";
+export const ROTULO_SITUACAO: Record<Situacao, string> = {
+  vigente: "Aprovado · vigente",
+  substituido: "Aprovado · substituído",
+  rascunho: "Rascunho",
+};
+export const situacaoDo = (
+  o: Pick<Orcamento, "id" | "status">,
+  vigenteId: string | null,
+): Situacao =>
+  o.status !== "aprovado" ? "rascunho" : o.id === vigenteId ? "vigente" : "substituido";
+
+// Preço com BDI ÷ área construída (centavos por m²); sem área, null.
+export function custoPorM2(preco: bigint, area: number | null): bigint | null {
+  if (area === null || !(area > 0)) return null;
+  return dividir(preco * 100n, BigInt(Math.round(area * 100)));
+}
+
+export interface FiltroPlanilha {
+  q?: string; // código ou descrição
+  etapaId?: string | null; // só esta etapa (e o que está dentro dela)
+  fonte?: Fonte | "todas";
+}
+
+// Árvore só com os itens que passam no filtro e as etapas acima deles (os totais das etapas
+// continuam os do orçamento inteiro).
+export function filtrarArvore(raiz: No[], f: FiltroPlanilha): No[] {
+  const q = f.q ? normalizar(f.q) : "";
+  const fonte = f.fonte && f.fonte !== "todas" ? f.fonte : null;
+  const passa = (n: No) =>
+    (!q || normalizar(`${n.item.codigo} ${n.item.descricao}`).includes(q)) &&
+    (!fonte || n.item.fonte === fonte);
+  const podar = (nos: No[]): No[] =>
+    nos.flatMap((n) => {
+      if (n.filhos.length || n.item.tipo === "etapa") {
+        const filhos = podar(n.filhos);
+        // a etapa aparece se algum item dela passa, ou se ela mesma casa com a busca (sem filtro de fonte)
+        if (filhos.length || (q && !fonte && passa(n)))
+          return [{ ...n, filhos: filhos.length ? filhos : n.filhos }];
+        return [];
+      }
+      return passa(n) ? [n] : [];
+    });
+  let base = raiz;
+  if (f.etapaId) {
+    const achar = (nos: No[]): No | null => {
+      for (const n of nos) {
+        if (n.item.id === f.etapaId) return n;
+        const r = achar(n.filhos);
+        if (r) return r;
+      }
+      return null;
+    };
+    const e = achar(raiz);
+    base = e ? [e] : [];
+  }
+  return q || fonte ? podar(base) : base;
+}
+
+// Etapas (de qualquer nível) para o filtro, na ordem da planilha.
+export const etapasDaArvore = (raiz: No[]) =>
+  todasAsLinhas(raiz)
+    .filter((n) => n.item.tipo === "etapa" || n.filhos.length > 0)
+    .map((n) => ({ id: n.item.id, rotulo: `${n.numero} ${n.item.descricao}`, nivel: n.nivel }));
+
+// Quantos itens (folhas) há na árvore.
+export const contarItens = (raiz: No[]) =>
+  todasAsLinhas(raiz).filter((n) => n.item.tipo === "item" && !n.filhos.length).length;

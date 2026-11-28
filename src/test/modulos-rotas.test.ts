@@ -38,6 +38,11 @@ describe("endereços antigos redirecionam para os novos", () => {
     expect((await abrir("/entregas/nova?id=abc-9")).search).toEqual({ id: "abc-9" });
   });
 
+  it("Orçamento e Medições: o + leva a /orcamento/novo, que abre sem redirecionar", async () => {
+    expect((await abrir("/orcamento/novo")).pathname).toBe("/orcamento/novo");
+    expect((await abrir("/orcamento")).pathname.replace(/\/$/, "")).toBe("/orcamento");
+  });
+
   it("o link antigo de redefinir senha continua abrindo a tela (sem redirecionar)", async () => {
     expect((await abrir("/entregas/senha#access_token=x")).pathname).toBe("/entregas/senha");
   });
@@ -67,7 +72,12 @@ describe("cada módulo só mostra o próprio conteúdo", () => {
   });
 
   it("as listas não têm mais botão flutuante próprio de criar (o + central faz isso)", () => {
-    for (const f of ["os.index.tsx", "vistorias.index.tsx", "fvs.index.tsx"]) {
+    for (const f of [
+      "os.index.tsx",
+      "vistorias.index.tsx",
+      "fvs.index.tsx",
+      "orcamento.index.tsx",
+    ]) {
       expect(ler(f)).not.toMatch(/fixed bottom|\+ Nova|Nova vistoria/);
     }
   });

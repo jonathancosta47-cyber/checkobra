@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardList,
   Database,
+  FileBarChart,
   FileUp,
   Globe,
   HardHat,
@@ -24,6 +25,7 @@ type Opcao = {
     | "/configuracoes/empreiteiros"
     | "/configuracoes/importacoes"
     | "/configuracoes/sinapi"
+    | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
   desc: string;
@@ -53,6 +55,12 @@ const OPCOES: Opcao[] = [
     titulo: "Importações",
     desc: "Trazer cronograma do MS Project ou de planilha",
     Icone: FileUp,
+  },
+  {
+    to: "/relatorios",
+    titulo: "Relatórios",
+    desc: "Indicadores e relatórios de OS, vistorias e FVS",
+    Icone: FileBarChart,
   },
   {
     to: "/configuracoes/empresa",
