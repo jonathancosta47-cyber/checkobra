@@ -19,6 +19,7 @@ export type Tarefa = Pick<
   | "executado"
   | "concluida_em"
   | "causa_nao_cumprimento"
+  | "codigo_sequencia"
   | "observacao"
 >;
 export type Avanco = Pick<Tabelas["lp_avancos"]["Row"], "tarefa_id" | "data" | "executado">;

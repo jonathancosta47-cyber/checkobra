@@ -37,6 +37,7 @@ import { Route as OsNovaRouteImport } from './routes/os.nova'
 import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.index'
 import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
 import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
+import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento.sequencia'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
@@ -187,6 +188,11 @@ const PlanejamentoNovaRoute = PlanejamentoNovaRouteImport.update({
   path: '/planejamento/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanejamentoSequenciaRoute = PlanejamentoSequenciaRouteImport.update({
+  id: '/planejamento/sequencia',
+  path: '/planejamento/sequencia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
   id: '/vistorias/',
   path: '/vistorias/',
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/os/nova': typeof OsNovaRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/os/nova': typeof OsNovaRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/os/nova': typeof OsNovaRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
+  '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/os/nova'
     | '/planejamento/$id'
     | '/planejamento/nova'
+    | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes/'
@@ -410,6 +420,7 @@ export interface FileRouteTypes {
     | '/os/nova'
     | '/planejamento/$id'
     | '/planejamento/nova'
+    | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes'
@@ -448,6 +459,7 @@ export interface FileRouteTypes {
     | '/os/nova'
     | '/planejamento/$id'
     | '/planejamento/nova'
+    | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes/'
@@ -487,6 +499,7 @@ export interface RootRouteChildren {
   OsNovaRoute: typeof OsNovaRoute
   PlanejamentoIdRoute: typeof PlanejamentoIdRoute
   PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
+  PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
@@ -700,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanejamentoNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/planejamento/sequencia': {
+      id: '/planejamento/sequencia'
+      path: '/planejamento/sequencia'
+      fullPath: '/planejamento/sequencia'
+      preLoaderRoute: typeof PlanejamentoSequenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vistorias/': {
       id: '/vistorias/'
       path: '/vistorias'
@@ -783,6 +803,7 @@ const rootRouteChildren: RootRouteChildren = {
   OsNovaRoute: OsNovaRoute,
   PlanejamentoIdRoute: PlanejamentoIdRoute,
   PlanejamentoNovaRoute: PlanejamentoNovaRoute,
+  PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,

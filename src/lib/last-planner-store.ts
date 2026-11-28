@@ -14,7 +14,7 @@ const falhou = (error: { message: string } | null) => {
 };
 
 const COLUNAS_TAREFA =
-  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, causa_nao_cumprimento, observacao";
+  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, causa_nao_cumprimento, observacao, codigo_sequencia";
 const COLUNAS_RESTRICAO = "id, tarefa_id, tipo, descricao, responsavel, data_limite, concluida_em";
 
 export interface Planejamento {
@@ -97,6 +97,22 @@ export async function salvarTarefa(
   const { data, error } = await q;
   falhou(error);
   return data as Tarefa;
+}
+
+// Cria várias tarefas de uma vez (programação gerada pelo sequenciamento executivo).
+export async function criarTarefas(
+  empreendimentoId: string,
+  lista: (DadosTarefa & { codigoSequencia: string })[],
+): Promise<Tarefa[]> {
+  if (!lista.length) return [];
+  const linhas = lista.map((d) => ({
+    ...camposTarefa(d),
+    empreendimento_id: empreendimentoId,
+    codigo_sequencia: d.codigoSequencia,
+  }));
+  const { data, error } = await supabase.from("lp_tarefas").insert(linhas).select(COLUNAS_TAREFA);
+  falhou(error);
+  return (data ?? []) as Tarefa[];
 }
 
 export async function apagarTarefa(id: string) {

@@ -44,6 +44,7 @@ const tarefa = (
   executado,
   concluida_em: executado >= 100 ? termino : null,
   causa_nao_cumprimento: "",
+  codigo_sequencia: "",
   observacao: "",
   ...extra,
 });

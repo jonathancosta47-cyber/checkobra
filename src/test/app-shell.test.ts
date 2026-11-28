@@ -28,6 +28,7 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/planejamento")).toBe("Last Planner");
     expect(tituloDaRota("/planejamento/nova")).toBe("Nova tarefa");
     expect(tituloDaRota("/planejamento/abc")).toBe("Tarefa");
+    expect(tituloDaRota("/planejamento/sequencia")).toBe("Sequenciamento");
   });
 });
 

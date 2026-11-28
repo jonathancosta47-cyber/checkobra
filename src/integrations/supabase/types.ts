@@ -644,6 +644,7 @@ export type Database = {
         Row: {
           agrupador: string
           causa_nao_cumprimento: string
+          codigo_sequencia: string
           concluida_em: string | null
           created_at: string
           criado_por: string | null
@@ -664,6 +665,7 @@ export type Database = {
         Insert: {
           agrupador?: string
           causa_nao_cumprimento?: string
+          codigo_sequencia?: string
           concluida_em?: string | null
           created_at?: string
           criado_por?: string | null
@@ -684,6 +686,7 @@ export type Database = {
         Update: {
           agrupador?: string
           causa_nao_cumprimento?: string
+          codigo_sequencia?: string
           concluida_em?: string | null
           created_at?: string
           criado_por?: string | null

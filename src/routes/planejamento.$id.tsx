@@ -6,6 +6,11 @@ import { EtiquetaStatus } from "@/components/PainelLastPlanner";
 import { dadosDaTarefa, FormTarefa } from "@/components/FormTarefa";
 import { gerencia } from "@/lib/fvs-db";
 import {
+  antecessorasDaTarefa,
+  liberadaPelaSequencia,
+  type Antecessora,
+} from "@/lib/programacao-sequencia";
+import {
   CAUSAS,
   dataBr,
   duracao,
@@ -26,6 +31,7 @@ import {
 import {
   apagarRestricao,
   apagarTarefa,
+  carregarPlanejamento,
   concluirRestricao,
   criarRestricao,
   lerTarefa,
@@ -152,6 +158,8 @@ function Detalhe({
           </button>
         )}
       </section>
+
+      {t.codigo_sequencia && <Sequencia tarefa={t} />}
 
       <Avanco tarefa={t} previsto={prev} hoje={hoje} onTarefa={onTarefa} />
 
@@ -528,6 +536,82 @@ function Restricoes({
           {erro}
         </p>
       )}
+    </section>
+  );
+}
+
+// Antecessoras pelo sequenciamento executivo: mostra se a tarefa já pode começar.
+function Sequencia({ tarefa: t }: { tarefa: Tarefa }) {
+  const [ants, setAnts] = useState<Antecessora[] | null>(null);
+  useEffect(() => {
+    carregarPlanejamento(t.empreendimento_id)
+      .then((p) => setAnts(antecessorasDaTarefa(t, p.tarefas)))
+      .catch(() => setAnts([]));
+  }, [t]);
+  if (!ants) return null;
+  if (!ants.length)
+    return (
+      <section className="obra-card p-4">
+        <h3 className="text-base font-extrabold text-obra-grafite">Sequência</h3>
+        <p className="text-sm text-obra-suave">
+          Primeira atividade da sequência: não depende de outra.
+        </p>
+      </section>
+    );
+  const liberada = liberadaPelaSequencia(ants);
+  const ROTULO: Record<Antecessora["situacao"], { txt: string; cls: string }> = {
+    concluida: { txt: "Concluída", cls: "bg-obra-ok-fundo text-obra-ok" },
+    pendente: { txt: "Em andamento", cls: "bg-obra-nc-fundo text-obra-nc" },
+    nao_programada: { txt: "Não programada", cls: "bg-obra-fundo text-obra-suave" },
+  };
+  return (
+    <section
+      className={`obra-card space-y-2 p-4 ${liberada || t.executado >= 100 ? "" : "border-l-4 border-obra-nc"}`}
+      aria-label="Antecessoras da tarefa"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-base font-extrabold text-obra-grafite">Sequência</h3>
+        <span className={`text-xs font-bold ${liberada ? "text-obra-ok" : "text-obra-nc"}`}>
+          {liberada ? "Liberada pela sequência" : "Aguardando antecessora"}
+        </span>
+      </div>
+      <ul className="space-y-1.5">
+        {ants.map((a) => {
+          const r = ROTULO[a.situacao];
+          const unica = a.tarefas.length === 1 ? a.tarefas[0] : undefined;
+          return (
+            <li
+              key={a.codigo}
+              className="flex items-center justify-between gap-2 rounded-xl bg-obra-fundo p-2.5"
+            >
+              <span className="min-w-0">
+                {unica ? (
+                  <Link
+                    to="/planejamento/$id"
+                    params={{ id: unica.id }}
+                    className="block truncate text-sm font-bold text-obra-grafite underline decoration-obra-laranja underline-offset-2"
+                  >
+                    {a.nome}
+                  </Link>
+                ) : (
+                  <span className="block truncate text-sm font-bold text-obra-grafite">
+                    {a.nome}
+                  </span>
+                )}
+                <span className="block text-xs text-obra-suave">
+                  {a.frente}
+                  {a.tarefas.length > 1
+                    ? ` · ${a.tarefas.filter((x) => x.executado >= 100).length} de ${a.tarefas.length} concluídas`
+                    : ""}
+                </span>
+              </span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${r.cls}`}>
+                {r.txt}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

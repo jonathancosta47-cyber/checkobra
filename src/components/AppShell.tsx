@@ -20,6 +20,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/fvs/", "Ficha FVS"],
   ["/fvs", "FVS"],
   ["/planejamento/nova", "Nova tarefa"],
+  ["/planejamento/sequencia", "Sequenciamento"],
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
