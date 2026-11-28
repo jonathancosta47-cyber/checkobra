@@ -42,6 +42,19 @@ export async function salvarModelo(p: { id: string | null; nome: string; servico
   return data as string;
 }
 
+// Atividades do sequenciamento executivo que o modelo verifica (para recomendar a FVS na tarefa).
+export async function lerAtividadesDoModelo(id: string): Promise<string[]> {
+  const { data, error } = await supabase.from("modelos_fvs").select("codigos_sequencia").eq("id", id).maybeSingle();
+  falhou(error);
+  return data?.codigos_sequencia ?? [];
+}
+
+export async function definirAtividadesDoModelo(id: string, codigos: string[]) {
+  const { data, error } = await supabase.from("modelos_fvs").update({ codigos_sequencia: codigos }).eq("id", id).select("id");
+  falhou(error);
+  return (data ?? []).length > 0;
+}
+
 export async function duplicarModelo(id: string) {
   const { data, error } = await supabase.rpc("duplicar_modelo", { p_modelo_id: id });
   falhou(error);

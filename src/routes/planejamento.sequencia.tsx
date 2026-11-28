@@ -8,6 +8,8 @@ import type { Empreendimento, Local } from "@/lib/empreendimentos";
 import { filhosDe } from "@/lib/empreendimentos";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import { gerencia } from "@/lib/fvs-db";
+import { listarModelos } from "@/lib/fvs-store";
+import { atividadesComFvs } from "@/lib/fvs-planejamento";
 import { dataBr, hojeLocal, inicioDaSemana } from "@/lib/last-planner";
 import { carregarPlanejamento, criarTarefas } from "@/lib/last-planner-store";
 import {
@@ -88,6 +90,7 @@ function Programar({ emp }: { emp: Empreendimento }) {
   const [defasagem, setDefasagem] = useState("0");
   const [equipeUnica, setEquipeUnica] = useState(true);
   const [jaProgramadas, setJaProgramadas] = useState<Map<string, number>>(new Map());
+  const [comFvs, setComFvs] = useState<Set<string>>(new Set());
   const [erro, setErro] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -95,6 +98,9 @@ function Programar({ emp }: { emp: Empreendimento }) {
     listarLocais([emp.id])
       .then(setLocais)
       .catch(() => setLocais([]));
+    listarModelos()
+      .then((ms) => setComFvs(atividadesComFvs(ms)))
+      .catch(() => undefined);
     carregarPlanejamento(emp.id)
       .then((p) => {
         const m = new Map<string, number>();
@@ -242,6 +248,11 @@ function Programar({ emp }: { emp: Empreendimento }) {
                             {externas.length > 0 && (
                               <span className="block text-xs text-obra-suave">
                                 Depois de: {externas.map(rotuloAtividade).join("; ")}
+                              </span>
+                            )}
+                            {comFvs.has(a.codigo) && (
+                              <span className="mr-1 mt-0.5 inline-block rounded-full bg-obra-ok-fundo px-2 py-0.5 text-[11px] font-bold text-obra-ok">
+                                tem FVS
                               </span>
                             )}
                             {ja > 0 && (

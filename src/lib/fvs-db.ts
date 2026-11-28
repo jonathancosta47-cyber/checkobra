@@ -10,6 +10,7 @@ export type StatusInspecao = Database["public"]["Enums"]["status_inspecao"];
 export type ModeloItem = Pick<Tabelas["modelo_itens"]["Row"], "id" | "ordem" | "texto" | "criterio" | "exige_foto">;
 export type Modelo = Pick<Tabelas["modelos_fvs"]["Row"], "id" | "empresa_id" | "nome" | "servico" | "descricao" | "versao" | "ativo" | "atual"> & {
   itens: ModeloItem[];
+  codigos_sequencia?: string[]; // atividades do sequenciamento executivo que o modelo verifica
 };
 export type Resposta = Pick<Tabelas["respostas"]["Row"], "id" | "item_id" | "ordem" | "texto" | "criterio" | "exige_foto" | "resultado" | "observacao">;
 
@@ -38,6 +39,7 @@ export interface InspecaoResumo {
   empreiteiroId: string | null;
   pdfPath: string | null;
   pdfGeradoEm: string | null;
+  tarefaId?: string | null; // tarefa do Last Planner (planejamento) ligada a esta FVS
   total: number;
   respondidos: number;
   nc: number;

@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, CheckCircle2, FileCheck2, Lock, Minus, RotateCcw, Trash2, X } from "lucide-react";
+import { CalendarRange, Camera, Check, CheckCircle2, FileCheck2, Lock, Minus, RotateCcw, Trash2, X } from "lucide-react";
 import {
   baixarPdfSalvo,
   concluirInspecao,
@@ -192,6 +192,15 @@ function Ficha({ id }: { id: string }) {
             </h2>
             <p className="text-sm text-obra-suave">{f.obra}</p>
             <p className="text-sm font-semibold text-obra-grafite">{f.local}</p>
+            {f.tarefaId && (
+              <Link
+                to="/planejamento/$id"
+                params={{ id: f.tarefaId }}
+                className="no-print mt-1 inline-flex items-center gap-1 text-sm font-bold text-obra-grafite underline decoration-obra-laranja decoration-2 underline-offset-4"
+              >
+                <CalendarRange className="h-4 w-4" aria-hidden /> Ver tarefa no planejamento
+              </Link>
+            )}
           </div>
           {f.status === "concluida" ? (
             <Etiqueta tom={contagem.nc ? "nc" : "ok"}>{contagem.nc ? `Concluída · ${contagem.nc} NC` : "Concluída"}</Etiqueta>

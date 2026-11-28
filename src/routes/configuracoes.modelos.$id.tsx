@@ -6,6 +6,7 @@ import { ehPadrao, type ModeloResumo } from "@/lib/configuracoes";
 import { Pagina } from "@/components/modulos";
 import { EditorModelo, useServicosSugeridos } from "@/components/EditorModelo";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
+import { AtividadesDoModelo } from "@/components/AtividadesDoModelo";
 
 export const Route = createFileRoute("/configuracoes/modelos/$id")({
   head: () => ({ meta: [{ title: "Editar modelo de FVS — CheckObra" }] }),
@@ -57,6 +58,7 @@ function Editar({ id }: { id: string }) {
             ))}
           </ol>
         </section>
+        <AtividadesDoModelo modeloId={modelo.id} editavel={false} />
         {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
         <button
           type="button"
@@ -77,11 +79,14 @@ function Editar({ id }: { id: string }) {
   }
 
   return (
-    <EditorModelo
-      inicial={modelo}
-      padrao={ehPadrao(modelo)}
-      servicosSugeridos={servicos}
-      onSalvo={() => navigate({ to: ehPadrao(modelo) ? "/configuracoes/padrao" : "/configuracoes/modelos", replace: true })}
-    />
+    <div className="space-y-4">
+      <EditorModelo
+        inicial={modelo}
+        padrao={ehPadrao(modelo)}
+        servicosSugeridos={servicos}
+        onSalvo={() => navigate({ to: ehPadrao(modelo) ? "/configuracoes/padrao" : "/configuracoes/modelos", replace: true })}
+      />
+      <AtividadesDoModelo modeloId={modelo.id} editavel />
+    </div>
   );
 }

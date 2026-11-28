@@ -389,6 +389,7 @@ export type Database = {
           pdf_gerado_em: string | null
           pdf_path: string | null
           status: Database["public"]["Enums"]["status_inspecao"]
+          tarefa_id: string | null
           updated_at: string
         }
         Insert: {
@@ -408,6 +409,7 @@ export type Database = {
           pdf_gerado_em?: string | null
           pdf_path?: string | null
           status?: Database["public"]["Enums"]["status_inspecao"]
+          tarefa_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -427,6 +429,7 @@ export type Database = {
           pdf_gerado_em?: string | null
           pdf_path?: string | null
           status?: Database["public"]["Enums"]["status_inspecao"]
+          tarefa_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -471,6 +474,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "modelos_fvs"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspecoes_tarefa_fk"
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"]
+            isOneToOne: false
+            referencedRelation: "lp_tarefas"
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"]
           },
         ]
       }
@@ -790,6 +800,7 @@ export type Database = {
         Row: {
           ativo: boolean
           atual: boolean
+          codigos_sequencia: string[]
           created_at: string
           criado_por: string | null
           descricao: string
@@ -804,6 +815,7 @@ export type Database = {
         Insert: {
           ativo?: boolean
           atual?: boolean
+          codigos_sequencia?: string[]
           created_at?: string
           criado_por?: string | null
           descricao?: string
@@ -818,6 +830,7 @@ export type Database = {
         Update: {
           ativo?: boolean
           atual?: boolean
+          codigos_sequencia?: string[]
           created_at?: string
           criado_por?: string | null
           descricao?: string

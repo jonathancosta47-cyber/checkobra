@@ -54,7 +54,7 @@ export async function aceitarConvite(nomeUsuario: string) {
 export async function listarModelos(): Promise<Modelo[]> {
   const { data, error } = await supabase
     .from("modelos_fvs")
-    .select("id, empresa_id, nome, servico, descricao, versao, ativo, atual, modelo_itens(id, ordem, texto, criterio, exige_foto)")
+    .select("id, empresa_id, nome, servico, descricao, versao, ativo, atual, codigos_sequencia, modelo_itens(id, ordem, texto, criterio, exige_foto)")
     .eq("atual", true)
     .order("nome");
   falhou(error);
@@ -64,11 +64,11 @@ export async function listarModelos(): Promise<Modelo[]> {
 // ───────────── inspeções ─────────────
 
 const SELECT_INSPECAO =
-  "id, numero, status, created_at, concluida_em, inspetor_id, empreendimento_id, local_id, empreiteiro_id, observacoes, assinaturas, pdf_path, pdf_gerado_em, empreendimentos(nome), modelos_fvs(nome, versao, servico), perfis(nome), empreiteiros(nome, cnpj), respostas(id, item_id, ordem, texto, criterio, exige_foto, resultado, observacao)";
+  "id, numero, status, created_at, concluida_em, inspetor_id, empreendimento_id, local_id, empreiteiro_id, tarefa_id, observacoes, assinaturas, pdf_path, pdf_gerado_em, empreendimentos(nome), modelos_fvs(nome, versao, servico), perfis(nome), empreiteiros(nome, cnpj), respostas(id, item_id, ordem, texto, criterio, exige_foto, resultado, observacao)";
 
 type LinhaInspecao = {
   id: string; numero: number; status: InspecaoResumo["status"]; created_at: string; concluida_em: string | null;
-  inspetor_id: string; empreendimento_id: string; local_id: string; empreiteiro_id: string | null; observacoes: string;
+  inspetor_id: string; empreendimento_id: string; local_id: string; empreiteiro_id: string | null; tarefa_id: string | null; observacoes: string;
   assinaturas: Json; pdf_path: string | null; pdf_gerado_em: string | null;
   empreendimentos: { nome: string } | null; modelos_fvs: { nome: string; versao: number; servico: string } | null;
   perfis: { nome: string } | null; empreiteiros: { nome: string; cnpj: string | null } | null; respostas: Resposta[];
@@ -102,6 +102,7 @@ function montar(l: LinhaInspecao, locais: Local[]): Inspecao {
     empreiteiroId: l.empreiteiro_id,
     pdfPath: l.pdf_path,
     pdfGeradoEm: l.pdf_gerado_em,
+    tarefaId: l.tarefa_id,
     assinaturas: lerAssinaturas(l.assinaturas),
     inspetorNome: l.perfis?.nome ?? "",
     empreiteiroNome: l.empreiteiros?.nome ?? "",
@@ -136,11 +137,12 @@ export async function lerInspecao(id: string): Promise<Inspecao | null> {
 
 // Cria a inspeção (rascunho) e copia os itens do modelo para as respostas.
 // Se copiar os itens falhar, apaga a inspeção para não deixar uma ficha vazia.
-export async function criarInspecao(empreendimentoId: string, localId: string, modelo: Modelo): Promise<string> {
+// tarefaId: liga a FVS a uma tarefa do Last Planner (opcional).
+export async function criarInspecao(empreendimentoId: string, localId: string, modelo: Modelo, tarefaId: string | null = null): Promise<string> {
   const { data, error } = await supabase
     .from("inspecoes")
     // numero: o banco calcula (FVS #1, #2... por empresa); o 0 é substituído
-    .insert({ empreendimento_id: empreendimentoId, local_id: localId, modelo_id: modelo.id, numero: 0 })
+    .insert({ empreendimento_id: empreendimentoId, local_id: localId, modelo_id: modelo.id, numero: 0, ...(tarefaId ? { tarefa_id: tarefaId } : {}) })
     .select("id")
     .single();
   falhou(error);

@@ -45,16 +45,19 @@ beforeAll(async () => {
 
 describe("modelos: cada empresa só vê os próprios e os padrão", () => {
   it("A vê os seus + os padrão; nunca os de B (nem os itens)", async () => {
+    // todos os modelos padrão do sistema (3 originais + os do sequenciamento)
+    const totalPadrao = await count(db, "select 1 from modelos_fvs where empresa_id is null");
+    expect(totalPadrao).toBeGreaterThan(3);
     await asUser(db, ADMIN_A, async (tx) => {
       expect(await count(tx, "select 1 from modelos_fvs where empresa_id = $1", [EMPRESA_B])).toBe(0);
       expect(await count(tx, "select 1 from modelos_fvs where id = $1", [modeloB])).toBe(0);
       expect(await count(tx, "select 1 from modelo_itens where modelo_id = $1", [modeloB])).toBe(0);
-      expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(3);
+      expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(totalPadrao);
       expect(await count(tx, "select 1 from modelo_itens where modelo_id = $1", [padrao])).toBe(5);
     });
     await asUser(db, ADMIN_B, async (tx) => {
       expect(await count(tx, "select 1 from modelos_fvs where empresa_id = $1", [EMPRESA_A])).toBe(0);
-      expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(3);
+      expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(totalPadrao);
     });
   });
 

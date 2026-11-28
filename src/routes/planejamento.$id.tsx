@@ -1,10 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Pencil, Plus, Trash2 } from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
 import { EtiquetaStatus } from "@/components/PainelLastPlanner";
 import { dadosDaTarefa, FormTarefa } from "@/components/FormTarefa";
-import { gerencia } from "@/lib/fvs-db";
+import { gerencia, numeroFvs, type InspecaoResumo, type Modelo } from "@/lib/fvs-db";
+import { listarInspecoes, listarModelos } from "@/lib/fvs-store";
+import {
+  alertaFvs,
+  modelosDaAtividade,
+  ROTULO_SITUACAO_FVS,
+  situacaoFvs,
+  type SituacaoFvs,
+} from "@/lib/fvs-planejamento";
 import {
   antecessorasDaTarefa,
   liberadaPelaSequencia,
@@ -160,6 +168,8 @@ function Detalhe({
       </section>
 
       {t.codigo_sequencia && <Sequencia tarefa={t} />}
+
+      <FvsDaTarefa tarefa={t} />
 
       <Avanco tarefa={t} previsto={prev} hoje={hoje} onTarefa={onTarefa} />
 
@@ -612,6 +622,104 @@ function Sequencia({ tarefa: t }: { tarefa: Tarefa }) {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+// FVS da tarefa: abre a ficha já no local da tarefa e com o modelo recomendado pela atividade.
+function FvsDaTarefa({ tarefa: t }: { tarefa: Tarefa }) {
+  const [fvs, setFvs] = useState<InspecaoResumo[] | null>(null);
+  const [modelos, setModelos] = useState<Modelo[]>([]);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    Promise.all([listarInspecoes(t.empreendimento_id), listarModelos()])
+      .then(([is, ms]) => {
+        setFvs(is.filter((i) => i.tarefaId === t.id));
+        setModelos(ms);
+      })
+      .catch(() => {
+        setFvs([]);
+        setErro("Não foi possível carregar as FVS.");
+      });
+  }, [t.id, t.empreendimento_id]);
+  if (!fvs) return null;
+
+  const recomendados = modelosDaAtividade(modelos, t.codigo_sequencia);
+  const situacao = situacaoFvs(fvs);
+  const alerta = alertaFvs(t, situacao, recomendados.length > 0);
+  const TOM: Record<SituacaoFvs, string> = {
+    sem_fvs: "bg-obra-fundo text-obra-suave",
+    em_andamento: "bg-obra-info-fundo text-obra-info",
+    com_nc: "bg-obra-nc-fundo text-obra-nc",
+    aprovada: "bg-obra-ok-fundo text-obra-ok",
+  };
+
+  return (
+    <section
+      className={`obra-card space-y-3 p-4 ${alerta ? "border-l-4 border-obra-nc" : ""}`}
+      aria-label="FVS da tarefa"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-base font-extrabold text-obra-grafite">FVS</h3>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${TOM[situacao]}`}>
+          {ROTULO_SITUACAO_FVS[situacao]}
+        </span>
+      </div>
+      {alerta && (
+        <p role="alert" className="obra-alerta-erro">
+          {alerta}
+        </p>
+      )}
+      {erro && <p className="text-sm text-obra-nc">{erro}</p>}
+      {fvs.length > 0 && (
+        <ul className="space-y-1.5">
+          {fvs.map((f) => (
+            <li key={f.id}>
+              <Link
+                to="/fvs/$id"
+                params={{ id: f.id }}
+                className="flex items-center justify-between gap-2 rounded-xl bg-obra-fundo p-2.5 transition hover:brightness-95"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-obra-grafite">
+                    {numeroFvs(f.numero)} · {f.modelo}
+                  </span>
+                  <span className="block truncate text-xs text-obra-suave">
+                    {f.local} · {f.respondidos} de {f.total} itens
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-extrabold ${
+                    f.nc > 0
+                      ? TOM.com_nc
+                      : f.status === "concluida"
+                        ? TOM.aprovada
+                        : TOM.em_andamento
+                  }`}
+                >
+                  {f.nc > 0
+                    ? `${f.nc} NC`
+                    : f.status === "concluida"
+                      ? "Concluída"
+                      : "Em andamento"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-obra-suave">
+        {recomendados.length
+          ? `Modelo recomendado: ${recomendados[0]!.nome}${recomendados.length > 1 ? ` (+${recomendados.length - 1})` : ""}.`
+          : t.codigo_sequencia
+            ? "Nenhum modelo de FVS ligado a esta atividade. Você pode escolher qualquer modelo."
+            : "Tarefa avulsa: escolha o modelo da FVS."}
+        {!t.local_id && " A tarefa não tem local: escolha onde é a verificação."}
+      </p>
+      <Link to="/fvs/nova" search={{ tarefa: t.id }} className="obra-btn w-full">
+        <ClipboardCheck className="h-5 w-5" aria-hidden />{" "}
+        {fvs.length ? "Abrir nova FVS (reinspeção)" : "Abrir FVS desta tarefa"}
+      </Link>
     </section>
   );
 }

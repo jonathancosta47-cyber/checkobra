@@ -16,7 +16,7 @@ const CONVIDADO = "55555555-5555-4555-8555-555555555555";
 let db: PGlite;
 const ids = { obraA: "", obraB: "", unidadeA: "", torreA: "", modeloA: "", modeloB: "", itemA: "" };
 
-const count = async (tx: Transaction, sql: string, params: unknown[] = []) =>
+const count = async (tx: Transaction | PGlite, sql: string, params: unknown[] = []) =>
   Number((await tx.query<{ n: number }>(`select count(*)::int as n from (${sql}) q`, params)).rows[0]!.n);
 const one = async <T>(q: PGlite | Transaction, sql: string, params: unknown[] = []) =>
   (await q.query<T>(sql, params)).rows[0]!;
@@ -47,7 +47,8 @@ beforeAll(async () => {
   ids.unidadeA = await q("select id from locais where empresa_id = $1 and tipo = 'unidade' order by nome", EMPRESA_A);
   ids.modeloA = await q("select id from modelos_fvs where empresa_id = $1 order by nome", EMPRESA_A);
   ids.modeloB = await q("select id from modelos_fvs where empresa_id = $1 order by nome", EMPRESA_B);
-  ids.itemA = await q("select id from modelo_itens where empresa_id = $1 order by ordem", EMPRESA_A);
+  // item do próprio modeloA (a empresa A tem mais de um modelo; sem isso o item podia ser de outro)
+  ids.itemA = await q("select id from modelo_itens where modelo_id = $1 order by ordem", ids.modeloA);
 }, 60_000);
 
 describe("estrutura", () => {
@@ -84,6 +85,8 @@ describe("estrutura", () => {
 
 describe("isolamento: a empresa A não vê dados da empresa B", () => {
   it("cada admin enxerga só a própria empresa em todas as tabelas", async () => {
+    // padrão do sistema: 3 originais + os do sequenciamento (contado fora da transação: o PGlite tem uma conexão só)
+    const totalPadrao = await count(db, "select 1 from modelos_fvs where empresa_id is null");
     for (const [user, empresa, locais] of [
       [ADMIN_A, EMPRESA_A, 34],
       [ADMIN_B, EMPRESA_B, 14],
@@ -92,7 +95,7 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
         expect((await tx.query<{ id: string }>("select id from empresas")).rows).toEqual([{ id: empresa }]);
         expect(await count(tx, "select 1 from locais")).toBe(locais);
         expect(await count(tx, "select 1 from modelos_fvs where empresa_id is not null")).toBe(2);
-        expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(3); // padrão do sistema
+        expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(totalPadrao); // enxerga todos os padrão
         for (const t of ["perfis", "empreendimentos", "locais", "modelos_fvs", "modelo_itens", "inspecoes", "respostas", "nao_conformidades", "fvs_fotos", "convites", "empreendimento_membros", "ordens_servico", "delivery_inspections", "empreiteiros"]) {
           expect(await count(tx, `select 1 from ${t} where empresa_id <> $1`, [empresa]), t).toBe(0);
         }
