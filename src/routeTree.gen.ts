@@ -34,6 +34,9 @@ import { Route as OrdemIdRouteImport } from './routes/ordem.$id'
 import { Route as OsIndexRouteImport } from './routes/os.index'
 import { Route as OsIdRouteImport } from './routes/os.$id'
 import { Route as OsNovaRouteImport } from './routes/os.nova'
+import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.index'
+import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
+import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
@@ -169,6 +172,21 @@ const OsNovaRoute = OsNovaRouteImport.update({
   path: '/os/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanejamentoIndexRoute = PlanejamentoIndexRouteImport.update({
+  id: '/planejamento/',
+  path: '/planejamento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoIdRoute = PlanejamentoIdRouteImport.update({
+  id: '/planejamento/$id',
+  path: '/planejamento/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanejamentoNovaRoute = PlanejamentoNovaRouteImport.update({
+  id: '/planejamento/nova',
+  path: '/planejamento/nova',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
   id: '/vistorias/',
   path: '/vistorias/',
@@ -235,12 +253,15 @@ export interface FileRoutesByFullPath {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/os/': typeof OsIndexRoute
+  '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -270,12 +291,15 @@ export interface FileRoutesByTo {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
   '/os': typeof OsIndexRoute
+  '/planejamento': typeof PlanejamentoIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -306,12 +330,15 @@ export interface FileRoutesById {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/planejamento/$id': typeof PlanejamentoIdRoute
+  '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/os/': typeof OsIndexRoute
+  '/planejamento/': typeof PlanejamentoIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
@@ -343,12 +370,15 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
     | '/os/'
+    | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -378,12 +408,15 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes'
     | '/entregas'
     | '/fvs'
     | '/os'
+    | '/planejamento'
     | '/vistorias'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -413,12 +446,15 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/planejamento/$id'
+    | '/planejamento/nova'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
     | '/os/'
+    | '/planejamento/'
     | '/vistorias/'
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
@@ -449,12 +485,15 @@ export interface RootRouteChildren {
   OrdemIdRoute: typeof OrdemIdRoute
   OsIdRoute: typeof OsIdRoute
   OsNovaRoute: typeof OsNovaRoute
+  PlanejamentoIdRoute: typeof PlanejamentoIdRoute
+  PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
   OsIndexRoute: typeof OsIndexRoute
+  PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
   ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
@@ -640,6 +679,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OsNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/planejamento/': {
+      id: '/planejamento/'
+      path: '/planejamento'
+      fullPath: '/planejamento/'
+      preLoaderRoute: typeof PlanejamentoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/$id': {
+      id: '/planejamento/$id'
+      path: '/planejamento/$id'
+      fullPath: '/planejamento/$id'
+      preLoaderRoute: typeof PlanejamentoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planejamento/nova': {
+      id: '/planejamento/nova'
+      path: '/planejamento/nova'
+      fullPath: '/planejamento/nova'
+      preLoaderRoute: typeof PlanejamentoNovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vistorias/': {
       id: '/vistorias/'
       path: '/vistorias'
@@ -721,12 +781,15 @@ const rootRouteChildren: RootRouteChildren = {
   OrdemIdRoute: OrdemIdRoute,
   OsIdRoute: OsIdRoute,
   OsNovaRoute: OsNovaRoute,
+  PlanejamentoIdRoute: PlanejamentoIdRoute,
+  PlanejamentoNovaRoute: PlanejamentoNovaRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
   OsIndexRoute: OsIndexRoute,
+  PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
   ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,

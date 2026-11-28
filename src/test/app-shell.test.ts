@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tituloDaRota } from "@/components/AppShell";
+import { destinoDoMais } from "@/lib/modules";
 
 describe("título do cabeçalho", () => {
   it("mostra o nome da tela de acordo com a rota", () => {
@@ -24,5 +25,17 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/padrao")).toBe("Modelos padrão");
     expect(tituloDaRota("/relatorios")).toBe("Relatórios");
     expect(tituloDaRota("/configuracoes")).toBe("Configurações");
+    expect(tituloDaRota("/planejamento")).toBe("Last Planner");
+    expect(tituloDaRota("/planejamento/nova")).toBe("Nova tarefa");
+    expect(tituloDaRota("/planejamento/abc")).toBe("Tarefa");
+  });
+});
+
+describe("botão + no Last Planner", () => {
+  it("leva direto para programar uma nova tarefa", () => {
+    expect(destinoDoMais("/planejamento")).toBe("/planejamento/nova");
+    expect(destinoDoMais("/planejamento/abc")).toBe("/planejamento/nova");
+    expect(destinoDoMais("/planejamentos")).toBeNull();
+    expect(destinoDoMais("/")).toBeNull();
   });
 });

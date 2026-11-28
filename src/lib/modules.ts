@@ -26,10 +26,18 @@ export function moduloDaRota(pathname: string): Modulo | null {
   return null;
 }
 
+// Last Planner (planejamento de curto prazo): fica fora dos 3 módulos de registros.
+export const PLANEJAMENTO = { nome: "Last Planner", lista: "/planejamento", novo: "/planejamento/nova", novoRotulo: "Nova tarefa" } as const;
+export const emPlanejamento = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === PLANEJAMENTO.lista || p.startsWith(PLANEJAMENTO.lista + "/");
+};
+
 // Para onde o "+" leva; null = abrir o menu de escolha (Início e Relatórios).
 export const destinoDoMais = (pathname: string) => {
   const m = moduloDaRota(pathname);
-  return m ? MODULOS[m].novo : null;
+  if (m) return MODULOS[m].novo;
+  return emPlanejamento(pathname) ? PLANEJAMENTO.novo : null;
 };
 
 // ───────────── pendências e progresso ─────────────

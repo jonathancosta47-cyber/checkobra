@@ -532,6 +532,206 @@ export type Database = {
           },
         ]
       }
+      lp_avancos: {
+        Row: {
+          created_at: string
+          data: string
+          empreendimento_id: string
+          empresa_id: string
+          executado: number
+          id: string
+          registrado_por: string | null
+          tarefa_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: string
+          empreendimento_id: string
+          empresa_id?: string
+          executado: number
+          id?: string
+          registrado_por?: string | null
+          tarefa_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: string
+          empreendimento_id?: string
+          empresa_id?: string
+          executado?: number
+          id?: string
+          registrado_por?: string | null
+          tarefa_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_avancos_empresa_id_empreendimento_id_tarefa_id_fkey"
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"]
+            isOneToOne: false
+            referencedRelation: "lp_tarefas"
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"]
+          },
+          {
+            foreignKeyName: "lp_avancos_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lp_restricoes: {
+        Row: {
+          concluida_em: string | null
+          created_at: string
+          criado_por: string | null
+          data_limite: string | null
+          descricao: string
+          empreendimento_id: string
+          empresa_id: string
+          id: string
+          responsavel: string
+          tarefa_id: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          concluida_em?: string | null
+          created_at?: string
+          criado_por?: string | null
+          data_limite?: string | null
+          descricao: string
+          empreendimento_id: string
+          empresa_id?: string
+          id?: string
+          responsavel?: string
+          tarefa_id: string
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          concluida_em?: string | null
+          created_at?: string
+          criado_por?: string | null
+          data_limite?: string | null
+          descricao?: string
+          empreendimento_id?: string
+          empresa_id?: string
+          id?: string
+          responsavel?: string
+          tarefa_id?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_restricoes_empresa_id_empreendimento_id_tarefa_id_fkey"
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"]
+            isOneToOne: false
+            referencedRelation: "lp_tarefas"
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"]
+          },
+          {
+            foreignKeyName: "lp_restricoes_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lp_tarefas: {
+        Row: {
+          agrupador: string
+          causa_nao_cumprimento: string
+          concluida_em: string | null
+          created_at: string
+          criado_por: string | null
+          empreendimento_id: string
+          empreiteiro_id: string | null
+          empresa_id: string
+          executado: number
+          id: string
+          inicio: string
+          local_id: string | null
+          nome: string
+          observacao: string
+          pacote: string
+          peso: number | null
+          termino: string
+          updated_at: string
+        }
+        Insert: {
+          agrupador?: string
+          causa_nao_cumprimento?: string
+          concluida_em?: string | null
+          created_at?: string
+          criado_por?: string | null
+          empreendimento_id: string
+          empreiteiro_id?: string | null
+          empresa_id?: string
+          executado?: number
+          id?: string
+          inicio: string
+          local_id?: string | null
+          nome: string
+          observacao?: string
+          pacote?: string
+          peso?: number | null
+          termino: string
+          updated_at?: string
+        }
+        Update: {
+          agrupador?: string
+          causa_nao_cumprimento?: string
+          concluida_em?: string | null
+          created_at?: string
+          criado_por?: string | null
+          empreendimento_id?: string
+          empreiteiro_id?: string | null
+          empresa_id?: string
+          executado?: number
+          id?: string
+          inicio?: string
+          local_id?: string | null
+          nome?: string
+          observacao?: string
+          pacote?: string
+          peso?: number | null
+          termino?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_tarefas_empresa_id_empreendimento_id_fkey"
+            columns: ["empresa_id", "empreendimento_id"]
+            isOneToOne: false
+            referencedRelation: "empreendimentos"
+            referencedColumns: ["empresa_id", "id"]
+          },
+          {
+            foreignKeyName: "lp_tarefas_empresa_id_empreendimento_id_local_id_fkey"
+            columns: ["empresa_id", "empreendimento_id", "local_id"]
+            isOneToOne: false
+            referencedRelation: "locais"
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"]
+          },
+          {
+            foreignKeyName: "lp_tarefas_empresa_id_empreiteiro_id_fkey"
+            columns: ["empresa_id", "empreiteiro_id"]
+            isOneToOne: false
+            referencedRelation: "empreiteiros"
+            referencedColumns: ["empresa_id", "id"]
+          },
+          {
+            foreignKeyName: "lp_tarefas_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modelo_itens: {
         Row: {
           created_at: string

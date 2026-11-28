@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, Camera, ChevronRight, FileBarChart, Network, Pencil, Trash2 } from "lucide-react";
+import { Building2, CalendarRange, Camera, ChevronRight, FileBarChart, Network, Pencil, Trash2 } from "lucide-react";
 import { apagarEmpreendimento, atualizarEmpreendimento, enviarFoto, listarLocais, progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { listarOS } from "@/lib/os-store";
@@ -145,7 +145,7 @@ function Painel() {
         {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
 
         <section aria-label="Módulos">
-          <ul className="grid gap-3 sm:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {(["os", "vistorias", "fvs"] as const).map((m) => {
               const Icone = ICONE_MODULO[m];
               const qtd = pend?.[m];
@@ -166,6 +166,18 @@ function Painel() {
                 </li>
               );
             })}
+            <li>
+              <Link to="/planejamento" className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                  <CalendarRange className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold text-obra-grafite">Last Planner</span>
+                  <span className="block text-sm font-bold text-obra-suave">Tarefas da semana, PPC e restrições</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+              </Link>
+            </li>
           </ul>
         </section>
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Building2, ChevronDown, ClipboardCheck, FileBarChart, Home, LogOut, Plus, Settings, Wrench, X, type LucideIcon } from "lucide-react";
+import { Building2, CalendarRange, ChevronDown, ClipboardCheck, FileBarChart, Home, LogOut, Plus, Settings, Wrench, X, type LucideIcon } from "lucide-react";
 import { signOut, type FieldSession } from "@/lib/field-auth";
-import { destinoDoMais, moduloDaRota, MODULOS } from "@/lib/modules";
+import { destinoDoMais, emPlanejamento, moduloDaRota, MODULOS, PLANEJAMENTO } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
@@ -19,6 +19,9 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/fvs/nova", "Ficha FVS"],
   ["/fvs/", "Ficha FVS"],
   ["/fvs", "FVS"],
+  ["/planejamento/nova", "Nova tarefa"],
+  ["/planejamento/", "Tarefa"],
+  ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
   ["/configuracoes/modelos/", "Modelo de FVS"],
@@ -199,7 +202,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   };
 
   const modulo = moduloDaRota(pathname);
-  const rotuloMais = modulo ? MODULOS[modulo].novoRotulo : "Novo";
+  const rotuloMais = modulo ? MODULOS[modulo].novoRotulo : emPlanejamento(pathname) ? PLANEJAMENTO.novoRotulo : "Novo";
 
   return (
     <>
@@ -217,7 +220,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
               aria-label={destino ? rotuloMais : "Criar novo: escolher módulo"}
               aria-haspopup={destino ? undefined : "dialog"}
               aria-expanded={destino ? undefined : menu}
-              onClick={() => (destino ? navigate({ to: destino as "/os/nova" | "/vistorias/nova" | "/fvs/nova" }) : setMenu((v) => !v))}
+              onClick={() => (destino ? navigate({ to: destino as "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" }) : setMenu((v) => !v))}
               className="-mt-9 flex h-16 w-16 items-center justify-center rounded-full bg-obra-laranja text-obra-grafite shadow-obra ring-4 ring-obra-fundo transition hover:bg-obra-laranja-forte active:scale-95"
             >
               {menu ? <X className="h-8 w-8" strokeWidth={2.75} aria-hidden /> : <Plus className="h-8 w-8" strokeWidth={2.75} aria-hidden />}
@@ -243,13 +246,16 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
   const perfil = usePerfil();
   const { atual } = useEmpreendimentos();
   const onde = atual ? ` em ${atual.nome}` : "";
-  const opcoes: { chave: string; to: "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/empreendimentos/novo"; rotulo: string; desc: string; Icone: LucideIcon }[] = [
+  const opcoes: { chave: string; to: "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" | "/empreendimentos/novo"; rotulo: string; desc: string; Icone: LucideIcon }[] = [
     ...(gerencia(perfil.papel)
       ? [{ chave: "emp", to: "/empreendimentos/novo" as const, rotulo: "Novo empreendimento", desc: "Torres, pavimentos, unidades e áreas comuns", Icone: Building2 }]
       : []),
     { chave: "os", to: "/os/nova", rotulo: MODULOS.os.novoRotulo, desc: `Manutenção com cliente, fotos e assinaturas${onde}`, Icone: ICONE_MODULO.os },
     { chave: "vistorias", to: "/vistorias/nova", rotulo: MODULOS.vistorias.novoRotulo, desc: `Entrega de unidade: cômodos e pendências${onde}`, Icone: ICONE_MODULO.vistorias },
     { chave: "fvs", to: "/fvs/nova", rotulo: MODULOS.fvs.novoRotulo, desc: `Verificação de serviço${onde}`, Icone: ICONE_MODULO.fvs },
+    ...(gerencia(perfil.papel)
+      ? [{ chave: "lp", to: "/planejamento/nova" as const, rotulo: "Nova tarefa (Last Planner)", desc: `Programação semanal${onde}`, Icone: CalendarRange }]
+      : []),
   ];
   return (
     <div className="no-print fixed inset-0 z-30" role="dialog" aria-modal="true" aria-label="O que você quer criar?">
