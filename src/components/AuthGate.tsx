@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
 import { getSession, isPublicPath, onSessionChange, type FieldSession } from "@/lib/field-auth";
 import { AppShell } from "@/components/AppShell";
 
@@ -8,7 +8,10 @@ import { AppShell } from "@/components/AppShell";
 export function AuthGate({ children }: { children: ReactNode }) {
   const { pathname, href } = useLocation();
   const navigate = useNavigate();
-  const isPublic = isPublicPath(pathname);
+  // Numa navegação, o endereço muda antes da tela: decidir pela página que ainda está
+  // desenhada evita mostrar uma tela logada sem a moldura (ex.: "/" indo para "/login").
+  const telaAtual = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
+  const isPublic = isPublicPath(telaAtual);
   // undefined = ainda verificando; null = sem login
   const [session, setSession] = useState<FieldSession | null | undefined>(undefined);
 
@@ -23,10 +26,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (session === null && !isPublic) {
+    if (session === null && !isPublicPath(pathname)) {
       navigate({ to: "/login", search: { redirect: href }, replace: true });
     }
-  }, [session, isPublic, href, navigate]);
+  }, [session, pathname, href, navigate]);
 
   if (isPublic) return <>{children}</>;
   if (!session) return null;
