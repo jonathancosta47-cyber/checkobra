@@ -1792,6 +1792,98 @@ export type Database = {
           },
         ];
       };
+      pagamentos: {
+        Row: {
+          comprovante_caminho: string | null;
+          contrato_id: string;
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          forma: string;
+          id: string;
+          medicao_id: string | null;
+          observacao: string;
+          pago_em: string | null;
+          parcela: number;
+          status: string;
+          tipo: string;
+          updated_at: string;
+          valor: number;
+          valor_pago: number | null;
+          vencimento: string;
+        };
+        Insert: {
+          comprovante_caminho?: string | null;
+          contrato_id: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          forma?: string;
+          id?: string;
+          medicao_id?: string | null;
+          observacao?: string;
+          pago_em?: string | null;
+          parcela?: number;
+          status?: string;
+          tipo?: string;
+          updated_at?: string;
+          valor: number;
+          valor_pago?: number | null;
+          vencimento: string;
+        };
+        Update: {
+          comprovante_caminho?: string | null;
+          contrato_id?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          forma?: string;
+          id?: string;
+          medicao_id?: string | null;
+          observacao?: string;
+          pago_em?: string | null;
+          parcela?: number;
+          status?: string;
+          tipo?: string;
+          updated_at?: string;
+          valor?: number;
+          valor_pago?: number | null;
+          vencimento?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagamentos_empresa_id_contrato_id_fkey";
+            columns: ["empresa_id", "contrato_id"];
+            isOneToOne: false;
+            referencedRelation: "contratos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "pagamentos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "pagamentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagamentos_empresa_id_medicao_id_fkey";
+            columns: ["empresa_id", "medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       perfis: {
         Row: {
           ativo: boolean;
@@ -2104,6 +2196,7 @@ export type Database = {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
       };
+      liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
       medido_aprovado_antes: {
         Args: { p_contrato_item: string; p_numero: number };
         Returns: number;
@@ -2119,6 +2212,10 @@ export type Database = {
         Returns: boolean;
       };
       pode_editar_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
+      pode_usar_arquivo_pagamento: {
+        Args: { p_nome: string };
+        Returns: boolean;
+      };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
@@ -2129,6 +2226,7 @@ export type Database = {
         Args: { p_inspecao: string; p_path: string };
         Returns: undefined;
       };
+      retido_do_contrato: { Args: { p_contrato: string }; Returns: number };
       salvar_modelo: {
         Args: {
           p_itens: Json;

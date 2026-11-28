@@ -15,7 +15,7 @@
 | FVS                                       | `inspecoes` (status `aprovada`)            | Condição opcional para liberar a medição de um serviço.                                                                                                                                       |
 | Last Planner                              | `lp_tarefas.executado`, `codigo_sequencia` | Sugere a quantidade medida a partir do % executado das tarefas da mesma atividade.                                                                                                            |
 | Cálculo em centavos                       | `src/lib/moeda.ts`                         | Valor bruto, retenção e líquido sem erro de arredondamento.                                                                                                                                   |
-| Abas do módulo                            | `ABAS_ORCAMENTO` em `src/lib/modules.ts`   | "Medições" e "Pagamentos" já aparecem como "em breve"; ligar = `pronta: true` + a tela.                                                                                                       |
+| Abas do módulo                            | `ABAS_ORCAMENTO` em `src/lib/modules.ts`   | Todas as abas (Orçamento, Contratos, Medições, Pagamentos) estão prontas.                                                                                                                     |
 
 Regra de acesso de todo o módulo (igual ao orçamento): **só `admin_empresa` e `engenheiro`**, na
 própria empresa e nos empreendimentos que enxergam (`pode_ver_empreendimento`). Inspetor não vê.
@@ -150,40 +150,55 @@ Para cada item do contrato, na medição _n_:
 - **FVS:** se o item tem atividade com FVS recomendada, mostrar as FVS aprovadas do período; opção
   por empresa "exigir FVS aprovada para medir" (bloqueia o envio sem FVS).
 
-## c) Programação de pagamentos (fase 4)
+## c) Programação de pagamentos (fase 4) — implementada
+
+Migration `20261203000100_pagamentos.sql`; lógica em `src/lib/pagamentos.ts`, banco em
+`src/lib/pagamentos-store.ts`, tela em `src/components/ListaPagamentos.tsx` (aba **Pagamentos**).
 
 ### Tabela
 
 ```sql
 pagamentos (
-  id uuid pk,
-  empresa_id, empreendimento_id,
-  medicao_id -> medicoes (aprovada),
-  parcela integer not null,               -- 1/1, 1/3, 2/3...
-  vencimento date not null,
-  valor numeric(18,2) not null check (> 0),
+  id, empresa_id, empreendimento_id, contrato_id,
+  medicao_id,                             -- null = devolução da retenção
+  tipo text check in ('medicao','retencao'),
+  parcela integer >= 1, vencimento date,
+  valor numeric(18,2) > 0,
   forma text check in ('pix','boleto','transferencia','outro'),
   status text check in ('programado','pago','cancelado'),   -- "atrasado" é calculado
   pago_em date, valor_pago numeric(18,2), comprovante_caminho text,
-  observacao text, created_at, updated_at,
-  unique (medicao_id, parcela)
+  observacao, criado_por, created_at, updated_at
 )
--- liberação da retenção (caução) no fim do contrato: parcela especial ligada ao contrato
 ```
 
-Regras:
+Funções `liquido_da_medicao(medicao)` e `retido_do_contrato(contrato)` calculam no banco com o
+mesmo arredondamento da tela (cada item em centavos; retenção arredondada sobre o bruto).
 
-- Ao aprovar uma medição, propor as parcelas (padrão: 1 parcela no vencimento configurado, ex.
-  +15 dias); a soma das parcelas = líquido da medição (validação no banco).
-- `atrasado` = `programado` com vencimento < hoje (calculado, não gravado).
+### Regras (trigger `pagamentos_regras`)
+
+- Parcela de medição só de medição **aprovada**; a soma das parcelas não canceladas não passa do
+  líquido da medição (pode ficar abaixo: o resto aparece em "A programar").
+- **Devolução da retenção** (decidido): parcela(s) do tipo `retencao`, só com o contrato
+  **encerrado**, até o total retido nas medições aprovadas.
+- Parcela nova começa programada; marcar pago exige data (`valor_pago` = valor se não informado).
+- Parcela paga: só comprovante e observação mudam; só o **admin estorna** (volta a programada).
+- Cancelada é final e libera o valor; só parcela programada pode ser apagada.
+- Comprovantes no bucket `pagamentos` (10 MB; jpeg/png/webp/pdf), caminho
+  `<empresa>/<empreendimento>/<pagamento>/arquivo`.
+- **Sugestão** (decidido): 1 parcela com o saldo, vencendo 30 dias depois da aprovação; dá para
+  dividir em até 6 parcelas (a cada 30 dias, sobra do arredondamento na última) e mudar datas,
+  valores e formas.
+- **Sem integração bancária** (decidido): programação, alertas e baixa manual com comprovante.
 
 ### Telas e visões
 
-- **Calendário** de vencimentos (mês) e lista por semana.
-- **Fluxo de caixa** por semana e por mês: previsto (parcelas programadas) × realizado (pagas),
-  acumulado; reaproveitar o padrão do físico-financeiro (`src/components/FisicoFinanceiro.tsx`).
-- **Previsto x realizado** contra o cronograma físico-financeiro do orçamento.
-- **Alertas**: vence em até 3 dias, vencido; no topo da aba Pagamentos e (opcional) notificação.
+- Alertas no topo (atrasadas e que vencem em até 3 dias) e resumo: a pagar, atrasado, pago no mês.
+- **A programar**: medições aprovadas e retenções de contratos encerrados com saldo sem parcela.
+- **Lista** (a pagar / pagas / todas), com marcar como pago, cancelar, apagar, comprovante e estorno.
+- **Calendário** do mês com o total por dia (vermelho = atrasado).
+- **Fluxo de caixa** por mês ou semana: previsto (vencimento) × realizado (data paga), acumulado.
+- Fica para depois: previsto × realizado contra o cronograma físico-financeiro do orçamento e
+  notificação de vencimento fora da aba.
 
 ## d) RLS, telas e ordem sugerida
 
@@ -242,7 +257,7 @@ em `src/test`.
    costuma ser o preço negociado com o empreiteiro, sem relação direta com o BDI.
 2. ~~Quem aprova medições?~~ **Decidido:** o admin ou um engenheiro diferente de quem enviou.
 3. ~~Medir acima do contratado?~~ **Decidido:** permitido com justificativa. (Contratar acima do orçado: permitido, com aviso.)
-4. Retenção (caução): percentual por contrato está bom? Liberação no encerramento do contrato?
+4. ~~Retenção: liberação?~~ **Decidido:** percentual por contrato; devolução programada com o contrato encerrado.
 5. ~~FVS obrigatória para medir?~~ **Decidido:** só informativa.
-6. Pagamentos: precisa de integração bancária (boletos/PIX) ou só programação e baixa manual?
+6. ~~Integração bancária?~~ **Decidido:** não por enquanto; só programação e baixa manual.
 7. ~~Aditivos entram na fase 2 ou depois?~~ **Decidido:** entraram na fase 2.

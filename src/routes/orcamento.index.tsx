@@ -6,6 +6,7 @@ import { SoGerencia } from "@/components/AcessoConfig";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { ListaContratos } from "@/components/ListaContratos";
 import { ListaMedicoes } from "@/components/ListaMedicoes";
+import { ListaPagamentos } from "@/components/ListaPagamentos";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { listarOrcamentos, lerOrcamento, type OrcamentoResumo } from "@/lib/orcamento-store";
 import { rotuloReferencia } from "@/lib/sinapi";
@@ -60,6 +61,8 @@ function Modulo({ emp }: { emp: Empreendimento }) {
           <ListaContratos emp={emp} />
         ) : aba === "medicoes" ? (
           <ListaMedicoes emp={emp} />
+        ) : aba === "pagamentos" ? (
+          <ListaPagamentos emp={emp} />
         ) : (
           <AbaDoOrcamento emp={emp} />
         )
