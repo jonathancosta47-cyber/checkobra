@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Building2,
+  Calculator,
   CalendarRange,
   Camera,
   ChevronRight,
@@ -244,6 +245,25 @@ function Painel() {
                 <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
               </Link>
             </li>
+            {podeGerenciar && (
+              <li>
+                <Link
+                  to="/orcamento"
+                  className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
+                >
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                    <Calculator className="h-6 w-6" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-extrabold text-obra-grafite">Orçamento</span>
+                    <span className="block text-sm font-bold text-obra-suave">
+                      Planilha com SINAPI, BDI, curva ABC e versões
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+                </Link>
+              </li>
+            )}
           </ul>
         </section>
 

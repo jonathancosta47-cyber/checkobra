@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Building2,
+  Calculator,
   CalendarRange,
   ChevronDown,
   ClipboardCheck,
@@ -41,6 +42,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
+  ["/orcamento/", "Orçamento"],
+  ["/orcamento", "Orçamentos"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
   ["/configuracoes/modelos/", "Modelo de FVS"],
   ["/configuracoes/modelos", "Modelos de FVS"],
@@ -48,7 +51,10 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/empresa", "Empresa"],
   ["/configuracoes/padrao", "Modelos padrão"],
   ["/configuracoes/importacoes/cronograma", "Importar cronograma"],
+  ["/configuracoes/importacoes/sinapi", "Importar base SINAPI"],
+  ["/configuracoes/importacoes/orcamento", "Importar orçamento"],
   ["/configuracoes/importacoes", "Importações"],
+  ["/configuracoes/sinapi", "Base SINAPI"],
   ["/configuracoes", "Configurações"],
   ["/empreendimentos/novo", "Novo empreendimento"],
 ];
@@ -357,7 +363,12 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
   const opcoes: {
     chave: string;
     to:
-      "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" | "/empreendimentos/novo";
+      | "/os/nova"
+      | "/vistorias/nova"
+      | "/fvs/nova"
+      | "/planejamento/nova"
+      | "/empreendimentos/novo"
+      | "/orcamento";
     rotulo: string;
     desc: string;
     Icone: LucideIcon;
@@ -402,6 +413,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
             rotulo: "Nova tarefa (Last Planner)",
             desc: `Programação semanal${onde}`,
             Icone: CalendarRange,
+          },
+          {
+            chave: "orc",
+            to: "/orcamento" as const,
+            rotulo: "Orçamento",
+            desc: `Planilha com SINAPI e BDI${onde}`,
+            Icone: Calculator,
           },
         ]
       : []),

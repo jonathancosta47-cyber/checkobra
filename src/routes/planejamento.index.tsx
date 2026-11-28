@@ -28,6 +28,7 @@ import {
 } from "@/lib/last-planner";
 import { EtiquetaStatus, PainelLastPlanner } from "@/components/PainelLastPlanner";
 import { PlanoSemanalPdf } from "@/components/PlanoSemanalPdf";
+import { PesoPeloCusto } from "@/components/PesoPeloCusto";
 import { BuscaCard, Pagina, Pilulas, SeletorFiltro } from "@/components/modulos";
 
 export const Route = createFileRoute("/planejamento/")({
@@ -84,6 +85,19 @@ function Planejador({ emp }: { emp: Empreendimento }) {
       {dados && (
         <div className="mt-3">
           <PlanoSemanalPdf emp={emp} dados={dados} locais={locais} hoje={hoje} />
+        </div>
+      )}
+      {dados && (
+        <div className="mt-3">
+          <PesoPeloCusto
+            emp={emp}
+            dados={dados}
+            onAplicado={() =>
+              carregarPlanejamento(emp.id)
+                .then(setDados)
+                .catch(() => setErro("Não foi possível recarregar o planejamento."))
+            }
+          />
         </div>
       )}
       {erro && (

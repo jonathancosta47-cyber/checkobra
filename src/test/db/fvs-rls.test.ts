@@ -81,7 +81,9 @@ describe("estrutura", () => {
     const { rows } = await db.query<{ table_name: string }>(`
       select t.table_name from information_schema.tables t
       where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
-        and t.table_name not in ('empresas', 'delivery_inspections', 'super_admins')
+        -- a base SINAPI é pública e compartilhada (todas as empresas leem; só o super admin grava)
+        and t.table_name not in ('empresas', 'delivery_inspections', 'super_admins', 'sinapi_referencias',
+                                 'sinapi_insumos', 'sinapi_composicoes', 'sinapi_composicao_itens')
         and not exists (select 1 from information_schema.columns c
                         where c.table_schema = 'public' and c.table_name = t.table_name and c.column_name = 'empresa_id')`);
     expect(rows).toEqual([]);

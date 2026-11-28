@@ -478,6 +478,62 @@ export type Database = {
           },
         ];
       };
+      insumos_empresa: {
+        Row: {
+          classe: string;
+          codigo: string;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          empresa_id: string;
+          fonte: string;
+          id: string;
+          observacao: string;
+          preco: number | null;
+          tipo: string;
+          unidade: string;
+          updated_at: string;
+        };
+        Insert: {
+          classe?: string;
+          codigo: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao: string;
+          empresa_id?: string;
+          fonte?: string;
+          id?: string;
+          observacao?: string;
+          preco?: number | null;
+          tipo?: string;
+          unidade?: string;
+          updated_at?: string;
+        };
+        Update: {
+          classe?: string;
+          codigo?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empresa_id?: string;
+          fonte?: string;
+          id?: string;
+          observacao?: string;
+          preco?: number | null;
+          tipo?: string;
+          unidade?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "insumos_empresa_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       locais: {
         Row: {
           created_at: string;
@@ -581,6 +637,55 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "empresas";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      lp_configuracoes: {
+        Row: {
+          empreendimento_id: string;
+          empresa_id: string;
+          orcamento_peso_id: string | null;
+          pesos_anteriores: Json;
+          pesos_aplicados_em: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          empreendimento_id: string;
+          empresa_id?: string;
+          orcamento_peso_id?: string | null;
+          pesos_anteriores?: Json;
+          pesos_aplicados_em?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          empreendimento_id?: string;
+          empresa_id?: string;
+          orcamento_peso_id?: string | null;
+          pesos_anteriores?: Json;
+          pesos_aplicados_em?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_orcamento_peso_id_fkey";
+            columns: ["empresa_id", "orcamento_peso_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -983,6 +1088,180 @@ export type Database = {
           },
         ];
       };
+      orcamento_itens: {
+        Row: {
+          agrupador: string;
+          bdi_percentual: number | null;
+          codigo: string;
+          codigo_sequencia: string;
+          created_at: string;
+          custo_unitario: number;
+          descricao: string;
+          empresa_id: string;
+          fonte: string;
+          id: string;
+          nivel: number;
+          numero: string;
+          observacao: string;
+          orcamento_id: string;
+          ordem: number;
+          pai_id: string | null;
+          quantidade: number;
+          tipo: string;
+          unidade: string;
+          updated_at: string;
+        };
+        Insert: {
+          agrupador?: string;
+          bdi_percentual?: number | null;
+          codigo?: string;
+          codigo_sequencia?: string;
+          created_at?: string;
+          custo_unitario?: number;
+          descricao: string;
+          empresa_id?: string;
+          fonte?: string;
+          id?: string;
+          nivel?: number;
+          numero?: string;
+          observacao?: string;
+          orcamento_id: string;
+          ordem?: number;
+          pai_id?: string | null;
+          quantidade?: number;
+          tipo?: string;
+          unidade?: string;
+          updated_at?: string;
+        };
+        Update: {
+          agrupador?: string;
+          bdi_percentual?: number | null;
+          codigo?: string;
+          codigo_sequencia?: string;
+          created_at?: string;
+          custo_unitario?: number;
+          descricao?: string;
+          empresa_id?: string;
+          fonte?: string;
+          id?: string;
+          nivel?: number;
+          numero?: string;
+          observacao?: string;
+          orcamento_id?: string;
+          ordem?: number;
+          pai_id?: string | null;
+          quantidade?: number;
+          tipo?: string;
+          unidade?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orcamento_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orcamento_itens_empresa_id_orcamento_id_fkey";
+            columns: ["empresa_id", "orcamento_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "orcamento_itens_pai_id_fkey";
+            columns: ["pai_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamento_itens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      orcamentos: {
+        Row: {
+          aprovado_em: string | null;
+          bdi_percentual: number;
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          encargos: string;
+          id: string;
+          nome: string;
+          observacoes: string;
+          origem_id: string | null;
+          referencia_sinapi_id: string | null;
+          status: string;
+          updated_at: string;
+          versao: number;
+        };
+        Insert: {
+          aprovado_em?: string | null;
+          bdi_percentual?: number;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          encargos?: string;
+          id?: string;
+          nome: string;
+          observacoes?: string;
+          origem_id?: string | null;
+          referencia_sinapi_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          versao?: number;
+        };
+        Update: {
+          aprovado_em?: string | null;
+          bdi_percentual?: number;
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          encargos?: string;
+          id?: string;
+          nome?: string;
+          observacoes?: string;
+          origem_id?: string | null;
+          referencia_sinapi_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "orcamentos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "orcamentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orcamentos_origem_id_fkey";
+            columns: ["origem_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orcamentos_referencia_sinapi_id_fkey";
+            columns: ["referencia_sinapi_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ordens_servico: {
         Row: {
           created_at: string;
@@ -1149,6 +1428,171 @@ export type Database = {
           },
         ];
       };
+      sinapi_composicao_itens: {
+        Row: {
+          coeficiente: number;
+          composicao_codigo: string;
+          custo_unitario: number | null;
+          id: number;
+          item_codigo: string;
+          referencia_id: string;
+          tipo: string;
+        };
+        Insert: {
+          coeficiente: number;
+          composicao_codigo: string;
+          custo_unitario?: number | null;
+          id?: never;
+          item_codigo: string;
+          referencia_id: string;
+          tipo: string;
+        };
+        Update: {
+          coeficiente?: number;
+          composicao_codigo?: string;
+          custo_unitario?: number | null;
+          id?: never;
+          item_codigo?: string;
+          referencia_id?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sinapi_composicao_itens_referencia_id_fkey";
+            columns: ["referencia_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sinapi_composicoes: {
+        Row: {
+          codigo: string;
+          custo_equipamento: number | null;
+          custo_mao_obra: number | null;
+          custo_material: number | null;
+          custo_total: number | null;
+          descricao: string;
+          grupo: string;
+          id: number;
+          referencia_id: string;
+          unidade: string;
+        };
+        Insert: {
+          codigo: string;
+          custo_equipamento?: number | null;
+          custo_mao_obra?: number | null;
+          custo_material?: number | null;
+          custo_total?: number | null;
+          descricao: string;
+          grupo?: string;
+          id?: never;
+          referencia_id: string;
+          unidade?: string;
+        };
+        Update: {
+          codigo?: string;
+          custo_equipamento?: number | null;
+          custo_mao_obra?: number | null;
+          custo_material?: number | null;
+          custo_total?: number | null;
+          descricao?: string;
+          grupo?: string;
+          id?: never;
+          referencia_id?: string;
+          unidade?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sinapi_composicoes_referencia_id_fkey";
+            columns: ["referencia_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sinapi_insumos: {
+        Row: {
+          classe: string;
+          codigo: string;
+          descricao: string;
+          id: number;
+          origem_preco: string;
+          preco: number | null;
+          referencia_id: string;
+          unidade: string;
+        };
+        Insert: {
+          classe?: string;
+          codigo: string;
+          descricao: string;
+          id?: never;
+          origem_preco?: string;
+          preco?: number | null;
+          referencia_id: string;
+          unidade?: string;
+        };
+        Update: {
+          classe?: string;
+          codigo?: string;
+          descricao?: string;
+          id?: never;
+          origem_preco?: string;
+          preco?: number | null;
+          referencia_id?: string;
+          unidade?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sinapi_insumos_referencia_id_fkey";
+            columns: ["referencia_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sinapi_referencias: {
+        Row: {
+          arquivo: string;
+          desonerado: boolean;
+          id: string;
+          importado_em: string;
+          importado_por: string | null;
+          mes_referencia: string;
+          total_composicoes: number;
+          total_insumos: number;
+          total_itens: number;
+          uf: string;
+        };
+        Insert: {
+          arquivo?: string;
+          desonerado: boolean;
+          id?: string;
+          importado_em?: string;
+          importado_por?: string | null;
+          mes_referencia: string;
+          total_composicoes?: number;
+          total_insumos?: number;
+          total_itens?: number;
+          uf: string;
+        };
+        Update: {
+          arquivo?: string;
+          desonerado?: boolean;
+          id?: string;
+          importado_em?: string;
+          importado_por?: string | null;
+          mes_referencia?: string;
+          total_composicoes?: number;
+          total_insumos?: number;
+          total_itens?: number;
+          uf?: string;
+        };
+        Relationships: [];
+      };
       super_admins: {
         Row: {
           created_at: string;
@@ -1195,6 +1639,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["papel_usuario"];
       };
       minha_empresa_id: { Args: never; Returns: string };
+      nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
       pode_editar_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };

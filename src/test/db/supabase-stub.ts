@@ -4,8 +4,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 
 const SUPABASE_STUB = `
+create schema if not exists extensions;
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -58,7 +60,8 @@ export async function createSupabaseDb({
   seed = true,
   ate,
 }: { seed?: boolean; ate?: string } = {}) {
-  const db = new PGlite();
+  // pg_trgm: busca por descrição (base SINAPI), igual ao Supabase
+  const db = new PGlite({ extensions: { pg_trgm } });
   await db.exec(SUPABASE_STUB);
   await aplicarMigrations(db, { ate });
   if (seed) await db.exec(readFileSync(path.join(root, "supabase", "seed.sql"), "utf8"));

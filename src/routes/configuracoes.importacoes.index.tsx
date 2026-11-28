@@ -1,8 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarRange, ChevronRight, Undo2, type LucideIcon } from "lucide-react";
+import {
+  Calculator,
+  CalendarRange,
+  ChevronRight,
+  Database,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 import { Pagina } from "@/components/modulos";
-import { SoGerencia } from "@/components/AcessoConfig";
+import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { desfazerImportacao, listarImportacoes, type Importacao } from "@/lib/importacao-store";
 
@@ -13,10 +20,14 @@ export const Route = createFileRoute("/configuracoes/importacoes/")({
 
 // Cada tipo de importação é uma opção desta lista (pronta para receber outras no futuro).
 type Opcao = {
-  to: "/configuracoes/importacoes/cronograma";
+  to:
+    | "/configuracoes/importacoes/cronograma"
+    | "/configuracoes/importacoes/orcamento"
+    | "/configuracoes/importacoes/sinapi";
   titulo: string;
   desc: string;
   Icone: LucideIcon;
+  soSuperAdmin?: boolean;
 };
 const OPCOES: Opcao[] = [
   {
@@ -25,15 +36,30 @@ const OPCOES: Opcao[] = [
     desc: "MS Project (XML) ou planilha (CSV/XLSX) para as tarefas do Last Planner",
     Icone: CalendarRange,
   },
+  {
+    to: "/configuracoes/importacoes/orcamento",
+    titulo: "Importar planilha orçamentária",
+    desc: "Excel ou CSV com itens, códigos SINAPI, quantidades e custos",
+    Icone: Calculator,
+  },
+  {
+    to: "/configuracoes/importacoes/sinapi",
+    titulo: "Base SINAPI",
+    desc: "Relatório mensal da Caixa (XLSX): insumos, composições e analítico",
+    Icone: Database,
+    soSuperAdmin: true,
+  },
 ];
 
 function Page() {
+  const superAdmin = useSuperAdmin();
+  const opcoes = OPCOES.filter((o) => !o.soSuperAdmin || superAdmin);
   return (
     <Pagina>
       <div className="relative z-10 -mt-7 space-y-4">
         <SoGerencia>
           <ul className="obra-card divide-y divide-obra-borda overflow-hidden">
-            {OPCOES.map(({ to, titulo, desc, Icone }) => (
+            {opcoes.map(({ to, titulo, desc, Icone }) => (
               <li key={to}>
                 <Link
                   to={to}
