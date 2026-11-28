@@ -22,7 +22,13 @@ própria empresa e nos empreendimentos que enxergam (`pode_ver_empreendimento`).
 
 ---
 
-## a) Contratos de empreiteiros (fase 2)
+## a) Contratos de empreiteiros (fase 2) — implementada
+
+> **Decisões tomadas:** preço contratado livre, com o custo do orçamento (sem BDI) como sugestão;
+> contratar acima do orçado é permitido, com aviso na tela; **aditivos entraram nesta fase**
+> (`contrato_aditivos` e `contrato_aditivo_itens`, aplicados por `aplicar_aditivo()`, que guarda os
+> valores anteriores). Migration `20261201000100_contratos.sql`; telas em `/orcamento` (aba
+> Contratos), `/orcamento/contratos/novo` e `/orcamento/contratos/$id`.
 
 Um contrato liga um empreiteiro a um conjunto de itens do orçamento vigente, com a quantidade e o
 preço contratados (que podem ser diferentes do orçamento: negociação).
@@ -225,12 +231,12 @@ em `src/test`.
 
 ### Dúvidas para você decidir
 
-1. O preço contratado é **sem BDI** (custo) ou **com BDI** (preço de venda)? Em obra própria
+1. ~~O preço contratado é sem BDI ou com BDI?~~ **Decidido:** livre, sugerindo o custo (sem BDI). Em obra própria
    costuma ser o preço negociado com o empreiteiro, sem relação direta com o BDI.
 2. Quem aprova medições: só o admin da empresa, ou engenheiro também (desde que não seja quem
    enviou)?
-3. Medir **acima do contratado**: bloquear, ou permitir com justificativa (gera aditivo)?
+3. Medir **acima do contratado**: bloquear, ou permitir com justificativa (gera aditivo)? (Contratar acima do **orçado** já foi decidido: permitido, com aviso.)
 4. Retenção (caução): percentual por contrato está bom? Liberação no encerramento do contrato?
 5. FVS aprovada como **condição obrigatória** para medir: por empresa, por contrato ou nunca?
 6. Pagamentos: precisa de integração bancária (boletos/PIX) ou só programação e baixa manual?
-7. Aditivos de contrato (mudar quantidade/preço de um contrato vigente): entram na fase 2 ou depois?
+7. ~~Aditivos entram na fase 2 ou depois?~~ **Decidido:** entraram na fase 2.

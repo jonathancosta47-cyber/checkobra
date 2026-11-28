@@ -17,6 +17,8 @@ import {
 import { signOut, type FieldSession } from "@/lib/field-auth";
 import {
   destinoDoMais,
+  CONTRATO,
+  emContratos,
   emOrcamento,
   itensDaBarra,
   emPlanejamento,
@@ -51,6 +53,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
   ["/orcamento/novo", "Novo orçamento"],
+  ["/orcamento/contratos/novo", "Novo contrato"],
+  ["/orcamento/contratos/", "Contrato"],
   ["/orcamento/", "Orçamento"],
   ["/orcamento", "Orçamento e Medições"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
@@ -313,9 +317,11 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
     ? MODULOS[modulo].novoRotulo
     : emPlanejamento(pathname)
       ? PLANEJAMENTO.novoRotulo
-      : emOrcamento(pathname)
-        ? ORCAMENTO.novoRotulo
-        : "Novo";
+      : emContratos(pathname)
+        ? CONTRATO.novoRotulo
+        : emOrcamento(pathname)
+          ? ORCAMENTO.novoRotulo
+          : "Novo";
 
   return (
     <>
@@ -346,7 +352,8 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                         | "/vistorias/nova"
                         | "/fvs/nova"
                         | "/planejamento/nova"
-                        | "/orcamento/novo",
+                        | "/orcamento/novo"
+                        | "/orcamento/contratos/novo",
                     })
                   : setMenu((v) => !v)
               }
