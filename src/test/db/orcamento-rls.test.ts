@@ -260,3 +260,43 @@ describe("orçamentos", () => {
     ).not.toBe("ok");
   });
 });
+
+describe("configuração do Last Planner (peso pelo custo)", () => {
+  it("admin e engenheiro gravam; inspetor lê mas não muda; outra empresa não vê", async () => {
+    const emp = (
+      await db.query<{ id: string }>(
+        "select id from empreendimentos where empresa_id = $1 limit 1",
+        [EMPRESA_A],
+      )
+    ).rows[0]!.id;
+    const orc = (
+      await db.query<{ id: string }>(
+        "select id from orcamentos where empreendimento_id = $1 limit 1",
+        [emp],
+      )
+    ).rows[0]!.id;
+    expect(
+      await resultado(
+        asUser(db, ENG_A, (tx) =>
+          tx.query(
+            `insert into lp_configuracoes (empreendimento_id, orcamento_peso_id, pesos_anteriores) values ($1, $2, '{"x": 3}')`,
+            [emp, orc],
+          ),
+        ),
+      ),
+    ).toBe("ok");
+    // o inspetor membro do empreendimento lê a configuração
+    await db.query(
+      "insert into empreendimento_membros (empresa_id, empreendimento_id, perfil_id) values ($1, $2, $3)",
+      [EMPRESA_A, emp, INSP_A],
+    );
+    expect(await asUser(db, INSP_A, (tx) => count(tx, "select * from lp_configuracoes"))).toBe(1);
+    // mas continua sem ver o orçamento
+    expect(await asUser(db, INSP_A, (tx) => count(tx, "select * from orcamentos"))).toBe(0);
+    expect(await asUser(db, ADMIN_B, (tx) => count(tx, "select * from lp_configuracoes"))).toBe(0);
+    const mudou = await asUser(db, INSP_A, (tx) =>
+      tx.query("update lp_configuracoes set orcamento_peso_id = null returning 1"),
+    );
+    expect(mudou.rows).toHaveLength(0);
+  });
+});

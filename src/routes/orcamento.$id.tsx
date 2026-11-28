@@ -19,6 +19,7 @@ import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { PlanilhaOrcamento } from "@/components/PlanilhaOrcamento";
 import { ResumoOrcamento } from "@/components/ResumoOrcamento";
+import { FisicoFinanceiro } from "@/components/FisicoFinanceiro";
 import {
   calcularOrcamento,
   diferencaDeReferencia,
@@ -75,7 +76,7 @@ function Page() {
   );
 }
 
-type Aba = "planilha" | "resumo";
+type Aba = "planilha" | "resumo" | "fisico";
 type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia";
 const numeroBr = (v: string) => {
   const n = lerNumero(v);
@@ -349,6 +350,7 @@ function Editor({ id }: { id: string }) {
           opcoes={[
             { v: "planilha" as const, l: "Planilha" },
             { v: "resumo" as const, l: "Resumo e curva ABC" },
+            { v: "fisico" as const, l: "Físico-financeiro" },
           ]}
           valor={aba}
           onChange={setAba}
@@ -382,12 +384,7 @@ function Editor({ id }: { id: string }) {
                 rotulo: `${e.numero} ${e.item.descricao}`,
               }))}
               onFechar={() => setPainel(null)}
-              onCriar={(descricao, paiId) =>
-                void adicionar(
-                  { tipo: "etapa", descricao, codigo_sequencia: sugerirAtividade(descricao) },
-                  paiId,
-                )
-              }
+              onCriar={(descricao, paiId) => void adicionar({ tipo: "etapa", descricao }, paiId)}
             />
           )}
           {painel === "adicionar-item" && (
@@ -482,6 +479,7 @@ function Editor({ id }: { id: string }) {
           referenciaId={orc.referencia_sinapi_id}
         />
       )}
+      {aba === "fisico" && <FisicoFinanceiro orcamento={orc} raiz={calc.raiz} />}
 
       <p className="text-center text-xs text-obra-suave">
         <Link to="/orcamento" className="obra-link">

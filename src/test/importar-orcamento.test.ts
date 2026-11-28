@@ -218,3 +218,22 @@ describe("casar com o SINAPI e montar o orçamento", () => {
     expect(conferirTotal(l, itens, 25).diferenca).toBe(0);
   });
 });
+
+describe("atividade do sequenciamento", () => {
+  it("sugerida pelo nome ao importar", () => {
+    const dados: Celula[][] = [
+      ["Item", "Descrição", "Unidade", "Quantidade"],
+      ["1", "Revestimento", null, null],
+      ["1.1", "Emboço interno", "M2", 100],
+      ["1.2", "Reunião com a prefeitura", "UN", 1],
+    ];
+    const l = lerLinhasOrc(dados, 0, sugerirMapaOrc(dados[0]!.map(String)));
+    let id = 0;
+    const itens = montarItens(casarComSinapi(l.linhas, new Map()), {
+      usarSinapi: () => false,
+      bdi: 0,
+      novoId: () => `a${++id}`,
+    });
+    expect(itens.map((i) => i.codigo_sequencia)).toEqual(["", "ap.emboco-int", ""]);
+  });
+});

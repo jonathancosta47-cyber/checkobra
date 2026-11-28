@@ -1,7 +1,7 @@
 // Importar planilha orçamentária (XLSX ou CSV): acha o cabeçalho, mapeia as colunas, monta a
 // hierarquia pela numeração do item (1 = etapa, 1.1 = subetapa, 1.1.1 = item), separa as linhas de
 // total (usadas só para conferir) e casa os códigos SINAPI com a referência escolhida. Só lógica.
-import { lerNumero, normalizar, type Celula } from "./importar-cronograma";
+import { lerNumero, normalizar, sugerirAtividade, type Celula } from "./importar-cronograma";
 import { calcularOrcamento, type Fonte, type ItemOrcamento } from "./orcamento";
 import { centavos, dividir, paraInteiro } from "./moeda";
 
@@ -361,7 +361,9 @@ export function montarItens(
       custo_unitario: l.tipo === "etapa" ? 0 : custoFinal(l, opcoes.usarSinapi(l), opcoes.bdi),
       bdi_percentual: null,
       observacao: "",
-      codigo_sequencia: "",
+      // atividade do sequenciamento sugerida pelo nome (dá para trocar no orçamento)
+      // (só nos itens: o nome de uma etapa costuma ser genérico demais)
+      codigo_sequencia: l.tipo === "item" ? sugerirAtividade(l.descricao) : "",
       agrupador: "",
     };
     itens.push(novo);

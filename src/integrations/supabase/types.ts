@@ -640,6 +640,55 @@ export type Database = {
           },
         ];
       };
+      lp_configuracoes: {
+        Row: {
+          empreendimento_id: string;
+          empresa_id: string;
+          orcamento_peso_id: string | null;
+          pesos_anteriores: Json;
+          pesos_aplicados_em: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          empreendimento_id: string;
+          empresa_id?: string;
+          orcamento_peso_id?: string | null;
+          pesos_anteriores?: Json;
+          pesos_aplicados_em?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          empreendimento_id?: string;
+          empresa_id?: string;
+          orcamento_peso_id?: string | null;
+          pesos_anteriores?: Json;
+          pesos_aplicados_em?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_configuracoes_empresa_id_orcamento_peso_id_fkey";
+            columns: ["empresa_id", "orcamento_peso_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       lp_importacoes: {
         Row: {
           arquivo: string;
