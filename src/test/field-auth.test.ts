@@ -19,10 +19,18 @@ describe("field auth (Supabase)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("signs in with Supabase and returns the user", async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: session({ name: "Ana Ribeiro" }) }, error: null });
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: session({ name: "Ana Ribeiro" }) },
+      error: null,
+    });
     const r = await signIn(" ana@horizonte.com ", "obra1234");
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: "ana@horizonte.com", password: "obra1234" });
-    expect(r).toEqual({ session: { userId: "u1", email: "ana@horizonte.com", name: "Ana Ribeiro" } });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "ana@horizonte.com",
+      password: "obra1234",
+    });
+    expect(r).toEqual({
+      session: { userId: "u1", email: "ana@horizonte.com", name: "Ana Ribeiro" },
+    });
   });
 
   it("validates input before calling Supabase", async () => {
@@ -32,7 +40,10 @@ describe("field auth (Supabase)", () => {
   });
 
   it("maps Supabase errors to screen messages", async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: { code: "invalid_credentials", status: 400 } });
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { code: "invalid_credentials", status: 400 },
+    });
     expect(await signIn("ana@horizonte.com", "errada")).toEqual({ error: "wrong_credentials" });
     expect(mapAuthError({ code: "email_not_confirmed", status: 400 })).toBe("email_not_confirmed");
     expect(mapAuthError({ status: 0 })).toBe("unavailable");
@@ -48,11 +59,16 @@ describe("field auth (Supabase)", () => {
 
   it("signs up with name and asks to confirm the e-mail when there is no session", async () => {
     auth.signUp.mockResolvedValue({ data: { session: null, user: { id: "u2" } }, error: null });
-    expect(await signUp(" Ana Ribeiro ", "ana@horizonte.com", "obra12345")).toEqual({ confirmEmail: true });
+    expect(await signUp(" Ana Ribeiro ", "ana@horizonte.com", "obra12345")).toEqual({
+      confirmEmail: true,
+    });
     expect(auth.signUp).toHaveBeenCalledWith({
       email: "ana@horizonte.com",
       password: "obra12345",
-      options: { data: { name: "Ana Ribeiro" }, emailRedirectTo: window.location.origin + "/login" },
+      options: {
+        data: { name: "Ana Ribeiro" },
+        emailRedirectTo: window.location.origin + "/login",
+      },
     });
   });
 
@@ -68,10 +84,19 @@ describe("field auth (Supabase)", () => {
     expect(await signUp("Ana", "ana", "obra12345")).toEqual({ error: "invalid_email" });
     expect(await signUp("Ana", "ana@horizonte.com", "curta")).toEqual({ error: "short_password" });
     expect(auth.signUp).not.toHaveBeenCalled();
-    auth.signUp.mockResolvedValue({ data: { session: null }, error: { code: "weak_password", status: 422 } });
-    expect(await signUp("Ana", "ana@horizonte.com", "12345678")).toEqual({ error: "weak_password" });
-    expect(mapAuthError({ code: "user_already_exists", status: 422 }, "signup")).toBe("already_registered");
-    expect(mapAuthError({ code: "over_email_send_rate_limit", status: 429 }, "signup")).toBe("rate_limited");
+    auth.signUp.mockResolvedValue({
+      data: { session: null },
+      error: { code: "weak_password", status: 422 },
+    });
+    expect(await signUp("Ana", "ana@horizonte.com", "12345678")).toEqual({
+      error: "weak_password",
+    });
+    expect(mapAuthError({ code: "user_already_exists", status: 422 }, "signup")).toBe(
+      "already_registered",
+    );
+    expect(mapAuthError({ code: "over_email_send_rate_limit", status: 429 }, "signup")).toBe(
+      "rate_limited",
+    );
     expect(mapAuthError({ status: 400 }, "signup")).toBe("unavailable");
   });
 });

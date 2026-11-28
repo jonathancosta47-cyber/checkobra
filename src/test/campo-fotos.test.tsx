@@ -21,13 +21,17 @@ describe("CampoFotos (Vistoria e FVS)", () => {
     render(<CampoFotos fotos={[]} onAdicionar={onAdicionar} onRemover={vi.fn()} />);
     const camera = screen.getByText("Câmera").parentElement!.querySelector("input")!;
     expect(camera.getAttribute("capture")).toBe("environment");
-    fireEvent.change(camera, { target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(camera, {
+      target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] },
+    });
     expect(onAdicionar).not.toHaveBeenCalled();
   });
 
   it("amplia, navega e remove", async () => {
     const onRemover = vi.fn();
-    render(<CampoFotos fotos={[foto("a"), foto("b")]} onAdicionar={vi.fn()} onRemover={onRemover} />);
+    render(
+      <CampoFotos fotos={[foto("a"), foto("b")]} onAdicionar={vi.fn()} onRemover={onRemover} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Ampliar foto 1" }));
     expect(screen.getByRole("dialog", { name: "Foto 1 de 2" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Próxima foto" }));
@@ -39,7 +43,9 @@ describe("CampoFotos (Vistoria e FVS)", () => {
   });
 
   it("somente leitura: sem botões de adicionar/remover", () => {
-    render(<CampoFotos fotos={[foto("a")]} onAdicionar={vi.fn()} onRemover={vi.fn()} desabilitado />);
+    render(
+      <CampoFotos fotos={[foto("a")]} onAdicionar={vi.fn()} onRemover={vi.fn()} desabilitado />,
+    );
     expect(screen.queryByText("Câmera")).toBeNull();
     expect(screen.queryByRole("button", { name: "Remover foto 1" })).toBeNull();
   });
@@ -50,8 +56,16 @@ describe("Compartilhar PDF", () => {
     expect(podeCompartilharArquivo()).toBe(false);
     const criar = vi.fn(() => "blob:teste");
     Object.assign(URL, { createObjectURL: criar, revokeObjectURL: vi.fn() });
-    const clique = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-    expect(await compartilharArquivo(new Blob(["%PDF"], { type: "application/pdf" }), "FVS-0001.pdf", "FVS")).toBe("baixado");
+    const clique = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    expect(
+      await compartilharArquivo(
+        new Blob(["%PDF"], { type: "application/pdf" }),
+        "FVS-0001.pdf",
+        "FVS",
+      ),
+    ).toBe("baixado");
     expect(clique).toHaveBeenCalled();
     clique.mockRestore();
   });
@@ -59,7 +73,9 @@ describe("Compartilhar PDF", () => {
   it("no celular, usa o menu de compartilhar", async () => {
     const share = vi.fn(async () => undefined);
     Object.assign(navigator, { canShare: () => true, share });
-    expect(await compartilharArquivo(new Blob(["%PDF"]), "FVS-0001.pdf", "FVS 1")).toBe("compartilhado");
+    expect(await compartilharArquivo(new Blob(["%PDF"]), "FVS-0001.pdf", "FVS 1")).toBe(
+      "compartilhado",
+    );
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: "FVS 1" }));
     Object.assign(navigator, { canShare: undefined, share: undefined });
   });

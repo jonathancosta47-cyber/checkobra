@@ -15,7 +15,9 @@ import {
 
 // Só aceita caminhos internos ("/algo"), nunca "//site" ou URLs externas.
 const safeRedirect = (v: unknown) =>
-  typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/login") ? v : "/";
+  typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/login")
+    ? v
+    : "/";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
@@ -33,7 +35,12 @@ type Mode = "signin" | "signup";
 
 const nameErrors: SignInError[] = ["missing_name"];
 const emailErrors: SignInError[] = ["invalid_email", "wrong_credentials", "already_registered"];
-const passwordErrors: SignInError[] = ["missing_password", "wrong_credentials", "short_password", "weak_password"];
+const passwordErrors: SignInError[] = [
+  "missing_password",
+  "wrong_credentials",
+  "short_password",
+  "weak_password",
+];
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -112,8 +119,8 @@ function LoginPage() {
             </span>
             <h1 className="text-2xl font-extrabold">Confira seu e-mail</h1>
             <p className="text-sm">
-              Se <strong>{sentTo}</strong> ainda não tiver conta, enviamos um link de confirmação para ele.
-              Abra o link e depois entre com sua senha.
+              Se <strong>{sentTo}</strong> ainda não tiver conta, enviamos um link de confirmação
+              para ele. Abra o link e depois entre com sua senha.
             </p>
             <p className="text-sm text-obra-suave">Não chegou? Veja a caixa de spam.</p>
             <button
@@ -145,7 +152,9 @@ function LoginPage() {
               ))}
             </div>
 
-            <h1 className="text-2xl font-extrabold">{isSignup ? "Criar conta" : "Bem-vindo de volta"}</h1>
+            <h1 className="text-2xl font-extrabold">
+              {isSignup ? "Criar conta" : "Bem-vindo de volta"}
+            </h1>
             <p className="mb-5 text-sm text-obra-suave">
               {isSignup ? "Preencha seus dados para começar." : "Use seu e-mail e senha."}
             </p>
@@ -245,7 +254,10 @@ function LoginPage() {
                   onClick={async () => {
                     setError(null);
                     const ok = await requestPasswordReset(email);
-                    if (ok) setNotice("Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.");
+                    if (ok)
+                      setNotice(
+                        "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.",
+                      );
                     else setError("invalid_email");
                   }}
                 >

@@ -14,7 +14,10 @@ const SemAcesso = ({ texto }: { texto: string }) => (
 // Configurações: só admin da empresa e engenheiro (o banco também confere).
 export function SoGerencia({ children }: { children: ReactNode }) {
   const perfil = usePerfil();
-  if (!gerencia(perfil.papel)) return <SemAcesso texto="As configurações são acessadas pelo admin da empresa ou por um engenheiro." />;
+  if (!gerencia(perfil.papel))
+    return (
+      <SemAcesso texto="As configurações são acessadas pelo admin da empresa ou por um engenheiro." />
+    );
   return <>{children}</>;
 }
 
@@ -29,7 +32,12 @@ export function useSuperAdmin() {
 
 export function SoSuperAdmin({ children }: { children: ReactNode }) {
   const sim = useSuperAdmin();
-  if (sim === null) return <p role="status" className="py-10 text-center text-obra-suave">Carregando…</p>;
+  if (sim === null)
+    return (
+      <p role="status" className="py-10 text-center text-obra-suave">
+        Carregando…
+      </p>
+    );
   if (!sim) return <SemAcesso texto="Só o super admin do CheckObra publica modelos padrão." />;
   return <>{children}</>;
 }

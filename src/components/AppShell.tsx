@@ -1,12 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Building2, CalendarRange, ChevronDown, ClipboardCheck, FileBarChart, Home, LogOut, Plus, Settings, Wrench, X, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  CalendarRange,
+  ChevronDown,
+  ClipboardCheck,
+  FileBarChart,
+  Home,
+  LogOut,
+  Plus,
+  Settings,
+  Wrench,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { signOut, type FieldSession } from "@/lib/field-auth";
 import { destinoDoMais, emPlanejamento, moduloDaRota, MODULOS, PLANEJAMENTO } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
-import { EmpreendimentoProvider, EscolherEmpreendimento, useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import {
+  EmpreendimentoProvider,
+  EscolherEmpreendimento,
+  useEmpreendimentos,
+} from "@/components/EmpreendimentoContext";
 
 // Títulos do cabeçalho por rota (só apresentação).
 const TITULOS: [prefixo: string, titulo: string][] = [
@@ -34,10 +51,13 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/empreendimentos/novo", "Novo empreendimento"],
 ];
 // Rotas /empreendimentos/<id>/estrutura e /empreendimentos/<id>
-const TITULO_EMPREENDIMENTO = (p: string) => (p.endsWith("/estrutura") ? "Estrutura" : "Empreendimento");
+const TITULO_EMPREENDIMENTO = (p: string) =>
+  p.endsWith("/estrutura") ? "Estrutura" : "Empreendimento";
 export function tituloDaRota(pathname: string) {
   const p = pathname.replace(/\/+$/, "") || "/";
-  const hit = TITULOS.find(([pre]) => (pre.endsWith("/") ? p.startsWith(pre) : p === pre || p.startsWith(pre + "/")));
+  const hit = TITULOS.find(([pre]) =>
+    pre.endsWith("/") ? p.startsWith(pre) : p === pre || p.startsWith(pre + "/"),
+  );
   if (hit) return hit[1];
   if (p.startsWith("/empreendimentos/")) return TITULO_EMPREENDIMENTO(p);
   return p === "/" ? "Empreendimentos" : "CheckObra";
@@ -57,7 +77,14 @@ export function AppShell({ session, children }: { session: FieldSession; childre
         <EmpreendimentoProvider>
           <Moldura
             pathname={pathname}
-            cabecalho={<AppHeader title={titulo} subtitulo={perfil.empresaNome} seletor={<SeletorEmpreendimento />} configuracoes={gerencia(perfil.papel)} />}
+            cabecalho={
+              <AppHeader
+                title={titulo}
+                subtitulo={perfil.empresaNome}
+                seletor={<SeletorEmpreendimento />}
+                configuracoes={gerencia(perfil.papel)}
+              />
+            }
           >
             {children}
           </Moldura>
@@ -65,15 +92,25 @@ export function AppShell({ session, children }: { session: FieldSession; childre
       </PerfilValor>
     );
   return (
-    <Moldura pathname={pathname} semNav cabecalho={<AppHeader title="CheckObra" subtitulo={session.email} />}>
+    <Moldura
+      pathname={pathname}
+      semNav
+      cabecalho={<AppHeader title="CheckObra" subtitulo={session.email} />}
+    >
       <main className="mx-auto w-full max-w-3xl px-4 pb-6">
         <div className="relative z-10 -mt-7">
           {carregando ? (
-            <p role="status" className="obra-card p-5 text-center text-obra-suave">Carregando…</p>
+            <p role="status" className="obra-card p-5 text-center text-obra-suave">
+              Carregando…
+            </p>
           ) : erro ? (
             <div className="obra-card space-y-3 p-5 text-center">
-              <p role="alert" className="obra-alerta-erro">Não foi possível carregar sua empresa. Verifique a internet.</p>
-              <button type="button" className="obra-btn w-full" onClick={recarregar}>Tentar de novo</button>
+              <p role="alert" className="obra-alerta-erro">
+                Não foi possível carregar sua empresa. Verifique a internet.
+              </p>
+              <button type="button" className="obra-btn w-full" onClick={recarregar}>
+                Tentar de novo
+              </button>
             </div>
           ) : (
             <SemEmpresa onPronto={recarregar} />
@@ -84,7 +121,17 @@ export function AppShell({ session, children }: { session: FieldSession; childre
   );
 }
 
-function Moldura({ pathname, cabecalho, children, semNav }: { pathname: string; cabecalho: ReactNode; children: ReactNode; semNav?: boolean }) {
+function Moldura({
+  pathname,
+  cabecalho,
+  children,
+  semNav,
+}: {
+  pathname: string;
+  cabecalho: ReactNode;
+  children: ReactNode;
+  semNav?: boolean;
+}) {
   return (
     <div className="min-h-dvh bg-obra-fundo">
       {cabecalho}
@@ -94,7 +141,17 @@ function Moldura({ pathname, cabecalho, children, semNav }: { pathname: string; 
   );
 }
 
-function AppHeader({ title, subtitulo, seletor, configuracoes }: { title: string; subtitulo: string; seletor?: ReactNode; configuracoes?: boolean }) {
+function AppHeader({
+  title,
+  subtitulo,
+  seletor,
+  configuracoes,
+}: {
+  title: string;
+  subtitulo: string;
+  seletor?: ReactNode;
+  configuracoes?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <header className="obra-cabecalho no-print relative z-0">
@@ -102,7 +159,12 @@ function AppHeader({ title, subtitulo, seletor, configuracoes }: { title: string
         <div className="flex items-center gap-2">
           {/* Configurações: só admin e engenheiro */}
           {configuracoes ? (
-            <Link to="/configuracoes" className="obra-icone-btn" aria-label="Configurações" title="Configurações">
+            <Link
+              to="/configuracoes"
+              className="obra-icone-btn"
+              aria-label="Configurações"
+              title="Configurações"
+            >
               <Settings className="h-5 w-5" aria-hidden />
             </Link>
           ) : (
@@ -154,10 +216,23 @@ function SeletorEmpreendimento() {
         <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
       </button>
       {aberto && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Trocar empreendimento">
-          <button type="button" className="absolute inset-0 bg-obra-grafite/40" aria-label="Fechar" onClick={() => setAberto(false)} />
+        <div
+          className="fixed inset-0 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Trocar empreendimento"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-obra-grafite/40"
+            aria-label="Fechar"
+            onClick={() => setAberto(false)}
+          />
           <div className="absolute inset-x-0 top-4 mx-auto max-w-lg px-3 text-left text-obra-grafite">
-            <EscolherEmpreendimento titulo="Trocar empreendimento" onEscolhido={() => setAberto(false)} />
+            <EscolherEmpreendimento
+              titulo="Trocar empreendimento"
+              onEscolhido={() => setAberto(false)}
+            />
           </div>
         </div>
       )}
@@ -165,7 +240,11 @@ function SeletorEmpreendimento() {
   );
 }
 
-type Item = { to: "/" | "/os" | "/planejamento" | "/vistorias" | "/fvs" | "/relatorios"; label: string; icon: LucideIcon };
+type Item = {
+  to: "/" | "/os" | "/planejamento" | "/vistorias" | "/fvs" | "/relatorios";
+  label: string;
+  icon: LucideIcon;
+};
 const ESQUERDA: Item[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/os", label: "OS", icon: Wrench },
@@ -176,7 +255,8 @@ const DIREITA: Item[] = [
   { to: "/fvs", label: "FVS", icon: ClipboardCheck },
   { to: "/relatorios", label: "Relatórios", icon: FileBarChart },
 ];
-const estaEm = (pathname: string, to: Item["to"]) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/"));
+const estaEm = (pathname: string, to: Item["to"]) =>
+  to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
 
 function BottomNav({ pathname: bruto }: { pathname: string }) {
   const pathname = bruto.replace(/\/+$/, "") || "/";
@@ -195,7 +275,9 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         aria-current={ativo ? "page" : undefined}
         className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
       >
-        <span className={`flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}>
+        <span
+          className={`flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}
+        >
           <Icon className="h-5 w-5" aria-hidden strokeWidth={ativo ? 2.5 : 2} />
         </span>
         <span className="max-w-full truncate">{i.label}</span>
@@ -204,7 +286,11 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   };
 
   const modulo = moduloDaRota(pathname);
-  const rotuloMais = modulo ? MODULOS[modulo].novoRotulo : emPlanejamento(pathname) ? PLANEJAMENTO.novoRotulo : "Novo";
+  const rotuloMais = modulo
+    ? MODULOS[modulo].novoRotulo
+    : emPlanejamento(pathname)
+      ? PLANEJAMENTO.novoRotulo
+      : "Novo";
 
   return (
     <>
@@ -227,12 +313,25 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
               aria-label={destino ? rotuloMais : "Criar novo: escolher módulo"}
               aria-haspopup={destino ? undefined : "dialog"}
               aria-expanded={destino ? undefined : menu}
-              onClick={() => (destino ? navigate({ to: destino as "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" }) : setMenu((v) => !v))}
+              onClick={() =>
+                destino
+                  ? navigate({
+                      to: destino as
+                        "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova",
+                    })
+                  : setMenu((v) => !v)
+              }
               className="-mt-9 flex h-16 w-16 items-center justify-center rounded-full bg-obra-laranja text-obra-grafite shadow-obra ring-4 ring-obra-fundo transition hover:bg-obra-laranja-forte active:scale-95"
             >
-              {menu ? <X className="h-8 w-8" strokeWidth={2.75} aria-hidden /> : <Plus className="h-8 w-8" strokeWidth={2.75} aria-hidden />}
+              {menu ? (
+                <X className="h-8 w-8" strokeWidth={2.75} aria-hidden />
+              ) : (
+                <Plus className="h-8 w-8" strokeWidth={2.75} aria-hidden />
+              )}
             </button>
-            <span className="mt-1 max-w-full truncate text-[11px] font-bold text-obra-grafite">{rotuloMais}</span>
+            <span className="mt-1 max-w-full truncate text-[11px] font-bold text-obra-grafite">
+              {rotuloMais}
+            </span>
           </div>
           {DIREITA.map(item)}
         </div>
@@ -253,20 +352,71 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
   const perfil = usePerfil();
   const { atual } = useEmpreendimentos();
   const onde = atual ? ` em ${atual.nome}` : "";
-  const opcoes: { chave: string; to: "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" | "/empreendimentos/novo"; rotulo: string; desc: string; Icone: LucideIcon }[] = [
+  const opcoes: {
+    chave: string;
+    to:
+      "/os/nova" | "/vistorias/nova" | "/fvs/nova" | "/planejamento/nova" | "/empreendimentos/novo";
+    rotulo: string;
+    desc: string;
+    Icone: LucideIcon;
+  }[] = [
     ...(gerencia(perfil.papel)
-      ? [{ chave: "emp", to: "/empreendimentos/novo" as const, rotulo: "Novo empreendimento", desc: "Torres, pavimentos, unidades e áreas comuns", Icone: Building2 }]
+      ? [
+          {
+            chave: "emp",
+            to: "/empreendimentos/novo" as const,
+            rotulo: "Novo empreendimento",
+            desc: "Torres, pavimentos, unidades e áreas comuns",
+            Icone: Building2,
+          },
+        ]
       : []),
-    { chave: "os", to: "/os/nova", rotulo: MODULOS.os.novoRotulo, desc: `Manutenção com cliente, fotos e assinaturas${onde}`, Icone: ICONE_MODULO.os },
-    { chave: "vistorias", to: "/vistorias/nova", rotulo: MODULOS.vistorias.novoRotulo, desc: `Entrega de unidade: cômodos e pendências${onde}`, Icone: ICONE_MODULO.vistorias },
-    { chave: "fvs", to: "/fvs/nova", rotulo: MODULOS.fvs.novoRotulo, desc: `Verificação de serviço${onde}`, Icone: ICONE_MODULO.fvs },
+    {
+      chave: "os",
+      to: "/os/nova",
+      rotulo: MODULOS.os.novoRotulo,
+      desc: `Manutenção com cliente, fotos e assinaturas${onde}`,
+      Icone: ICONE_MODULO.os,
+    },
+    {
+      chave: "vistorias",
+      to: "/vistorias/nova",
+      rotulo: MODULOS.vistorias.novoRotulo,
+      desc: `Entrega de unidade: cômodos e pendências${onde}`,
+      Icone: ICONE_MODULO.vistorias,
+    },
+    {
+      chave: "fvs",
+      to: "/fvs/nova",
+      rotulo: MODULOS.fvs.novoRotulo,
+      desc: `Verificação de serviço${onde}`,
+      Icone: ICONE_MODULO.fvs,
+    },
     ...(gerencia(perfil.papel)
-      ? [{ chave: "lp", to: "/planejamento/nova" as const, rotulo: "Nova tarefa (Last Planner)", desc: `Programação semanal${onde}`, Icone: CalendarRange }]
+      ? [
+          {
+            chave: "lp",
+            to: "/planejamento/nova" as const,
+            rotulo: "Nova tarefa (Last Planner)",
+            desc: `Programação semanal${onde}`,
+            Icone: CalendarRange,
+          },
+        ]
       : []),
   ];
   return (
-    <div className="no-print fixed inset-0 z-30" role="dialog" aria-modal="true" aria-label="O que você quer criar?">
-      <button type="button" className="absolute inset-0 bg-obra-grafite/40" aria-label="Fechar menu" onClick={onClose} />
+    <div
+      className="no-print fixed inset-0 z-30"
+      role="dialog"
+      aria-modal="true"
+      aria-label="O que você quer criar?"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-obra-grafite/40"
+        aria-label="Fechar menu"
+        onClick={onClose}
+      />
       <div
         className="absolute inset-x-0 mx-auto max-w-lg px-3"
         style={{ bottom: "calc(var(--obra-nav-altura) + env(safe-area-inset-bottom) + 1.25rem)" }}

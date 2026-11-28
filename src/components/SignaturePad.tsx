@@ -1,7 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 
-export function SignaturePad({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+export function SignaturePad({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
 
@@ -76,7 +82,12 @@ export function SignaturePad({ value, onChange }: { value: string | null; onChan
       />
       <div className="mt-2 flex justify-between text-xs text-muted-foreground">
         <span>Assine com o dedo ou mouse</span>
-        <Button variant="link" type="button" onClick={clear} className="h-auto p-0 text-xs font-semibold text-obra-laranja-texto">
+        <Button
+          variant="link"
+          type="button"
+          onClick={clear}
+          className="h-auto p-0 text-xs font-semibold text-obra-laranja-texto"
+        >
           Limpar
         </Button>
       </div>

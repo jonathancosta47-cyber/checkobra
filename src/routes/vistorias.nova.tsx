@@ -17,7 +17,10 @@ export const Route = createFileRoute("/vistorias/nova")({
   head: () => ({
     meta: [
       { title: "Preencher vistoria de entrega — CheckObra" },
-      { name: "description", content: "Checklist por ambiente, documentação e assinaturas da entrega." },
+      {
+        name: "description",
+        content: "Checklist por ambiente, documentação e assinaturas da entrega.",
+      },
     ],
   }),
   component: Page,
@@ -27,30 +30,49 @@ function Page() {
   const { id, local } = Route.useSearch();
   return (
     <main className="mx-auto max-w-3xl px-4 pb-6 pt-5">
-      <h1 className="mb-5 text-3xl font-bold">{id ? "Editar vistoria" : "Nova vistoria de entrega"}</h1>
-      {id ? <Editar id={id} /> : <ComEmpreendimento>{(emp) => <Nova key={emp.id} emp={emp} localInicial={local} />}</ComEmpreendimento>}
+      <h1 className="mb-5 text-3xl font-bold">
+        {id ? "Editar vistoria" : "Nova vistoria de entrega"}
+      </h1>
+      {id ? (
+        <Editar id={id} />
+      ) : (
+        <ComEmpreendimento>
+          {(emp) => <Nova key={emp.id} emp={emp} localInicial={local} />}
+        </ComEmpreendimento>
+      )}
     </main>
   );
 }
 
 // Editar: a vistoria já sabe o seu empreendimento e local.
 function Editar({ id }: { id: string }) {
-  const [estado, setEstado] = useState<{ delivery: Delivery; vinculo: VinculoVistoria } | null>(null);
+  const [estado, setEstado] = useState<{ delivery: Delivery; vinculo: VinculoVistoria } | null>(
+    null,
+  );
   const [erro, setErro] = useState("");
   useEffect(() => {
     readDeliveryComVinculo(id)
       .then(setEstado)
       .catch(() => setErro("Vistoria não encontrada ou acesso indisponível."));
   }, [id]);
-  if (erro) return <p role="alert" className="obra-alerta-erro">{erro}</p>;
+  if (erro)
+    return (
+      <p role="alert" className="obra-alerta-erro">
+        {erro}
+      </p>
+    );
   if (!estado) return <p role="status">Carregando…</p>;
-  return <DeliveryForm key={estado.delivery.id} initial={estado.delivery} vinculo={estado.vinculo} />;
+  return (
+    <DeliveryForm key={estado.delivery.id} initial={estado.delivery} vinculo={estado.vinculo} />
+  );
 }
 
 // Nova: primeiro escolhe a unidade na estrutura; a identificação já vem preenchida.
 function Nova({ emp, localInicial }: { emp: Empreendimento; localInicial?: string | undefined }) {
   const [locais, setLocais] = useState<Local[] | null>(null);
-  const [inicio, setInicio] = useState<{ delivery: Delivery; vinculo: VinculoVistoria } | null>(null);
+  const [inicio, setInicio] = useState<{ delivery: Delivery; vinculo: VinculoVistoria } | null>(
+    null,
+  );
   const [erro, setErro] = useState("");
   // começa a vistoria na unidade escolhida, com a identificação já preenchida
   const iniciar = (ls: Local[], l: Local) => {
@@ -71,16 +93,28 @@ function Nova({ emp, localInicial }: { emp: Empreendimento; localInicial?: strin
       .then((ls) => {
         setLocais(ls);
         // vindo do painel (?local=): já abre o formulário daquela unidade
-        const escolhido = localInicial ? ls.find((l) => l.id === localInicial && (l.tipo === "unidade" || l.tipo === "area_comum")) : undefined;
+        const escolhido = localInicial
+          ? ls.find(
+              (l) => l.id === localInicial && (l.tipo === "unidade" || l.tipo === "area_comum"),
+            )
+          : undefined;
         if (escolhido) iniciar(ls, escolhido);
       })
       .catch(() => setErro("Não foi possível carregar a estrutura do empreendimento."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emp.id, localInicial]);
 
-  if (erro) return <p role="alert" className="obra-alerta-erro">{erro}</p>;
+  if (erro)
+    return (
+      <p role="alert" className="obra-alerta-erro">
+        {erro}
+      </p>
+    );
   if (!locais) return <p role="status">Carregando…</p>;
-  if (inicio) return <DeliveryForm key={inicio.delivery.id} initial={inicio.delivery} vinculo={inicio.vinculo} />;
+  if (inicio)
+    return (
+      <DeliveryForm key={inicio.delivery.id} initial={inicio.delivery} vinculo={inicio.vinculo} />
+    );
 
   return (
     <section aria-label="Escolha a unidade" className="space-y-3">

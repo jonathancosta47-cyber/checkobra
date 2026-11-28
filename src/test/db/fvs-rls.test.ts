@@ -17,7 +17,9 @@ let db: PGlite;
 const ids = { obraA: "", obraB: "", unidadeA: "", torreA: "", modeloA: "", modeloB: "", itemA: "" };
 
 const count = async (tx: Transaction | PGlite, sql: string, params: unknown[] = []) =>
-  Number((await tx.query<{ n: number }>(`select count(*)::int as n from (${sql}) q`, params)).rows[0]!.n);
+  Number(
+    (await tx.query<{ n: number }>(`select count(*)::int as n from (${sql}) q`, params)).rows[0]!.n,
+  );
 const one = async <T>(q: PGlite | Transaction, sql: string, params: unknown[] = []) =>
   (await q.query<T>(sql, params)).rows[0]!;
 
@@ -40,15 +42,31 @@ beforeAll(async () => {
     "insert into empreendimento_membros (empresa_id, empreendimento_id, perfil_id) select empresa_id, id, $1 from empreendimentos where empresa_id = $2",
     [INSPETOR_A, EMPRESA_A],
   );
-  const q = async (sql: string, empresa: string) => (await one<{ id: string }>(db, sql, [empresa])).id;
+  const q = async (sql: string, empresa: string) =>
+    (await one<{ id: string }>(db, sql, [empresa])).id;
   ids.obraA = await q("select id from empreendimentos where empresa_id = $1", EMPRESA_A);
   ids.obraB = await q("select id from empreendimentos where empresa_id = $1", EMPRESA_B);
-  ids.torreA = await q("select id from locais where empresa_id = $1 and tipo = 'torre' order by ordem", EMPRESA_A);
-  ids.unidadeA = await q("select id from locais where empresa_id = $1 and tipo = 'unidade' order by nome", EMPRESA_A);
-  ids.modeloA = await q("select id from modelos_fvs where empresa_id = $1 order by nome", EMPRESA_A);
-  ids.modeloB = await q("select id from modelos_fvs where empresa_id = $1 order by nome", EMPRESA_B);
+  ids.torreA = await q(
+    "select id from locais where empresa_id = $1 and tipo = 'torre' order by ordem",
+    EMPRESA_A,
+  );
+  ids.unidadeA = await q(
+    "select id from locais where empresa_id = $1 and tipo = 'unidade' order by nome",
+    EMPRESA_A,
+  );
+  ids.modeloA = await q(
+    "select id from modelos_fvs where empresa_id = $1 order by nome",
+    EMPRESA_A,
+  );
+  ids.modeloB = await q(
+    "select id from modelos_fvs where empresa_id = $1 order by nome",
+    EMPRESA_B,
+  );
   // item do próprio modeloA (a empresa A tem mais de um modelo; sem isso o item podia ser de outro)
-  ids.itemA = await q("select id from modelo_itens where modelo_id = $1 order by ordem", ids.modeloA);
+  ids.itemA = await q(
+    "select id from modelo_itens where modelo_id = $1 order by ordem",
+    ids.modeloA,
+  );
 }, 60_000);
 
 describe("estrutura", () => {
@@ -70,7 +88,12 @@ describe("estrutura", () => {
   });
 
   it("dados de exemplo: 2 empresas, cada uma com sua obra, locais e 2 modelos de FVS", async () => {
-    const { rows } = await db.query<{ nome: string; locais: number; modelos: number; itens: number }>(`
+    const { rows } = await db.query<{
+      nome: string;
+      locais: number;
+      modelos: number;
+      itens: number;
+    }>(`
       select e.nome,
         (select count(*)::int from locais l where l.empresa_id = e.id) as locais,
         (select count(*)::int from modelos_fvs m where m.empresa_id = e.id) as modelos,
@@ -92,12 +115,33 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
       [ADMIN_B, EMPRESA_B, 14],
     ] as const) {
       await asUser(db, user, async (tx) => {
-        expect((await tx.query<{ id: string }>("select id from empresas")).rows).toEqual([{ id: empresa }]);
+        expect((await tx.query<{ id: string }>("select id from empresas")).rows).toEqual([
+          { id: empresa },
+        ]);
         expect(await count(tx, "select 1 from locais")).toBe(locais);
         expect(await count(tx, "select 1 from modelos_fvs where empresa_id is not null")).toBe(2);
-        expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(totalPadrao); // enxerga todos os padrão
-        for (const t of ["perfis", "empreendimentos", "locais", "modelos_fvs", "modelo_itens", "inspecoes", "respostas", "nao_conformidades", "fvs_fotos", "convites", "empreendimento_membros", "ordens_servico", "delivery_inspections", "empreiteiros"]) {
-          expect(await count(tx, `select 1 from ${t} where empresa_id <> $1`, [empresa]), t).toBe(0);
+        expect(await count(tx, "select 1 from modelos_fvs where empresa_id is null")).toBe(
+          totalPadrao,
+        ); // enxerga todos os padrão
+        for (const t of [
+          "perfis",
+          "empreendimentos",
+          "locais",
+          "modelos_fvs",
+          "modelo_itens",
+          "inspecoes",
+          "respostas",
+          "nao_conformidades",
+          "fvs_fotos",
+          "convites",
+          "empreendimento_membros",
+          "ordens_servico",
+          "delivery_inspections",
+          "empreiteiros",
+        ]) {
+          expect(await count(tx, `select 1 from ${t} where empresa_id <> $1`, [empresa]), t).toBe(
+            0,
+          );
         }
       });
     }
@@ -114,25 +158,49 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
 
   it("A não cria dados dentro da empresa B", async () => {
     const code = await pgErrorCode(
-      asUser(db, ADMIN_A, (tx) => tx.query("insert into empreendimentos (empresa_id, nome) values ($1, 'Invasão')", [EMPRESA_B])),
+      asUser(db, ADMIN_A, (tx) =>
+        tx.query("insert into empreendimentos (empresa_id, nome) values ($1, 'Invasão')", [
+          EMPRESA_B,
+        ]),
+      ),
     );
     expect(code).toBe("42501");
   });
 
   it("A não altera nem apaga dados de B (0 linhas afetadas)", async () => {
     await asUser(db, ADMIN_A, async (tx) => {
-      expect((await tx.query("update empreendimentos set nome = 'Hackeada' where id = $1", [ids.obraB])).affectedRows).toBe(0);
-      expect((await tx.query("update modelos_fvs set ativo = false where id = $1", [ids.modeloB])).affectedRows).toBe(0);
-      expect((await tx.query("update empresas set nome = 'Hackeada' where id = $1", [EMPRESA_B])).affectedRows).toBe(0);
+      expect(
+        (await tx.query("update empreendimentos set nome = 'Hackeada' where id = $1", [ids.obraB]))
+          .affectedRows,
+      ).toBe(0);
+      expect(
+        (await tx.query("update modelos_fvs set ativo = false where id = $1", [ids.modeloB]))
+          .affectedRows,
+      ).toBe(0);
+      expect(
+        (await tx.query("update empresas set nome = 'Hackeada' where id = $1", [EMPRESA_B]))
+          .affectedRows,
+      ).toBe(0);
     });
-    const obra = await one<{ nome: string }>(db, "select nome from empreendimentos where id = $1", [ids.obraB]);
+    const obra = await one<{ nome: string }>(db, "select nome from empreendimentos where id = $1", [
+      ids.obraB,
+    ]);
     expect(obra.nome).toBe("Edifício Jardins");
-    expect(await one<{ n: number }>(db, "select count(*)::int n from modelos_fvs where id = $1", [ids.modeloB])).toEqual({ n: 1 });
+    expect(
+      await one<{ n: number }>(db, "select count(*)::int n from modelos_fvs where id = $1", [
+        ids.modeloB,
+      ]),
+    ).toEqual({ n: 1 });
   });
 
   it("A não move os próprios dados para a empresa B", async () => {
     const code = await pgErrorCode(
-      asUser(db, ADMIN_A, (tx) => tx.query("update empreendimentos set empresa_id = $1 where id = $2", [EMPRESA_B, ids.obraA])),
+      asUser(db, ADMIN_A, (tx) =>
+        tx.query("update empreendimentos set empresa_id = $1 where id = $2", [
+          EMPRESA_B,
+          ids.obraA,
+        ]),
+      ),
     );
     expect(code).toBe("42501");
   });
@@ -141,14 +209,21 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
     // local da empresa A dentro da obra de B
     expect(
       await pgErrorCode(
-        asUser(db, ADMIN_A, (tx) => tx.query("insert into locais (empreendimento_id, tipo, nome) values ($1, 'torre', 'X')", [ids.obraB])),
+        asUser(db, ADMIN_A, (tx) =>
+          tx.query("insert into locais (empreendimento_id, tipo, nome) values ($1, 'torre', 'X')", [
+            ids.obraB,
+          ]),
+        ),
       ),
     ).toBe("23503");
     // inspeção da empresa A usando o modelo de B
     expect(
       await pgErrorCode(
         asUser(db, ADMIN_A, (tx) =>
-          tx.query("insert into inspecoes (empreendimento_id, local_id, modelo_id) values ($1, $2, $3)", [ids.obraA, ids.unidadeA, ids.modeloB]),
+          tx.query(
+            "insert into inspecoes (empreendimento_id, local_id, modelo_id) values ($1, $2, $3)",
+            [ids.obraA, ids.unidadeA, ids.modeloB],
+          ),
         ),
       ),
     ).toBe("23503");
@@ -165,19 +240,27 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
     expect(insp.numero).toBe(1);
     await asUser(db, ADMIN_B, async (tx) => {
       expect(await count(tx, "select 1 from inspecoes where id = $1", [insp.id])).toBe(0);
-      expect((await tx.query("update inspecoes set observacoes = 'x' where id = $1", [insp.id])).affectedRows).toBe(0);
+      expect(
+        (await tx.query("update inspecoes set observacoes = 'x' where id = $1", [insp.id]))
+          .affectedRows,
+      ).toBe(0);
     });
     expect(
       await pgErrorCode(
         asUser(db, ADMIN_B, (tx) =>
-          tx.query("insert into respostas (empresa_id, inspecao_id, texto) values ($1, $2, 'x')", [EMPRESA_A, insp.id]),
+          tx.query("insert into respostas (empresa_id, inspecao_id, texto) values ($1, $2, 'x')", [
+            EMPRESA_A,
+            insp.id,
+          ]),
         ),
       ),
     ).toBe("42501");
     expect(
       await pgErrorCode(
         asUser(db, ADMIN_B, (tx) =>
-          tx.query("insert into nao_conformidades (inspecao_id, descricao) values ($1, 'x')", [insp.id]),
+          tx.query("insert into nao_conformidades (inspecao_id, descricao) values ($1, 'x')", [
+            insp.id,
+          ]),
         ),
       ),
     ).not.toBeNull();
@@ -185,11 +268,24 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
 
   it("usuário sem empresa não vê nada; visitante sem login não tem acesso", async () => {
     await asUser(db, SEM_EMPRESA, async (tx) => {
-      for (const t of ["empresas", "perfis", "empreendimentos", "locais", "modelos_fvs", "modelo_itens", "inspecoes", "ordens_servico", "delivery_inspections", "empreiteiros"]) {
+      for (const t of [
+        "empresas",
+        "perfis",
+        "empreendimentos",
+        "locais",
+        "modelos_fvs",
+        "modelo_itens",
+        "inspecoes",
+        "ordens_servico",
+        "delivery_inspections",
+        "empreiteiros",
+      ]) {
         expect(await count(tx, `select 1 from ${t}`), t).toBe(0);
       }
     });
-    expect(await pgErrorCode(asUser(db, null, (tx) => tx.query("select * from empreendimentos")))).toBe("42501");
+    expect(
+      await pgErrorCode(asUser(db, null, (tx) => tx.query("select * from empreendimentos"))),
+    ).toBe("42501");
   });
 });
 
@@ -206,20 +302,35 @@ describe("papéis", () => {
 
   it("engenheiro/admin cadastra; o banco preenche a empresa sozinho", async () => {
     const obra = await asUser(db, ADMIN_A, (tx) =>
-      one<{ empresa_id: string }>(tx, "insert into empreendimentos (nome) values ('Empreendimento novo') returning empresa_id"),
+      one<{ empresa_id: string }>(
+        tx,
+        "insert into empreendimentos (nome) values ('Empreendimento novo') returning empresa_id",
+      ),
     );
     expect(obra.empresa_id).toBe(EMPRESA_A);
   });
 
   it("inspetor não muda o próprio papel; admin não troca ninguém de empresa", async () => {
     expect(
-      await pgErrorCode(asUser(db, INSPETOR_A, (tx) => tx.query("update perfis set papel = 'admin_empresa' where id = $1", [INSPETOR_A]))),
+      await pgErrorCode(
+        asUser(db, INSPETOR_A, (tx) =>
+          tx.query("update perfis set papel = 'admin_empresa' where id = $1", [INSPETOR_A]),
+        ),
+      ),
     ).toBe("42501");
     expect(
-      await pgErrorCode(asUser(db, ADMIN_A, (tx) => tx.query("update perfis set empresa_id = $1 where id = $2", [EMPRESA_B, INSPETOR_A]))),
+      await pgErrorCode(
+        asUser(db, ADMIN_A, (tx) =>
+          tx.query("update perfis set empresa_id = $1 where id = $2", [EMPRESA_B, INSPETOR_A]),
+        ),
+      ),
     ).toBe("42501");
-    await asUser(db, ADMIN_A, (tx) => tx.query("update perfis set papel = 'engenheiro' where id = $1", [INSPETOR_A]));
-    expect(await one<{ papel: string }>(db, "select papel from perfis where id = $1", [INSPETOR_A])).toEqual({ papel: "engenheiro" });
+    await asUser(db, ADMIN_A, (tx) =>
+      tx.query("update perfis set papel = 'engenheiro' where id = $1", [INSPETOR_A]),
+    );
+    expect(
+      await one<{ papel: string }>(db, "select papel from perfis where id = $1", [INSPETOR_A]),
+    ).toEqual({ papel: "engenheiro" });
     await db.query("update perfis set papel = 'inspetor' where id = $1", [INSPETOR_A]);
   });
 
@@ -230,7 +341,10 @@ describe("papéis", () => {
         "insert into inspecoes (empreendimento_id, local_id, modelo_id) values ($1, $2, $3) returning id",
         [ids.obraA, ids.unidadeA, ids.modeloA],
       );
-      await tx.query("insert into respostas (inspecao_id, item_id, texto, resultado, observacao) values ($1, $2, 'Prumo', 'NC', 'Fora de prumo')", [i.id, ids.itemA]);
+      await tx.query(
+        "insert into respostas (inspecao_id, item_id, texto, resultado, observacao) values ($1, $2, 'Prumo', 'NC', 'Fora de prumo')",
+        [i.id, ids.itemA],
+      );
       await tx.query(
         `update inspecoes set status = 'concluida', concluida_em = now(),
            assinaturas = '[{"papel": "inspetor", "nome": "Igor", "imagem": "data:image/png;base64,AAA"}]' where id = $1`,
@@ -239,11 +353,20 @@ describe("papéis", () => {
       return i;
     });
     await asUser(db, INSPETOR_A, async (tx) => {
-      expect((await tx.query("update inspecoes set observacoes = 'depois' where id = $1", [insp.id])).affectedRows).toBe(0);
-      expect((await tx.query("update respostas set resultado = 'C' where inspecao_id = $1", [insp.id])).affectedRows).toBe(0);
+      expect(
+        (await tx.query("update inspecoes set observacoes = 'depois' where id = $1", [insp.id]))
+          .affectedRows,
+      ).toBe(0);
+      expect(
+        (await tx.query("update respostas set resultado = 'C' where inspecao_id = $1", [insp.id]))
+          .affectedRows,
+      ).toBe(0);
     });
     await asUser(db, ADMIN_A, async (tx) => {
-      expect((await tx.query("update inspecoes set observacoes = 'revisada' where id = $1", [insp.id])).affectedRows).toBe(1);
+      expect(
+        (await tx.query("update inspecoes set observacoes = 'revisada' where id = $1", [insp.id]))
+          .affectedRows,
+      ).toBe(1);
     });
   });
 
@@ -254,12 +377,22 @@ describe("papéis", () => {
         "insert into inspecoes (empreendimento_id, local_id, modelo_id) values ($1, $2, $3) returning id",
         [ids.obraA, ids.unidadeA, ids.modeloA],
       );
-      return one<{ id: string }>(tx, "insert into nao_conformidades (inspecao_id, descricao) values ($1, 'Junta fora do padrão') returning id", [i.id]);
+      return one<{ id: string }>(
+        tx,
+        "insert into nao_conformidades (inspecao_id, descricao) values ($1, 'Junta fora do padrão') returning id",
+        [i.id],
+      );
     });
     expect(
-      await pgErrorCode(asUser(db, INSPETOR_A, (tx) => tx.query("update nao_conformidades set status = 'verificada' where id = $1", [nc.id]))),
+      await pgErrorCode(
+        asUser(db, INSPETOR_A, (tx) =>
+          tx.query("update nao_conformidades set status = 'verificada' where id = $1", [nc.id]),
+        ),
+      ),
     ).toBe("42501");
-    await asUser(db, ADMIN_A, (tx) => tx.query("update nao_conformidades set status = 'verificada' where id = $1", [nc.id]));
+    await asUser(db, ADMIN_A, (tx) =>
+      tx.query("update nao_conformidades set status = 'verificada' where id = $1", [nc.id]),
+    );
     const row = await one<{ verificada_por: string; resolvida_em: string | null }>(
       db,
       "select verificada_por, resolvida_em from nao_conformidades where id = $1",
@@ -275,7 +408,10 @@ describe("regras de integridade e entrada na empresa", () => {
     expect(
       await pgErrorCode(
         asUser(db, ADMIN_A, (tx) =>
-          tx.query("insert into locais (empreendimento_id, pai_id, tipo, nome) values ($1, $2, 'unidade', 'Apto solto')", [ids.obraA, ids.torreA]),
+          tx.query(
+            "insert into locais (empreendimento_id, pai_id, tipo, nome) values ($1, $2, 'unidade', 'Apto solto')",
+            [ids.obraA, ids.torreA],
+          ),
         ),
       ),
     ).toBe("23514");
@@ -283,24 +419,43 @@ describe("regras de integridade e entrada na empresa", () => {
 
   it("criar_empresa: usuário novo cria a sua empresa, vira admin e começa vazio", async () => {
     const nova = await asUser(db, SEM_EMPRESA, async (tx) => {
-      const { criar_empresa } = await one<{ criar_empresa: string }>(tx, "select public.criar_empresa('Minha Construtora', 'Nova Pessoa')");
-      expect(await one(tx, "select public.meu_papel() as papel")).toEqual({ papel: "admin_empresa" });
+      const { criar_empresa } = await one<{ criar_empresa: string }>(
+        tx,
+        "select public.criar_empresa('Minha Construtora', 'Nova Pessoa')",
+      );
+      expect(await one(tx, "select public.meu_papel() as papel")).toEqual({
+        papel: "admin_empresa",
+      });
       expect(await count(tx, "select 1 from empreendimentos")).toBe(0);
       return criar_empresa;
     });
     expect(nova).not.toBe(EMPRESA_A);
-    expect(await pgErrorCode(asUser(db, SEM_EMPRESA, (tx) => tx.query("select public.criar_empresa('Outra')")))).toBe("23505");
+    expect(
+      await pgErrorCode(
+        asUser(db, SEM_EMPRESA, (tx) => tx.query("select public.criar_empresa('Outra')")),
+      ),
+    ).toBe("23505");
   });
 
   it("aceitar_convite: só com e-mail confirmado, e entra com o papel do convite", async () => {
-    await asUser(db, ADMIN_A, (tx) => tx.query("insert into convites (email, papel) values ('convidado@exemplo.com', 'engenheiro')"));
-    expect(await pgErrorCode(asUser(db, CONVIDADO, (tx) => tx.query("select public.aceitar_convite()")))).toBe("42501");
+    await asUser(db, ADMIN_A, (tx) =>
+      tx.query(
+        "insert into convites (email, papel) values ('convidado@exemplo.com', 'engenheiro')",
+      ),
+    );
+    expect(
+      await pgErrorCode(asUser(db, CONVIDADO, (tx) => tx.query("select public.aceitar_convite()"))),
+    ).toBe("42501");
     await db.query("update auth.users set email_confirmed_at = now() where id = $1", [CONVIDADO]);
     await asUser(db, CONVIDADO, async (tx) => {
-      expect(await one(tx, "select public.aceitar_convite() as empresa")).toEqual({ empresa: EMPRESA_A });
+      expect(await one(tx, "select public.aceitar_convite() as empresa")).toEqual({
+        empresa: EMPRESA_A,
+      });
       expect(await one(tx, "select public.meu_papel() as papel")).toEqual({ papel: "engenheiro" });
     });
     // o admin de B não vê convites de A
-    await asUser(db, ADMIN_B, async (tx) => expect(await count(tx, "select 1 from convites")).toBe(0));
+    await asUser(db, ADMIN_B, async (tx) =>
+      expect(await count(tx, "select 1 from convites")).toBe(0),
+    );
   });
 });

@@ -14,7 +14,10 @@ export const Route = createFileRoute("/vistorias/")({
   head: () => ({
     meta: [
       { title: "Vistorias de entrega — CheckObra" },
-      { name: "description", content: "Controle a vistoria e a liberação de unidades residenciais." },
+      {
+        name: "description",
+        content: "Controle a vistoria e a liberação de unidades residenciais.",
+      },
     ],
   }),
   component: Page,
@@ -57,16 +60,29 @@ function List({ emp }: { emp: Empreendimento }) {
     <div>
       <div className="relative z-10 -mt-7">
         {loading ? (
-          <p role="status" className="obra-card p-4 text-center text-obra-suave">Carregando painel…</p>
+          <p role="status" className="obra-card p-4 text-center text-obra-suave">
+            Carregando painel…
+          </p>
         ) : (
           !error && <PainelVistorias locais={locais} vistorias={vistorias} />
         )}
       </div>
       <div className="mt-4">
-        <BuscaCard label="Buscar vistorias" placeholder="Torre, apartamento ou cliente" value={q} onChange={setQ} sobreposto={false} />
+        <BuscaCard
+          label="Buscar vistorias"
+          placeholder="Torre, apartamento ou cliente"
+          value={q}
+          onChange={setQ}
+          sobreposto={false}
+        />
       </div>
       <div className="mt-4 space-y-3">
-        <Pilulas label="Filtrar por pendências" opcoes={FILTROS} valor={pendencia} onChange={setPendencia} />
+        <Pilulas
+          label="Filtrar por pendências"
+          opcoes={FILTROS}
+          valor={pendencia}
+          onChange={setPendencia}
+        />
       </div>
       {error && (
         <p role="alert" className="obra-alerta-erro mt-4">
@@ -74,7 +90,9 @@ function List({ emp }: { emp: Empreendimento }) {
         </p>
       )}
       {loading ? (
-        <p role="status" className="mt-6 text-center text-obra-suave">Carregando…</p>
+        <p role="status" className="mt-6 text-center text-obra-suave">
+          Carregando…
+        </p>
       ) : (
         <>
           <p className="mb-3 mt-4 text-sm font-bold text-obra-suave">
@@ -83,8 +101,14 @@ function List({ emp }: { emp: Empreendimento }) {
           {lista.length === 0 ? (
             <Vazio
               modulo="vistorias"
-              titulo={list.length ? "Nenhuma vistoria com esses filtros" : "Nenhuma vistoria de entrega"}
-              texto={list.length ? "Limpe a busca ou escolha outro filtro." : "Toque no + para registrar a primeira."}
+              titulo={
+                list.length ? "Nenhuma vistoria com esses filtros" : "Nenhuma vistoria de entrega"
+              }
+              texto={
+                list.length
+                  ? "Limpe a busca ou escolha outro filtro."
+                  : "Toque no + para registrar a primeira."
+              }
             />
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
@@ -99,7 +123,13 @@ function List({ emp }: { emp: Empreendimento }) {
                     numero={[d.unit.tower, d.unit.date].filter(Boolean).join(" · ") || undefined}
                     titulo={`${d.unit.development || "Empreendimento"} · Apto ${d.unit.apartment || "—"}`}
                     detalhe={d.unit.buyer || d.result || "Em vistoria"}
-                    etiqueta={pend ? <Etiqueta tom="nc">{pend} pendências</Etiqueta> : <Etiqueta tom="ok">{d.result ? "Concluída" : "Sem pendências"}</Etiqueta>}
+                    etiqueta={
+                      pend ? (
+                        <Etiqueta tom="nc">{pend} pendências</Etiqueta>
+                      ) : (
+                        <Etiqueta tom="ok">{d.result ? "Concluída" : "Sem pendências"}</Etiqueta>
+                      )
+                    }
                     progresso={progressoVistoria(d)}
                   />
                 );

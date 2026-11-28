@@ -21,7 +21,13 @@ import {
   type DeliveryItem,
   type Evaluation,
 } from "@/lib/delivery";
-export function DeliveryForm({ initial, vinculo }: { initial: Delivery; vinculo: VinculoVistoria }) {
+export function DeliveryForm({
+  initial,
+  vinculo,
+}: {
+  initial: Delivery;
+  vinculo: VinculoVistoria;
+}) {
   const [d, setD] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),

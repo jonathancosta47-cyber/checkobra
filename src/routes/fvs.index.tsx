@@ -3,8 +3,22 @@ import { useEffect, useState } from "react";
 import { listarInspecoes } from "@/lib/fvs-store";
 import { numeroFvs, type InspecaoResumo } from "@/lib/fvs-db";
 import type { Empreendimento } from "@/lib/empreendimentos";
-import { filtrarFvs, modelosDasFvs, progressoFvs, type FiltroPendencia, type FiltroStatusFvs } from "@/lib/modules";
-import { BuscaCard, CardItem, Etiqueta, Pagina, Pilulas, SeletorFiltro, Vazio } from "@/components/modulos";
+import {
+  filtrarFvs,
+  modelosDasFvs,
+  progressoFvs,
+  type FiltroPendencia,
+  type FiltroStatusFvs,
+} from "@/lib/modules";
+import {
+  BuscaCard,
+  CardItem,
+  Etiqueta,
+  Pagina,
+  Pilulas,
+  SeletorFiltro,
+  Vazio,
+} from "@/components/modulos";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 
 export const Route = createFileRoute("/fvs/")({
@@ -55,18 +69,44 @@ function ListaFvs({ emp }: { emp: Empreendimento }) {
 
   return (
     <>
-      <BuscaCard label="Buscar FVS" placeholder="Nº, modelo, obra ou local" value={q} onChange={setQ} />
-
+      <BuscaCard
+        label="Buscar FVS"
+        placeholder="Nº, modelo, obra ou local"
+        value={q}
+        onChange={setQ}
+      />
 
       <div className="mt-4 space-y-3">
-        <Pilulas label="Filtrar por não conformidade" opcoes={FILTRO_NC} valor={nc} onChange={setNc} />
-        <Pilulas label="Filtrar por status" opcoes={FILTRO_STATUS} valor={status} onChange={setStatus} />
-        <SeletorFiltro label="Filtrar por modelo" todos="Todos os modelos" valor={modelo} onChange={setModelo} opcoes={modelosDasFvs(list)} />
+        <Pilulas
+          label="Filtrar por não conformidade"
+          opcoes={FILTRO_NC}
+          valor={nc}
+          onChange={setNc}
+        />
+        <Pilulas
+          label="Filtrar por status"
+          opcoes={FILTRO_STATUS}
+          valor={status}
+          onChange={setStatus}
+        />
+        <SeletorFiltro
+          label="Filtrar por modelo"
+          todos="Todos os modelos"
+          valor={modelo}
+          onChange={setModelo}
+          opcoes={modelosDasFvs(list)}
+        />
       </div>
 
-      {erro && <p role="alert" className="obra-alerta-erro mt-4">{erro}</p>}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro mt-4">
+          {erro}
+        </p>
+      )}
       {carregando ? (
-        <p role="status" className="mt-6 text-center text-obra-suave">Carregando…</p>
+        <p role="status" className="mt-6 text-center text-obra-suave">
+          Carregando…
+        </p>
       ) : (
         <>
           <p className="mb-3 mt-4 text-sm font-bold text-obra-suave">
@@ -76,7 +116,11 @@ function ListaFvs({ emp }: { emp: Empreendimento }) {
             <Vazio
               modulo="fvs"
               titulo={list.length ? "Nenhuma FVS com esses filtros" : "Nenhuma FVS ainda"}
-              texto={list.length ? "Limpe a busca ou escolha outro filtro." : "Toque no + para preencher a primeira."}
+              texto={
+                list.length
+                  ? "Limpe a busca ou escolha outro filtro."
+                  : "Toque no + para preencher a primeira."
+              }
             />
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">

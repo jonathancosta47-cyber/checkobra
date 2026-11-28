@@ -1,7 +1,23 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CalendarRange, Camera, ChevronRight, FileBarChart, Network, Pencil, Trash2 } from "lucide-react";
-import { apagarEmpreendimento, atualizarEmpreendimento, enviarFoto, listarLocais, progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
+import {
+  Building2,
+  CalendarRange,
+  Camera,
+  ChevronRight,
+  FileBarChart,
+  Network,
+  Pencil,
+  Trash2,
+} from "lucide-react";
+import {
+  apagarEmpreendimento,
+  atualizarEmpreendimento,
+  enviarFoto,
+  listarLocais,
+  progressoDosEmpreendimentos,
+  urlsDasFotos,
+} from "@/lib/empreendimentos-store";
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { listarOS } from "@/lib/os-store";
 import { listDeliveries } from "@/lib/delivery-store";
@@ -17,7 +33,10 @@ export const Route = createFileRoute("/empreendimentos/$id/")({
   component: Painel,
 });
 
-const STATUS: Record<Empreendimento["status"], { rotulo: string; tom: "ok" | "andamento" | "aberta" }> = {
+const STATUS: Record<
+  Empreendimento["status"],
+  { rotulo: string; tom: "ok" | "andamento" | "aberta" }
+> = {
   ativa: { rotulo: "Em obra", tom: "andamento" },
   pausada: { rotulo: "Pausado", tom: "aberta" },
   concluida: { rotulo: "Concluído", tom: "ok" },
@@ -52,8 +71,12 @@ function Painel() {
 
   useEffect(() => {
     if (!emp) return;
-    listarLocais([emp.id]).then(setLocais).catch(() => setLocais([]));
-    progressoDosEmpreendimentos([emp.id]).then((p) => setProg(p[emp.id] ?? null)).catch(() => undefined);
+    listarLocais([emp.id])
+      .then(setLocais)
+      .catch(() => setLocais([]));
+    progressoDosEmpreendimentos([emp.id])
+      .then((p) => setProg(p[emp.id] ?? null))
+      .catch(() => undefined);
     Promise.all([listarOS(emp.id), listDeliveries(emp.id), listarInspecoes(emp.id)])
       .then(([os, vs, fvs]) => setPend(contarPendencias(registros(os, vs, fvs))))
       .catch(() => setErro("Não foi possível carregar todos os módulos."));
@@ -63,11 +86,20 @@ function Painel() {
     else setFoto("");
   }, [emp?.foto_path]);
 
-  if (lista === null) return <Pagina className="pt-5"><p role="status" className="text-center text-obra-suave">Carregando…</p></Pagina>;
+  if (lista === null)
+    return (
+      <Pagina className="pt-5">
+        <p role="status" className="text-center text-obra-suave">
+          Carregando…
+        </p>
+      </Pagina>
+    );
   if (!emp)
     return (
       <Pagina className="pt-5">
-        <p className="obra-card p-5 text-center text-obra-suave">Empreendimento não encontrado ou sem acesso.</p>
+        <p className="obra-card p-5 text-center text-obra-suave">
+          Empreendimento não encontrado ou sem acesso.
+        </p>
       </Pagina>
     );
 
@@ -81,7 +113,10 @@ function Painel() {
           {foto ? (
             <img src={foto} alt={`Foto de ${emp.nome}`} className="h-44 w-full object-cover" />
           ) : (
-            <div className="flex h-32 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]" aria-hidden>
+            <div
+              className="flex h-32 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]"
+              aria-hidden
+            >
               <Building2 className="h-10 w-10 text-obra-laranja-texto" />
             </div>
           )}
@@ -94,12 +129,21 @@ function Painel() {
               <Etiqueta tom={STATUS[emp.status].tom}>{STATUS[emp.status].rotulo}</Etiqueta>
             </div>
             <Progresso valor={prog?.pct ?? 0} />
-            <p className="text-xs text-obra-suave">{prog ? `${prog.aprovadas} de ${prog.total} unidades entregues` : "Calculando progresso…"}</p>
+            <p className="text-xs text-obra-suave">
+              {prog
+                ? `${prog.aprovadas} de ${prog.total} unidades entregues`
+                : "Calculando progresso…"}
+            </p>
             <p className="text-sm text-obra-grafite">
-              {n.torre} {n.torre === 1 ? "torre" : "torres"} · {n.pavimento} pavimentos · {n.unidade} unidades · {n.area_comum} áreas comuns
+              {n.torre} {n.torre === 1 ? "torre" : "torres"} · {n.pavimento} pavimentos ·{" "}
+              {n.unidade} unidades · {n.area_comum} áreas comuns
             </p>
             {podeGerenciar && !editando && (
-              <button type="button" className="obra-btn-claro w-full" onClick={() => setEditando(true)}>
+              <button
+                type="button"
+                className="obra-btn-claro w-full"
+                onClick={() => setEditando(true)}
+              >
                 <Pencil className="h-5 w-5" aria-hidden /> Editar dados
               </button>
             )}
@@ -108,7 +152,8 @@ function Painel() {
                 emp={emp}
                 onCancelar={() => setEditando(false)}
                 onSalvar={async (campos) => {
-                  if (!(await atualizarEmpreendimento(emp.id, campos))) throw new Error("sem permissão");
+                  if (!(await atualizarEmpreendimento(emp.id, campos)))
+                    throw new Error("sem permissão");
                   await recarregar();
                   setEditando(false);
                 }}
@@ -116,7 +161,8 @@ function Painel() {
             )}
             {podeGerenciar && (
               <label className="obra-btn-claro w-full cursor-pointer">
-                <Camera className="h-5 w-5" aria-hidden /> {enviando ? "Enviando…" : emp.foto_path ? "Trocar foto" : "Adicionar foto"}
+                <Camera className="h-5 w-5" aria-hidden />{" "}
+                {enviando ? "Enviando…" : emp.foto_path ? "Trocar foto" : "Adicionar foto"}
                 <input
                   type="file"
                   accept="image/*"
@@ -142,7 +188,11 @@ function Painel() {
           </div>
         </section>
 
-        {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+        {erro && (
+          <p role="alert" className="obra-alerta-erro">
+            {erro}
+          </p>
+        )}
 
         <section aria-label="Módulos">
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -151,14 +201,25 @@ function Painel() {
               const qtd = pend?.[m];
               return (
                 <li key={m}>
-                  <Link to={MODULOS[m].lista as "/os" | "/vistorias" | "/fvs"} className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]">
+                  <Link
+                    to={MODULOS[m].lista as "/os" | "/vistorias" | "/fvs"}
+                    className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
+                  >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
                       <Icone className="h-6 w-6" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-extrabold text-obra-grafite">{MODULOS[m].nome}</span>
-                      <span className={`block text-sm font-bold ${qtd ? "text-obra-nc" : "text-obra-suave"}`}>
-                        {qtd === undefined ? "Carregando…" : qtd ? TEXTO_PENDENCIA[m](qtd) : "Nada pendente"}
+                      <span className="block font-extrabold text-obra-grafite">
+                        {MODULOS[m].nome}
+                      </span>
+                      <span
+                        className={`block text-sm font-bold ${qtd ? "text-obra-nc" : "text-obra-suave"}`}
+                      >
+                        {qtd === undefined
+                          ? "Carregando…"
+                          : qtd
+                            ? TEXTO_PENDENCIA[m](qtd)
+                            : "Nada pendente"}
                       </span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
@@ -167,13 +228,18 @@ function Painel() {
               );
             })}
             <li>
-              <Link to="/planejamento" className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]">
+              <Link
+                to="/planejamento"
+                className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
+              >
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
                   <CalendarRange className="h-6 w-6" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-extrabold text-obra-grafite">Last Planner</span>
-                  <span className="block text-sm font-bold text-obra-suave">Tarefas da semana, PPC e restrições</span>
+                  <span className="block text-sm font-bold text-obra-suave">
+                    Tarefas da semana, PPC e restrições
+                  </span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
               </Link>
@@ -182,7 +248,11 @@ function Painel() {
         </section>
 
         <div className="grid grid-cols-2 gap-3">
-          <Link to="/empreendimentos/$id/estrutura" params={{ id: emp.id }} className="obra-btn-claro">
+          <Link
+            to="/empreendimentos/$id/estrutura"
+            params={{ id: emp.id }}
+            className="obra-btn-claro"
+          >
             <Network className="h-5 w-5" aria-hidden /> Estrutura
           </Link>
           <Link to="/relatorios" className="obra-btn-claro">
@@ -193,20 +263,37 @@ function Painel() {
         {perfil.papel === "admin_empresa" && (
           <section className="obra-card space-y-3 p-4">
             {!apagar ? (
-              <button type="button" className="obra-link -ml-3 text-obra-nc decoration-obra-nc" onClick={() => setApagar(true)}>
+              <button
+                type="button"
+                className="obra-link -ml-3 text-obra-nc decoration-obra-nc"
+                onClick={() => setApagar(true)}
+              >
                 <Trash2 className="mr-1 h-4 w-4" aria-hidden /> Apagar empreendimento
               </button>
             ) : (
               <>
                 <p className="obra-alerta-erro">
-                  Isto apaga o empreendimento e <strong>tudo dele</strong>: estrutura, OS, vistorias e FVS. Não dá para desfazer.
+                  Isto apaga o empreendimento e <strong>tudo dele</strong>: estrutura, OS, vistorias
+                  e FVS. Não dá para desfazer.
                 </p>
                 <label className="block">
                   <span className="obra-label">Digite o nome do empreendimento para confirmar</span>
-                  <input className="obra-input" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} placeholder={emp.nome} />
+                  <input
+                    className="obra-input"
+                    value={confirmacao}
+                    onChange={(e) => setConfirmacao(e.target.value)}
+                    placeholder={emp.nome}
+                  />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" className="obra-btn-claro" onClick={() => { setApagar(false); setConfirmacao(""); }}>
+                  <button
+                    type="button"
+                    className="obra-btn-claro"
+                    onClick={() => {
+                      setApagar(false);
+                      setConfirmacao("");
+                    }}
+                  >
                     Cancelar
                   </button>
                   <button
@@ -270,7 +357,12 @@ function EditarDados({
       </label>
       <label className="block">
         <span className="obra-label">Endereço</span>
-        <input className="obra-input" value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" />
+        <input
+          className="obra-input"
+          value={endereco}
+          onChange={(e) => setEndereco(e.target.value)}
+          autoComplete="street-address"
+        />
       </label>
       <div>
         <span className="obra-label">Status</span>
@@ -285,10 +377,18 @@ function EditarDados({
           onChange={setStatus}
         />
       </div>
-      {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="obra-btn-claro" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="obra-btn" disabled={busy}>{busy ? "Salvando…" : "Salvar"}</button>
+        <button type="button" className="obra-btn-claro" onClick={onCancelar}>
+          Cancelar
+        </button>
+        <button type="submit" className="obra-btn" disabled={busy}>
+          {busy ? "Salvando…" : "Salvar"}
+        </button>
       </div>
     </form>
   );

@@ -12,7 +12,13 @@ import {
 } from "@/lib/empreendimentos";
 import { paraDados, paraOrdem } from "@/lib/os-store";
 
-const loc = (id: string, tipo: Local["tipo"], nome: string, pai_id: string | null, ordem = 0): Local => ({ id, empreendimento_id: "e", pai_id, tipo, nome, ordem });
+const loc = (
+  id: string,
+  tipo: Local["tipo"],
+  nome: string,
+  pai_id: string | null,
+  ordem = 0,
+): Local => ({ id, empreendimento_id: "e", pai_id, tipo, nome, ordem });
 const locais = [
   loc("ac", "area_comum", "Piscina", null, 1001),
   loc("tA", "torre", "Torre A", null, 1),
@@ -36,7 +42,11 @@ describe("estrutura do empreendimento", () => {
     expect(filhosDe(locais, null).map((l) => l.nome)).toEqual(["Torre A", "Torre B", "Piscina"]);
     expect(filhosDe(locais, "p1").map((l) => l.nome)).toEqual(["101", "102", "Hall"]);
     expect(contarPorTipo(locais)).toEqual({ torre: 2, pavimento: 2, unidade: 2, area_comum: 2 });
-    expect(descendentes(locais, "tA").map((l) => l.id).sort()).toEqual(["hall", "p1", "p10", "u101", "u102"]);
+    expect(
+      descendentes(locais, "tA")
+        .map((l) => l.id)
+        .sort(),
+    ).toEqual(["hall", "p1", "p10", "u101", "u102"]);
   });
 
   it("sugere o próximo nome seguindo a numeração", () => {
@@ -54,17 +64,30 @@ describe("estrutura do empreendimento", () => {
 describe("assistente", () => {
   it("prévia igual à regra do banco: 101 até pavimentos × 100 + unidades", () => {
     expect(previaEstrutura({ torres: 2, pavimentos: 10, unidades: 4 })).toMatchObject({
-      torres: 2, pavimentos: 20, unidades: 80, nomesTorres: ["Torre A", "Torre B"], primeiraUnidade: "101", ultimaUnidade: "1004",
+      torres: 2,
+      pavimentos: 20,
+      unidades: 80,
+      nomesTorres: ["Torre A", "Torre B"],
+      primeiraUnidade: "101",
+      ultimaUnidade: "1004",
     });
     expect(previaEstrutura({ torres: 0, pavimentos: 3, unidades: 2 }).unidades).toBe(0);
   });
 
   it("valida nome e limites", () => {
     expect(validarEstrutura({ nome: " ", torres: 1, pavimentos: 1, unidades: 1 })).toMatch(/nome/);
-    expect(validarEstrutura({ nome: "X", torres: 27, pavimentos: 1, unidades: 1 })).toMatch(/torres/);
-    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 0, unidades: 1 })).toMatch(/pavimentos/);
-    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 1, unidades: 100 })).toMatch(/unidades/);
-    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 1, unidades: NaN })).toMatch(/unidades/);
+    expect(validarEstrutura({ nome: "X", torres: 27, pavimentos: 1, unidades: 1 })).toMatch(
+      /torres/,
+    );
+    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 0, unidades: 1 })).toMatch(
+      /pavimentos/,
+    );
+    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 1, unidades: 100 })).toMatch(
+      /unidades/,
+    );
+    expect(validarEstrutura({ nome: "X", torres: 1, pavimentos: 1, unidades: NaN })).toMatch(
+      /unidades/,
+    );
     expect(validarEstrutura({ nome: "X", torres: 2, pavimentos: 10, unidades: 4 })).toBeNull();
   });
 });
@@ -86,10 +109,26 @@ describe("progresso de entrega", () => {
 describe("OS no banco", () => {
   it("converte a linha do banco para o formulário e volta, sem duplicar colunas", () => {
     const ordem = paraOrdem({
-      id: "o1", numero: 7, status: "em_andamento", created_at: "2026-11-16T10:00:00Z", empreendimento_id: "e", local_id: null,
-      dados: { client: { name: "Ana", phone: "", email: "", document: "", address: "" }, equipment: "Bomba", photos: ["x"] },
+      id: "o1",
+      numero: 7,
+      status: "em_andamento",
+      created_at: "2026-11-16T10:00:00Z",
+      empreendimento_id: "e",
+      local_id: null,
+      dados: {
+        client: { name: "Ana", phone: "", email: "", document: "", address: "" },
+        equipment: "Bomba",
+        photos: ["x"],
+      },
     });
-    expect(ordem).toMatchObject({ id: "o1", number: 7, status: "em_andamento", equipment: "Bomba", photos: ["x"], signedBy: "" });
+    expect(ordem).toMatchObject({
+      id: "o1",
+      number: 7,
+      status: "em_andamento",
+      equipment: "Bomba",
+      photos: ["x"],
+      signedBy: "",
+    });
     const dados = paraDados(ordem) as Record<string, unknown>;
     expect(dados).not.toHaveProperty("id");
     expect(dados).not.toHaveProperty("number");

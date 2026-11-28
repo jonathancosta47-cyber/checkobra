@@ -31,12 +31,7 @@ export function DeliveryAccess({ children }: { children: ReactNode }) {
       </p>
     );
   // O botão Sair fica na barra do topo (AuthGate), comum a todas as páginas.
-  if (signed)
-    return (
-      <>
-        {children}
-      </>
-    );
+  if (signed) return <>{children}</>;
   return (
     <section className="mx-auto max-w-sm space-y-4 py-8">
       <h2 className="text-2xl font-bold">

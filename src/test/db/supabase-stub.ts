@@ -47,11 +47,17 @@ grant execute on function storage.foldername(text) to authenticated;
 const root = process.cwd();
 const migrationsDir = path.join(root, "supabase", "migrations");
 
-const migrations = () => readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+const migrations = () =>
+  readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
 
 // Aplica as migrations em ordem. Com "ate", para antes da primeira migration cujo nome
 // começa em "ate" (para testar migrações de dados); depois use aplicarMigrations(db, { desde }).
-export async function createSupabaseDb({ seed = true, ate }: { seed?: boolean; ate?: string } = {}) {
+export async function createSupabaseDb({
+  seed = true,
+  ate,
+}: { seed?: boolean; ate?: string } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   await aplicarMigrations(db, { ate });
@@ -59,7 +65,10 @@ export async function createSupabaseDb({ seed = true, ate }: { seed?: boolean; a
   return db;
 }
 
-export async function aplicarMigrations(db: PGlite, { desde, ate }: { desde?: string | undefined; ate?: string | undefined } = {}) {
+export async function aplicarMigrations(
+  db: PGlite,
+  { desde, ate }: { desde?: string | undefined; ate?: string | undefined } = {},
+) {
   for (const file of migrations()) {
     if (desde && file < desde) continue;
     if (ate && file >= ate) break;

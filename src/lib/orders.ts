@@ -1,8 +1,15 @@
 export type OrderStatus = "aberta" | "em_andamento" | "concluida";
 
 export type CheckResult = "C" | "A" | "P";
-export interface OrderCheck { text: string; result: CheckResult | null }
-export const checkLabel: Record<CheckResult, string> = { C: "Concluído", A: "Em andamento", P: "Pendente" };
+export interface OrderCheck {
+  text: string;
+  result: CheckResult | null;
+}
+export const checkLabel: Record<CheckResult, string> = {
+  C: "Concluído",
+  A: "Em andamento",
+  P: "Pendente",
+};
 
 export interface ServiceOrder {
   id: string;
@@ -61,9 +68,21 @@ export const statusLabel: Record<OrderStatus, string> = {
 // Compressão de imagens agora fica em lib/imagens (reexportada aqui para quem já importava daqui).
 export { compressImage } from "./imagens";
 
-export interface Company { name: string; logo: string | null; logo2?: string | null; logo3?: string | null; info: string }
+export interface Company {
+  name: string;
+  logo: string | null;
+  logo2?: string | null;
+  logo3?: string | null;
+  info: string;
+}
 const CKEY = "os-manutencao:company";
 export function loadCompany(): Company {
-  try { return { name: "", logo: null, info: "", ...JSON.parse(localStorage.getItem(CKEY) || "{}") }; } catch { return { name: "", logo: null, info: "" }; }
+  try {
+    return { name: "", logo: null, info: "", ...JSON.parse(localStorage.getItem(CKEY) || "{}") };
+  } catch {
+    return { name: "", logo: null, info: "" };
+  }
 }
-export function saveCompany(c: Company) { localStorage.setItem(CKEY, JSON.stringify(c)); }
+export function saveCompany(c: Company) {
+  localStorage.setItem(CKEY, JSON.stringify(c));
+}

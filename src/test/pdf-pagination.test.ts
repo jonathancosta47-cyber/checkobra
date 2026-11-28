@@ -7,14 +7,20 @@ describe("intact report evidence", () => {
     expect(nextPdfPageEnd(300, 1000, 2400, [{ top: 300, bottom: 1100 }])).toBe(1300);
   });
   it("keeps the signature and signer's name together", () => {
-    expect(nextPdfPageEnd(1000, 1000, 2300, [
-      { top: 1750, bottom: 1950 }, { top: 1720, bottom: 2050 },
-    ])).toBe(1720);
+    expect(
+      nextPdfPageEnd(1000, 1000, 2300, [
+        { top: 1750, bottom: 1950 },
+        { top: 1720, bottom: 2050 },
+      ]),
+    ).toBe(1720);
   });
   it("rechecks overlapping blocks after moving the page boundary", () => {
-    expect(nextPdfPageEnd(0, 1000, 2400, [
-      { top: 800, bottom: 1100 }, { top: 600, bottom: 850 },
-    ])).toBe(600);
+    expect(
+      nextPdfPageEnd(0, 1000, 2400, [
+        { top: 800, bottom: 1100 },
+        { top: 600, bottom: 850 },
+      ]),
+    ).toBe(600);
   });
   it("progresses through oversized text without blank pages or an infinite loop", () => {
     expect(nextPdfPageEnd(0, 1000, 2400, [{ top: 0, bottom: 2200 }])).toBe(1000);

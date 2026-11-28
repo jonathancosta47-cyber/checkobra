@@ -38,9 +38,20 @@ function Editar({ id }: { id: string }) {
       .catch(() => setErro("Não foi possível carregar o modelo."));
   }, [id]);
 
-  if (modelo === undefined || superAdmin === null) return <p role="status" className="obra-card p-5 text-center text-obra-suave">{erro || "Carregando…"}</p>;
-  if (!modelo) return <p className="obra-card p-5 text-center text-obra-suave">Modelo não encontrado.</p>;
-  if (!modelo.atual) return <p className="obra-card p-5 text-center text-obra-suave">Esta é uma versão antiga do modelo (v{modelo.versao}); edite a versão atual.</p>;
+  if (modelo === undefined || superAdmin === null)
+    return (
+      <p role="status" className="obra-card p-5 text-center text-obra-suave">
+        {erro || "Carregando…"}
+      </p>
+    );
+  if (!modelo)
+    return <p className="obra-card p-5 text-center text-obra-suave">Modelo não encontrado.</p>;
+  if (!modelo.atual)
+    return (
+      <p className="obra-card p-5 text-center text-obra-suave">
+        Esta é uma versão antiga do modelo (v{modelo.versao}); edite a versão atual.
+      </p>
+    );
 
   // Modelo padrão: só o super admin edita; os demais só leem e podem duplicar.
   if (ehPadrao(modelo) && !superAdmin) {
@@ -48,18 +59,26 @@ function Editar({ id }: { id: string }) {
       <div className="space-y-4">
         <section className="obra-card space-y-2 p-4">
           <h2 className="text-lg font-extrabold text-obra-grafite">{modelo.nome}</h2>
-          <p className="text-sm text-obra-suave">Modelo padrão do sistema (somente leitura) · v{modelo.versao}</p>
+          <p className="text-sm text-obra-suave">
+            Modelo padrão do sistema (somente leitura) · v{modelo.versao}
+          </p>
           <ol className="divide-y divide-obra-borda">
             {modelo.itens.map((i, k) => (
               <li key={i.id ?? k} className="py-2 text-sm">
-                <p className="font-bold text-obra-grafite">{k + 1}. {i.texto}</p>
+                <p className="font-bold text-obra-grafite">
+                  {k + 1}. {i.texto}
+                </p>
                 {i.criterio && <p className="text-obra-suave">Critério: {i.criterio}</p>}
               </li>
             ))}
           </ol>
         </section>
         <AtividadesDoModelo modeloId={modelo.id} editavel={false} />
-        {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+        {erro && (
+          <p role="alert" className="obra-alerta-erro">
+            {erro}
+          </p>
+        )}
         <button
           type="button"
           className="obra-btn w-full"
@@ -84,7 +103,12 @@ function Editar({ id }: { id: string }) {
         inicial={modelo}
         padrao={ehPadrao(modelo)}
         servicosSugeridos={servicos}
-        onSalvo={() => navigate({ to: ehPadrao(modelo) ? "/configuracoes/padrao" : "/configuracoes/modelos", replace: true })}
+        onSalvo={() =>
+          navigate({
+            to: ehPadrao(modelo) ? "/configuracoes/padrao" : "/configuracoes/modelos",
+            replace: true,
+          })
+        }
       />
       <AtividadesDoModelo modeloId={modelo.id} editavel />
     </div>

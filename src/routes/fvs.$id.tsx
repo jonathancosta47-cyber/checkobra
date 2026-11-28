@@ -1,6 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarRange, Camera, Check, CheckCircle2, FileCheck2, Lock, Minus, RotateCcw, Trash2, X } from "lucide-react";
+import {
+  CalendarRange,
+  Camera,
+  Check,
+  CheckCircle2,
+  FileCheck2,
+  Lock,
+  Minus,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   baixarPdfSalvo,
   concluirInspecao,
@@ -48,7 +59,10 @@ export const Route = createFileRoute("/fvs/$id")({
   head: () => ({
     meta: [
       { title: "FVS — CheckObra" },
-      { name: "description", content: "Preencha a ficha de verificação de serviço, com fotos, assinaturas e PDF." },
+      {
+        name: "description",
+        content: "Preencha a ficha de verificação de serviço, com fotos, assinaturas e PDF.",
+      },
     ],
   }),
   component: Page,
@@ -66,11 +80,17 @@ function Page() {
 const BOTOES: { r: Resultado; curto: string; icone: typeof Check; ativo: string }[] = [
   { r: "C", curto: "C", icone: Check, ativo: "border-obra-ok bg-obra-ok-fundo text-obra-ok" },
   { r: "NC", curto: "NC", icone: X, ativo: "border-obra-nc bg-obra-nc-fundo text-obra-nc" },
-  { r: "NA", curto: "N/A", icone: Minus, ativo: "border-obra-suave bg-obra-fundo text-obra-grafite" },
+  {
+    r: "NA",
+    curto: "N/A",
+    icone: Minus,
+    ativo: "border-obra-suave bg-obra-fundo text-obra-grafite",
+  },
 ];
 
 type Aba = "preencher" | "relatorio";
-const proximoQuadro = () => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
+const proximoQuadro = () =>
+  new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
 
 // Espera o relatório aparecer na tela com as fotos prontas (até 15 s) antes de gerar o PDF.
 async function relatorioPronto(ref: React.RefObject<HTMLElement | null>) {
@@ -115,9 +135,20 @@ function Ficha({ id }: { id: string }) {
       try {
         setAba("relatorio");
         const el = await relatorioPronto(relatorio);
-        const pdf = await gerarPdf(el, { obra: [fvs.obra, fvs.local].filter(Boolean).join(" — "), empresa: perfil.empresaNome });
-        const caminho = await salvarPdfFvs({ empresaId: perfil.empresaId, empreendimentoId: fvs.empreendimentoId, inspecaoId: fvs.id, nome: nomePdfFvs(fvs.numero, fvs.modelo), pdf });
-        setF((cur) => (cur ? { ...cur, pdfPath: caminho, pdfGeradoEm: new Date().toISOString() } : cur));
+        const pdf = await gerarPdf(el, {
+          obra: [fvs.obra, fvs.local].filter(Boolean).join(" — "),
+          empresa: perfil.empresaNome,
+        });
+        const caminho = await salvarPdfFvs({
+          empresaId: perfil.empresaId,
+          empreendimentoId: fvs.empreendimentoId,
+          inspecaoId: fvs.id,
+          nome: nomePdfFvs(fvs.numero, fvs.modelo),
+          pdf,
+        });
+        setF((cur) =>
+          cur ? { ...cur, pdfPath: caminho, pdfGeradoEm: new Date().toISOString() } : cur,
+        );
         setPdfStatus("salvo");
       } catch {
         setPdfStatus("falhou");
@@ -126,18 +157,35 @@ function Ficha({ id }: { id: string }) {
     [perfil.empresaId, perfil.empresaNome],
   );
 
-  if (f === undefined) return <p role="status" className="py-10 text-center text-obra-suave">{erro || "Carregando…"}</p>;
-  if (f === null) return <p className="obra-card p-5 text-center text-obra-suave">FVS não encontrada ou sem acesso.</p>;
+  if (f === undefined)
+    return (
+      <p role="status" className="py-10 text-center text-obra-suave">
+        {erro || "Carregando…"}
+      </p>
+    );
+  if (f === null)
+    return (
+      <p className="obra-card p-5 text-center text-obra-suave">FVS não encontrada ou sem acesso.</p>
+    );
 
   const editavel = podeEditar(perfil, f);
   const contagem = contarRespostas(f.respostas);
-  const fotosPorResposta = fotos.reduce<Record<string, number>>((m, x) => ({ ...m, [x.respostaId]: (m[x.respostaId] ?? 0) + 1 }), {});
-  const assinaturas = assinaturasCompletas(f.assinaturas, { inspetor: f.inspetorNome || perfil.nome, empreiteiro: f.empreiteiroNome });
+  const fotosPorResposta = fotos.reduce<Record<string, number>>(
+    (m, x) => ({ ...m, [x.respostaId]: (m[x.respostaId] ?? 0) + 1 }),
+    {},
+  );
+  const assinaturas = assinaturasCompletas(f.assinaturas, {
+    inspetor: f.inspetorNome || perfil.nome,
+    empreiteiro: f.empreiteiroNome,
+  });
   const motivo = motivoParaNaoConcluir(f.respostas, fotosPorResposta, assinaturas);
   const nomePdf = nomePdfFvs(f.numero, f.modelo);
 
   // Atualiza na tela na hora e salva no banco; se o banco recusar, desfaz.
-  const atualizar = async (r: Resposta, campos: Partial<Pick<Resposta, "resultado" | "observacao">>) => {
+  const atualizar = async (
+    r: Resposta,
+    campos: Partial<Pick<Resposta, "resultado" | "observacao">>,
+  ) => {
     const antes = f.respostas;
     setF({ ...f, respostas: f.respostas.map((x) => (x.id === r.id ? { ...x, ...campos } : x)) });
     setSalvando((n) => n + 1);
@@ -188,7 +236,8 @@ function Ficha({ id }: { id: string }) {
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-obra-laranja-texto">{numeroFvs(f.numero)}</p>
             <h2 className="text-xl font-extrabold leading-tight text-obra-grafite">
-              {f.modelo} <span className="text-sm font-bold text-obra-suave">v{f.modeloVersao}</span>
+              {f.modelo}{" "}
+              <span className="text-sm font-bold text-obra-suave">v{f.modeloVersao}</span>
             </h2>
             <p className="text-sm text-obra-suave">{f.obra}</p>
             <p className="text-sm font-semibold text-obra-grafite">{f.local}</p>
@@ -203,20 +252,25 @@ function Ficha({ id }: { id: string }) {
             )}
           </div>
           {f.status === "concluida" ? (
-            <Etiqueta tom={contagem.nc ? "nc" : "ok"}>{contagem.nc ? `Concluída · ${contagem.nc} NC` : "Concluída"}</Etiqueta>
+            <Etiqueta tom={contagem.nc ? "nc" : "ok"}>
+              {contagem.nc ? `Concluída · ${contagem.nc} NC` : "Concluída"}
+            </Etiqueta>
           ) : (
             <Etiqueta tom="andamento">Em andamento</Etiqueta>
           )}
         </div>
         <Progresso valor={progresso(contagem)} />
         <p className="text-xs text-obra-suave" aria-live="polite">
-          {contagem.respondidos} de {contagem.total} itens respondidos{contagem.nc ? ` · ${contagem.nc} não conforme${contagem.nc > 1 ? "s" : ""}` : ""}
+          {contagem.respondidos} de {contagem.total} itens respondidos
+          {contagem.nc ? ` · ${contagem.nc} não conforme${contagem.nc > 1 ? "s" : ""}` : ""}
           {salvando > 0 ? " · salvando…" : ""}
         </p>
         {!editavel && (
           <p className="obra-aviso flex items-center gap-2">
             <Lock className="h-4 w-4 shrink-0" aria-hidden />
-            {f.status === "concluida" ? "FVS concluída: só leitura." : "Só quem abriu esta FVS, um engenheiro ou o admin podem editá-la."}
+            {f.status === "concluida"
+              ? "FVS concluída: só leitura."
+              : "Só quem abriu esta FVS, um engenheiro ou o admin podem editá-la."}
           </p>
         )}
       </section>
@@ -231,7 +285,11 @@ function Ficha({ id }: { id: string }) {
         onChange={setAba}
       />
 
-      {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
 
       {aba === "preencher" ? (
         <>
@@ -246,7 +304,9 @@ function Ficha({ id }: { id: string }) {
                 setF({ ...f, empreiteiroId, empreiteiroNome: nome });
                 const ok = await definirEmpreiteiro(f.id, empreiteiroId).catch(() => false);
                 if (!ok) {
-                  setF((cur) => (cur ? { ...cur, empreiteiroId: antes.id, empreiteiroNome: antes.nome } : cur));
+                  setF((cur) =>
+                    cur ? { ...cur, empreiteiroId: antes.id, empreiteiroNome: antes.nome } : cur,
+                  );
                   setErro("Não foi possível salvar o empreiteiro.");
                 }
               }}
@@ -297,14 +357,28 @@ function Ficha({ id }: { id: string }) {
                     value={a.nome}
                     disabled={!editavel}
                     placeholder="Nome de quem assina"
-                    onChange={(e) => setF({ ...f, assinaturas: assinaturas.map((x) => (x.papel === a.papel ? { ...x, nome: e.target.value } : x)) })}
+                    onChange={(e) =>
+                      setF({
+                        ...f,
+                        assinaturas: assinaturas.map((x) =>
+                          x.papel === a.papel ? { ...x, nome: e.target.value } : x,
+                        ),
+                      })
+                    }
                     onBlur={(e) => void mudarAssinatura(a.papel, { nome: e.target.value })}
                   />
                 </label>
                 {editavel ? (
-                  <SignaturePad value={a.imagem} onChange={(imagem) => void mudarAssinatura(a.papel, { imagem })} />
+                  <SignaturePad
+                    value={a.imagem}
+                    onChange={(imagem) => void mudarAssinatura(a.papel, { imagem })}
+                  />
                 ) : a.imagem ? (
-                  <img src={a.imagem} alt={`Assinatura — ${PAPEL_ASSINATURA[a.papel]}`} className="h-28 w-full rounded-xl bg-obra-fundo object-contain" />
+                  <img
+                    src={a.imagem}
+                    alt={`Assinatura — ${PAPEL_ASSINATURA[a.papel]}`}
+                    className="h-28 w-full rounded-xl bg-obra-fundo object-contain"
+                  />
                 ) : (
                   <p className="text-sm text-obra-suave">Sem assinatura.</p>
                 )}
@@ -325,14 +399,23 @@ function Ficha({ id }: { id: string }) {
                   setErro("");
                   const ok = await concluirInspecao(f.id).catch(() => false);
                   setConcluindo(false);
-                  if (!ok) return setErro("Não foi possível concluir. Confira os itens, fotos e assinatura e tente de novo.");
-                  const concluida = { ...f, assinaturas, status: "concluida" as const, concluidaEm: new Date().toISOString() };
+                  if (!ok)
+                    return setErro(
+                      "Não foi possível concluir. Confira os itens, fotos e assinatura e tente de novo.",
+                    );
+                  const concluida = {
+                    ...f,
+                    assinaturas,
+                    status: "concluida" as const,
+                    concluidaEm: new Date().toISOString(),
+                  };
                   setF(concluida);
                   // gera e guarda o PDF oficial automaticamente
                   void gerarESalvarPdf(concluida);
                 }}
               >
-                <CheckCircle2 className="h-5 w-5" aria-hidden /> {concluindo ? "Concluindo…" : "Concluir FVS e gerar PDF"}
+                <CheckCircle2 className="h-5 w-5" aria-hidden />{" "}
+                {concluindo ? "Concluindo…" : "Concluir FVS e gerar PDF"}
               </button>
             </section>
           )}
@@ -352,10 +435,16 @@ function Ficha({ id }: { id: string }) {
                       : "O PDF oficial ainda não foi salvo."}
               </p>
             ) : (
-              <p className="obra-aviso">Prévia: o PDF oficial é gerado e salvo ao concluir a FVS.</p>
+              <p className="obra-aviso">
+                Prévia: o PDF oficial é gerado e salvo ao concluir a FVS.
+              </p>
             )}
             {f.status === "concluida" && !f.pdfPath && pdfStatus !== "gerando" && (
-              <button type="button" className="obra-btn w-full" onClick={() => void gerarESalvarPdf(f)}>
+              <button
+                type="button"
+                className="obra-btn w-full"
+                onClick={() => void gerarESalvarPdf(f)}
+              >
                 <FileCheck2 className="h-5 w-5" aria-hidden /> Gerar e salvar PDF oficial
               </button>
             )}
@@ -364,18 +453,30 @@ function Ficha({ id }: { id: string }) {
               titulo={`${numeroFvs(f.numero)} — ${f.modelo}`}
               gerar={async () => {
                 const el = await relatorioPronto(relatorio);
-                return gerarPdf(el, { obra: [f.obra, f.local].filter(Boolean).join(" — "), empresa: perfil.empresaNome });
+                return gerarPdf(el, {
+                  obra: [f.obra, f.local].filter(Boolean).join(" — "),
+                  empresa: perfil.empresaNome,
+                });
               }}
               salvo={f.pdfPath ? () => baixarPdfSalvo(f.pdfPath!) : undefined}
             />
           </section>
-          <FvsRelatorio ref={relatorio} fvs={{ ...f, assinaturas }} fotos={fotos} empresaNome={perfil.empresaNome} />
+          <FvsRelatorio
+            ref={relatorio}
+            fvs={{ ...f, assinaturas }}
+            fotos={fotos}
+            empresaNome={perfil.empresaNome}
+          />
         </>
       )}
 
       {f.status === "concluida" && gerencia(perfil.papel) && (
         <section className="space-y-2 text-center">
-          {f.concluidaEm && <p className="text-sm text-obra-suave">Concluída em {new Date(f.concluidaEm).toLocaleString("pt-BR")}</p>}
+          {f.concluidaEm && (
+            <p className="text-sm text-obra-suave">
+              Concluída em {new Date(f.concluidaEm).toLocaleString("pt-BR")}
+            </p>
+          )}
           <button
             type="button"
             className="obra-btn-claro w-full"
@@ -414,7 +515,8 @@ function Ficha({ id }: { id: string }) {
               }
             }}
           >
-            <Trash2 className="mr-1 h-4 w-4" aria-hidden /> {excluindo ? "Excluindo…" : "Excluir FVS"}
+            <Trash2 className="mr-1 h-4 w-4" aria-hidden />{" "}
+            {excluindo ? "Excluindo…" : "Excluir FVS"}
           </button>
         </section>
       )}
@@ -540,7 +642,15 @@ function Item({
   );
 }
 
-function ObservacoesGerais({ valor, editavel, onSalvar }: { valor: string; editavel: boolean; onSalvar: (v: string) => void }) {
+function ObservacoesGerais({
+  valor,
+  editavel,
+  onSalvar,
+}: {
+  valor: string;
+  editavel: boolean;
+  onSalvar: (v: string) => void;
+}) {
   const [v, setV] = useState(valor);
   useEffect(() => setV(valor), [valor]);
   return (
@@ -584,7 +694,12 @@ function EmpreiteiroResponsavel({
         className="obra-input"
         value={valor ?? ""}
         disabled={!editavel || lista === null}
-        onChange={(e) => onEscolher(e.target.value || null, (lista ?? []).find((x) => x.id === e.target.value)?.nome ?? "")}
+        onChange={(e) =>
+          onEscolher(
+            e.target.value || null,
+            (lista ?? []).find((x) => x.id === e.target.value)?.nome ?? "",
+          )
+        }
       >
         <option value="">{lista === null ? "Carregando…" : "Sem empreiteiro definido"}</option>
         {/* mantém visível o escolhido mesmo se tiver sido desativado depois */}
@@ -597,7 +712,9 @@ function EmpreiteiroResponsavel({
         ))}
       </select>
       {lista !== null && lista.length === 0 && (
-        <span className="mt-1.5 block text-xs text-obra-suave">Nenhum empreiteiro cadastrado. O admin ou um engenheiro cadastra em Configurações.</span>
+        <span className="mt-1.5 block text-xs text-obra-suave">
+          Nenhum empreiteiro cadastrado. O admin ou um engenheiro cadastra em Configurações.
+        </span>
       )}
     </label>
   );

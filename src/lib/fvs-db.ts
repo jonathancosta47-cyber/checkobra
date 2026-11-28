@@ -1,18 +1,35 @@
 // Regras da FVS no banco (multi-empresa). Só lógica, sem acesso ao Supabase.
 import type { Database } from "@/integrations/supabase/types";
-export { caminhoDoLocal, filhosDe, nomeDoCaminho, PROXIMO_TIPO, TIPO_ROTULO, type Local, type TipoLocal } from "./empreendimentos";
+export {
+  caminhoDoLocal,
+  filhosDe,
+  nomeDoCaminho,
+  PROXIMO_TIPO,
+  TIPO_ROTULO,
+  type Local,
+  type TipoLocal,
+} from "./empreendimentos";
 
 type Tabelas = Database["public"]["Tables"];
 export type Papel = Database["public"]["Enums"]["papel_usuario"];
 export type Resultado = Database["public"]["Enums"]["resultado_item"];
 export type StatusInspecao = Database["public"]["Enums"]["status_inspecao"];
 
-export type ModeloItem = Pick<Tabelas["modelo_itens"]["Row"], "id" | "ordem" | "texto" | "criterio" | "exige_foto">;
-export type Modelo = Pick<Tabelas["modelos_fvs"]["Row"], "id" | "empresa_id" | "nome" | "servico" | "descricao" | "versao" | "ativo" | "atual"> & {
+export type ModeloItem = Pick<
+  Tabelas["modelo_itens"]["Row"],
+  "id" | "ordem" | "texto" | "criterio" | "exige_foto"
+>;
+export type Modelo = Pick<
+  Tabelas["modelos_fvs"]["Row"],
+  "id" | "empresa_id" | "nome" | "servico" | "descricao" | "versao" | "ativo" | "atual"
+> & {
   itens: ModeloItem[];
   codigos_sequencia?: string[]; // atividades do sequenciamento executivo que o modelo verifica
 };
-export type Resposta = Pick<Tabelas["respostas"]["Row"], "id" | "item_id" | "ordem" | "texto" | "criterio" | "exige_foto" | "resultado" | "observacao">;
+export type Resposta = Pick<
+  Tabelas["respostas"]["Row"],
+  "id" | "item_id" | "ordem" | "texto" | "criterio" | "exige_foto" | "resultado" | "observacao"
+>;
 
 export interface Perfil {
   id: string;
@@ -73,7 +90,10 @@ export const PAPEL_ASSINATURA: Record<Assinatura["papel"], string> = {
 };
 
 // Garante as duas assinaturas (inspetor e empreiteiro), mantendo o que já foi assinado.
-export function assinaturasCompletas(salvas: Assinatura[], nomes: { inspetor: string; empreiteiro: string }): Assinatura[] {
+export function assinaturasCompletas(
+  salvas: Assinatura[],
+  nomes: { inspetor: string; empreiteiro: string },
+): Assinatura[] {
   return (["inspetor", "empreiteiro"] as const).map((papel) => {
     const a = salvas.find((x) => x.papel === papel);
     return { papel, nome: a?.nome || nomes[papel], imagem: a?.imagem ?? null };
@@ -97,7 +117,11 @@ export const PAPEL_ROTULO: Record<Papel, string> = {
   engenheiro: "Engenheiro",
   inspetor: "Inspetor",
 };
-export const RESULTADO_ROTULO: Record<Resultado, string> = { C: "Conforme", NC: "Não conforme", NA: "Não se aplica" };
+export const RESULTADO_ROTULO: Record<Resultado, string> = {
+  C: "Conforme",
+  NC: "Não conforme",
+  NA: "Não se aplica",
+};
 
 export const gerencia = (p: Papel) => p === "admin_empresa" || p === "engenheiro";
 
@@ -107,7 +131,14 @@ export const gerencia = (p: Papel) => p === "admin_empresa" || p === "engenheiro
 export const respostasDoModelo = (inspecaoId: string, itens: ModeloItem[]) =>
   [...itens]
     .sort((a, b) => a.ordem - b.ordem)
-    .map((i, k) => ({ inspecao_id: inspecaoId, item_id: i.id, ordem: k + 1, texto: i.texto, criterio: i.criterio, exige_foto: i.exige_foto }));
+    .map((i, k) => ({
+      inspecao_id: inspecaoId,
+      item_id: i.id,
+      ordem: k + 1,
+      texto: i.texto,
+      criterio: i.criterio,
+      exige_foto: i.exige_foto,
+    }));
 
 export function contarRespostas(rs: Pick<Resposta, "resultado">[]) {
   return {
@@ -129,20 +160,35 @@ export function motivoParaNaoConcluir(
   const faltam = rs.filter((r) => r.resultado === null).length;
   if (faltam) return faltam === 1 ? "Falta responder 1 item." : `Faltam responder ${faltam} itens.`;
   const ncSemObs = rs.filter((r) => r.resultado === "NC" && !r.observacao.trim()).length;
-  if (ncSemObs) return ncSemObs === 1 ? "Descreva o problema do item não conforme." : `Descreva o problema dos ${ncSemObs} itens não conformes.`;
-  const semFoto = rs.filter((r) => r.exige_foto && (r.resultado === "C" || r.resultado === "NC") && !fotosPorResposta[r.id]).length;
-  if (semFoto) return semFoto === 1 ? "1 item exige foto e está sem foto." : `${semFoto} itens exigem foto e estão sem foto.`;
-  if (assinaturas && !assinaturas.some((a) => a.papel === "inspetor" && a.imagem?.startsWith("data:image/")))
+  if (ncSemObs)
+    return ncSemObs === 1
+      ? "Descreva o problema do item não conforme."
+      : `Descreva o problema dos ${ncSemObs} itens não conformes.`;
+  const semFoto = rs.filter(
+    (r) => r.exige_foto && (r.resultado === "C" || r.resultado === "NC") && !fotosPorResposta[r.id],
+  ).length;
+  if (semFoto)
+    return semFoto === 1
+      ? "1 item exige foto e está sem foto."
+      : `${semFoto} itens exigem foto e estão sem foto.`;
+  if (
+    assinaturas &&
+    !assinaturas.some((a) => a.papel === "inspetor" && a.imagem?.startsWith("data:image/"))
+  )
     return "Falta a assinatura do inspetor.";
   return null;
 }
 
 // Quem pode editar (a mesma regra do banco; a tela usa só para mostrar ou esconder botões).
-export const podeEditar = (perfil: Pick<Perfil, "id" | "papel">, i: Pick<InspecaoResumo, "status" | "inspetorId">) =>
-  gerencia(perfil.papel) || (i.inspetorId === perfil.id && i.status === "rascunho");
+export const podeEditar = (
+  perfil: Pick<Perfil, "id" | "papel">,
+  i: Pick<InspecaoResumo, "status" | "inspetorId">,
+) => gerencia(perfil.papel) || (i.inspetorId === perfil.id && i.status === "rascunho");
 
 // Quem pode excluir (a mesma regra do banco): admin e engenheiro sempre; o inspetor só a própria, em rascunho.
-export const podeExcluir = (perfil: Pick<Perfil, "id" | "papel">, i: Pick<InspecaoResumo, "status" | "inspetorId">) =>
-  gerencia(perfil.papel) || (i.inspetorId === perfil.id && i.status === "rascunho");
+export const podeExcluir = (
+  perfil: Pick<Perfil, "id" | "papel">,
+  i: Pick<InspecaoResumo, "status" | "inspetorId">,
+) => gerencia(perfil.papel) || (i.inspetorId === perfil.id && i.status === "rascunho");
 
 export const numeroFvs = (n: number) => `FVS #${String(n).padStart(4, "0")}`;

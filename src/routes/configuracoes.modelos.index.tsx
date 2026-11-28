@@ -40,7 +40,12 @@ function ListaModelos() {
   }, []);
   useEffect(carregar, [carregar]);
 
-  if (!modelos) return <p role="status" className="obra-card p-5 text-center text-obra-suave">{erro || "Carregando…"}</p>;
+  if (!modelos)
+    return (
+      <p role="status" className="obra-card p-5 text-center text-obra-suave">
+        {erro || "Carregando…"}
+      </p>
+    );
   const lista = ordenarModelos(modelos.filter((m) => (aba === "padrao") === ehPadrao(m)));
 
   const acao = async (id: string, fn: () => Promise<unknown>, falha: string) => {
@@ -69,12 +74,22 @@ function ListaModelos() {
         valor={aba}
         onChange={setAba}
       />
-      {aba === "padrao" && <p className="obra-aviso">Modelos padrão são só para leitura. Para adaptar, use “Duplicar para minha empresa”.</p>}
-      {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+      {aba === "padrao" && (
+        <p className="obra-aviso">
+          Modelos padrão são só para leitura. Para adaptar, use “Duplicar para minha empresa”.
+        </p>
+      )}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
 
       {lista.length === 0 ? (
         <p className="obra-card p-5 text-center text-sm text-obra-suave">
-          {aba === "empresa" ? "Sua empresa ainda não tem modelos. Crie um ou duplique um modelo padrão." : "Nenhum modelo padrão disponível."}
+          {aba === "empresa"
+            ? "Sua empresa ainda não tem modelos. Crie um ou duplique um modelo padrão."
+            : "Nenhum modelo padrão disponível."}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -85,10 +100,13 @@ function ListaModelos() {
                   <div className="min-w-0">
                     <p className="truncate text-lg font-extrabold text-obra-grafite">{m.nome}</p>
                     <p className="text-sm text-obra-suave">
-                      {m.servico || "Sem serviço"} · {m.itens.length} {m.itens.length === 1 ? "item" : "itens"} · v{m.versao}
+                      {m.servico || "Sem serviço"} · {m.itens.length}{" "}
+                      {m.itens.length === 1 ? "item" : "itens"} · v{m.versao}
                     </p>
                   </div>
-                  <Etiqueta tom={m.ativo ? "ok" : "aberta"}>{m.ativo ? "Ativo" : "Inativo"}</Etiqueta>
+                  <Etiqueta tom={m.ativo ? "ok" : "aberta"}>
+                    {m.ativo ? "Ativo" : "Inativo"}
+                  </Etiqueta>
                 </div>
                 <button
                   type="button"
@@ -96,7 +114,11 @@ function ListaModelos() {
                   aria-expanded={aberto === m.id}
                   onClick={() => setAberto(aberto === m.id ? null : m.id)}
                 >
-                  {aberto === m.id ? <ChevronUp className="mr-1 h-4 w-4" aria-hidden /> : <ChevronDown className="mr-1 h-4 w-4" aria-hidden />}
+                  {aberto === m.id ? (
+                    <ChevronUp className="mr-1 h-4 w-4" aria-hidden />
+                  ) : (
+                    <ChevronDown className="mr-1 h-4 w-4" aria-hidden />
+                  )}
                   {aberto === m.id ? "Esconder itens" : "Ver itens"}
                 </button>
                 {aberto === m.id && (
@@ -104,7 +126,12 @@ function ListaModelos() {
                     {m.itens.map((i, k) => (
                       <li key={i.id ?? k} className="py-2 text-sm">
                         <p className="font-bold text-obra-grafite">
-                          {k + 1}. {i.texto} {i.exige_foto && <span className="ml-1 rounded-full bg-obra-bege px-2 text-xs">exige foto</span>}
+                          {k + 1}. {i.texto}{" "}
+                          {i.exige_foto && (
+                            <span className="ml-1 rounded-full bg-obra-bege px-2 text-xs">
+                              exige foto
+                            </span>
+                          )}
                         </p>
                         {i.criterio && <p className="text-obra-suave">Critério: {i.criterio}</p>}
                       </li>
@@ -113,7 +140,11 @@ function ListaModelos() {
                 )}
                 <div className={`grid gap-2 ${ehPadrao(m) ? "grid-cols-1" : "grid-cols-3"}`}>
                   {!ehPadrao(m) && (
-                    <Link to="/configuracoes/modelos/$id" params={{ id: m.id }} className="obra-btn-claro px-2 text-sm">
+                    <Link
+                      to="/configuracoes/modelos/$id"
+                      params={{ id: m.id }}
+                      className="obra-btn-claro px-2 text-sm"
+                    >
                       <Pencil className="h-4 w-4" aria-hidden /> Editar
                     </Link>
                   )}
@@ -122,13 +153,18 @@ function ListaModelos() {
                     className="obra-btn-claro px-2 text-sm"
                     disabled={ocupado === m.id}
                     onClick={() =>
-                      acao(m.id, async () => {
-                        const id = await duplicarModelo(m.id);
-                        navigate({ to: "/configuracoes/modelos/$id", params: { id } });
-                      }, "Não foi possível duplicar.")
+                      acao(
+                        m.id,
+                        async () => {
+                          const id = await duplicarModelo(m.id);
+                          navigate({ to: "/configuracoes/modelos/$id", params: { id } });
+                        },
+                        "Não foi possível duplicar.",
+                      )
                     }
                   >
-                    <Copy className="h-4 w-4" aria-hidden /> {ehPadrao(m) ? "Duplicar para minha empresa" : "Duplicar"}
+                    <Copy className="h-4 w-4" aria-hidden />{" "}
+                    {ehPadrao(m) ? "Duplicar para minha empresa" : "Duplicar"}
                   </button>
                   {!ehPadrao(m) && (
                     <button
@@ -136,10 +172,19 @@ function ListaModelos() {
                       className="obra-btn-claro px-2 text-sm"
                       disabled={ocupado === m.id}
                       onClick={() =>
-                        acao(m.id, async () => {
-                          if (!(await definirModeloAtivo(m.id, !m.ativo))) throw new Error("sem permissão");
-                          setModelos((ms) => (ms ?? []).map((x) => (x.id === m.id ? { ...x, ativo: !m.ativo } : x)));
-                        }, "Não foi possível alterar.")
+                        acao(
+                          m.id,
+                          async () => {
+                            if (!(await definirModeloAtivo(m.id, !m.ativo)))
+                              throw new Error("sem permissão");
+                            setModelos((ms) =>
+                              (ms ?? []).map((x) =>
+                                x.id === m.id ? { ...x, ativo: !m.ativo } : x,
+                              ),
+                            );
+                          },
+                          "Não foi possível alterar.",
+                        )
                       }
                     >
                       <Power className="h-4 w-4" aria-hidden /> {m.ativo ? "Desativar" : "Reativar"}

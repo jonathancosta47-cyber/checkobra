@@ -11,16 +11,54 @@ export const ICONE_MODULO: Record<Modulo, LucideIcon> = {
 };
 
 // Link para o relatório de um registro, no módulo certo.
-export function LinkRegistro({ modulo, id, className, children }: { modulo: Modulo; id: string; className?: string; children: ReactNode }) {
-  if (modulo === "os") return <Link to="/os/$id" params={{ id }} className={className}>{children}</Link>;
-  if (modulo === "vistorias") return <Link to="/vistorias/$id" params={{ id }} className={className}>{children}</Link>;
-  return <Link to="/fvs/$id" params={{ id }} className={className}>{children}</Link>;
+export function LinkRegistro({
+  modulo,
+  id,
+  className,
+  children,
+}: {
+  modulo: Modulo;
+  id: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (modulo === "os")
+    return (
+      <Link to="/os/$id" params={{ id }} className={className}>
+        {children}
+      </Link>
+    );
+  if (modulo === "vistorias")
+    return (
+      <Link to="/vistorias/$id" params={{ id }} className={className}>
+        {children}
+      </Link>
+    );
+  return (
+    <Link to="/fvs/$id" params={{ id }} className={className}>
+      {children}
+    </Link>
+  );
 }
 
 // Campo de busca em cartão branco, sobreposto ao cabeçalho laranja.
-export function BuscaCard({ value, onChange, placeholder, label, sobreposto = true }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; sobreposto?: boolean }) {
+export function BuscaCard({
+  value,
+  onChange,
+  placeholder,
+  label,
+  sobreposto = true,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+  sobreposto?: boolean;
+}) {
   return (
-    <label className={`obra-card relative z-10 flex items-center gap-2 px-4 ${sobreposto ? "-mt-7" : ""}`}>
+    <label
+      className={`obra-card relative z-10 flex items-center gap-2 px-4 ${sobreposto ? "-mt-7" : ""}`}
+    >
       <Search className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
       <input
         type="search"
@@ -35,7 +73,17 @@ export function BuscaCard({ value, onChange, placeholder, label, sobreposto = tr
 }
 
 // Filtros em formato de pílula (rolagem horizontal no celular).
-export function Pilulas<T extends string>({ opcoes, valor, onChange, label }: { opcoes: { v: T; l: string }[]; valor: T; onChange: (v: T) => void; label: string }) {
+export function Pilulas<T extends string>({
+  opcoes,
+  valor,
+  onChange,
+  label,
+}: {
+  opcoes: { v: T; l: string }[];
+  valor: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
   return (
     <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {opcoes.map((o) => (
@@ -45,7 +93,9 @@ export function Pilulas<T extends string>({ opcoes, valor, onChange, label }: { 
           aria-pressed={valor === o.v}
           onClick={() => onChange(o.v)}
           className={`min-h-12 shrink-0 rounded-full border px-4 text-sm font-bold transition ${
-            valor === o.v ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"
+            valor === o.v
+              ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+              : "border-obra-borda bg-obra-card text-obra-suave"
           }`}
         >
           {o.l}
@@ -56,15 +106,34 @@ export function Pilulas<T extends string>({ opcoes, valor, onChange, label }: { 
 }
 
 // Seletor simples (obra, modelo...) no mesmo estilo.
-export function SeletorFiltro({ label, valor, onChange, opcoes, todos }: { label: string; valor: string; onChange: (v: string) => void; opcoes: string[]; todos: string }) {
+export function SeletorFiltro({
+  label,
+  valor,
+  onChange,
+  opcoes,
+  todos,
+}: {
+  label: string;
+  valor: string;
+  onChange: (v: string) => void;
+  opcoes: string[];
+  todos: string;
+}) {
   if (!opcoes.length) return null;
   return (
     <label className="block min-w-0 flex-1">
       <span className="sr-only">{label}</span>
-      <select className="field w-full text-sm font-semibold" value={valor} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+      <select
+        className="field w-full text-sm font-semibold"
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+      >
         <option value="">{todos}</option>
         {opcoes.map((o) => (
-          <option key={o} value={o}>{o}</option>
+          <option key={o} value={o}>
+            {o}
+          </option>
         ))}
       </select>
     </label>
@@ -79,14 +148,25 @@ const TOM: Record<Tom, string> = {
   aberta: "bg-obra-bege text-obra-laranja-texto",
 };
 export const Etiqueta = ({ tom, children }: { tom: Tom; children: ReactNode }) => (
-  <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-extrabold ${TOM[tom]}`}>{children}</span>
+  <span
+    className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-extrabold ${TOM[tom]}`}
+  >
+    {children}
+  </span>
 );
 
 export function Progresso({ valor }: { valor: number }) {
   const v = Math.max(0, Math.min(100, Math.round(valor)));
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-obra-bege" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso">
+      <div
+        className="h-2 flex-1 overflow-hidden rounded-full bg-obra-bege"
+        role="progressbar"
+        aria-valuenow={v}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Progresso"
+      >
         <div className="h-full rounded-full bg-obra-laranja" style={{ width: `${v}%` }} />
       </div>
       <span className="w-10 text-right text-xs font-extrabold text-obra-grafite">{v}%</span>
@@ -100,7 +180,10 @@ export function FotoCapa({ src, modulo }: { src?: string | undefined; modulo: Mo
   return src ? (
     <img src={src} alt="" className="h-32 w-full object-cover" loading="lazy" />
   ) : (
-    <div className="flex h-32 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]" aria-hidden>
+    <div
+      className="flex h-32 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]"
+      aria-hidden
+    >
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-card shadow-obra">
         <Icone className="h-7 w-7 text-obra-laranja-texto" />
       </span>
@@ -109,12 +192,32 @@ export function FotoCapa({ src, modulo }: { src?: string | undefined; modulo: Mo
 }
 
 // Card de item de um módulo: foto no topo, título, detalhe, etiqueta e progresso.
-export function CardItem({ modulo, id, foto, numero, titulo, detalhe, etiqueta, progresso }: {
-  modulo: Modulo; id: string; foto?: string | undefined; numero?: string | undefined; titulo: string; detalhe: string; etiqueta: ReactNode; progresso: number;
+export function CardItem({
+  modulo,
+  id,
+  foto,
+  numero,
+  titulo,
+  detalhe,
+  etiqueta,
+  progresso,
+}: {
+  modulo: Modulo;
+  id: string;
+  foto?: string | undefined;
+  numero?: string | undefined;
+  titulo: string;
+  detalhe: string;
+  etiqueta: ReactNode;
+  progresso: number;
 }) {
   return (
     <li>
-      <LinkRegistro modulo={modulo} id={id} className="obra-card block overflow-hidden transition active:scale-[0.99]">
+      <LinkRegistro
+        modulo={modulo}
+        id={id}
+        className="obra-card block overflow-hidden transition active:scale-[0.99]"
+      >
         <FotoCapa src={foto} modulo={modulo} />
         <div className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-3">
@@ -132,7 +235,15 @@ export function CardItem({ modulo, id, foto, numero, titulo, detalhe, etiqueta, 
   );
 }
 
-export function Vazio({ titulo, texto, modulo }: { titulo: string; texto: string; modulo: Modulo }) {
+export function Vazio({
+  titulo,
+  texto,
+  modulo,
+}: {
+  titulo: string;
+  texto: string;
+  modulo: Modulo;
+}) {
   const Icone = ICONE_MODULO[modulo];
   return (
     <div className="obra-card px-6 py-10 text-center">
@@ -146,6 +257,10 @@ export function Vazio({ titulo, texto, modulo }: { titulo: string; texto: string
 }
 
 // Conteúdo padrão das telas (largura confortável no celular e no computador).
-export const Pagina = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <main className={`mx-auto w-full max-w-3xl px-4 pb-6 ${className}`}>{children}</main>
-);
+export const Pagina = ({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) => <main className={`mx-auto w-full max-w-3xl px-4 pb-6 ${className}`}>{children}</main>;

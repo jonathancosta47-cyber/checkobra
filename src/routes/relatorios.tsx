@@ -19,7 +19,10 @@ export const Route = createFileRoute("/relatorios")({
   head: () => ({
     meta: [
       { title: "Relatórios — CheckObra" },
-      { name: "description", content: "Consulte e exporte em PDF as OS, vistorias de entrega e FVS." },
+      {
+        name: "description",
+        content: "Consulte e exporte em PDF as OS, vistorias de entrega e FVS.",
+      },
     ],
   }),
   component: Relatorios,
@@ -69,16 +72,36 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
   return (
     <>
       <section className="obra-card space-y-4 p-4" aria-label="Filtros">
-        <Pilulas label="Filtrar por módulo" opcoes={MODULOS_FILTRO} valor={modulo} onChange={setModulo} />
-        <p className="text-sm text-obra-suave">Empreendimento: <strong className="text-obra-grafite">{emp.nome}</strong> (troque no topo da tela)</p>
+        <Pilulas
+          label="Filtrar por módulo"
+          opcoes={MODULOS_FILTRO}
+          valor={modulo}
+          onChange={setModulo}
+        />
+        <p className="text-sm text-obra-suave">
+          Empreendimento: <strong className="text-obra-grafite">{emp.nome}</strong> (troque no topo
+          da tela)
+        </p>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="obra-label">De</span>
-            <input className="obra-input" type="date" value={de} max={ate || undefined} onChange={(e) => setDe(e.target.value)} />
+            <input
+              className="obra-input"
+              type="date"
+              value={de}
+              max={ate || undefined}
+              onChange={(e) => setDe(e.target.value)}
+            />
           </label>
           <label className="block">
             <span className="obra-label">Até</span>
-            <input className="obra-input" type="date" value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)} />
+            <input
+              className="obra-input"
+              type="date"
+              value={ate}
+              min={de || undefined}
+              onChange={(e) => setAte(e.target.value)}
+            />
           </label>
         </div>
         {temFiltro && (
@@ -111,19 +134,27 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
         {linhas.length} {linhas.length === 1 ? "relatório" : "relatórios"}
       </p>
       {linhas.length === 0 ? (
-        <p className="obra-card p-5 text-center text-sm text-obra-suave">Nenhum relatório para esses filtros.</p>
+        <p className="obra-card p-5 text-center text-sm text-obra-suave">
+          Nenhum relatório para esses filtros.
+        </p>
       ) : (
         <ul className="obra-card divide-y divide-obra-borda overflow-hidden">
           {linhas.map((r) => {
             const Icone = ICONE_MODULO[r.modulo];
             return (
               <li key={`${r.modulo}-${r.id}`} className="flex items-center">
-                <LinkRegistro modulo={r.modulo} id={r.id} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-obra-fundo">
+                <LinkRegistro
+                  modulo={r.modulo}
+                  id={r.id}
+                  className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-3 transition hover:bg-obra-fundo"
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-obra-bege">
                     <Icone className="h-5 w-5 text-obra-grafite" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-extrabold text-obra-grafite">{r.titulo}</span>
+                    <span className="block truncate text-sm font-extrabold text-obra-grafite">
+                      {r.titulo}
+                    </span>
                     <span className="block truncate text-xs text-obra-suave">
                       {MODULOS[r.modulo].nomeCurto} · {new Date(r.data).toLocaleDateString("pt-BR")}
                       {r.obra ? ` · ${r.obra}` : ""}
@@ -131,12 +162,20 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
                   </span>
                   <Etiqueta tom={r.pendente ? "nc" : "ok"}>{r.situacao}</Etiqueta>
                   {!r.pdfPath && (
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-obra-bege text-obra-grafite" title="Abrir para gerar o PDF">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-obra-bege text-obra-grafite"
+                      title="Abrir para gerar o PDF"
+                    >
                       <FileDown className="h-5 w-5" aria-label="Abrir relatório e gerar PDF" />
                     </span>
                   )}
                 </LinkRegistro>
-                {r.pdfPath && <BaixarPdfSalvo caminho={r.pdfPath} nome={`${r.titulo.split(" · ")[0]?.replace(/\W+/g, "-") ?? "FVS"}.pdf`} />}
+                {r.pdfPath && (
+                  <BaixarPdfSalvo
+                    caminho={r.pdfPath}
+                    nome={`${r.titulo.split(" · ")[0]?.replace(/\W+/g, "-") ?? "FVS"}.pdf`}
+                  />
+                )}
               </li>
             );
           })}

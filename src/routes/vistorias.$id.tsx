@@ -101,7 +101,13 @@ function Report({ id }: { id: string }) {
           gerar={async () => {
             if (!ref.current) throw new Error("relatório indisponível");
             return gerarPdf(ref.current, {
-              obra: [d.unit.development, d.unit.tower, d.unit.apartment && `Apto ${d.unit.apartment}`].filter(Boolean).join(" — "),
+              obra: [
+                d.unit.development,
+                d.unit.tower,
+                d.unit.apartment && `Apto ${d.unit.apartment}`,
+              ]
+                .filter(Boolean)
+                .join(" — "),
             });
           }}
         />

@@ -14,7 +14,13 @@ import {
   type Resposta,
 } from "@/lib/fvs-db";
 
-const loc = (id: string, tipo: Local["tipo"], nome: string, pai_id: string | null, ordem = 0): Local => ({ id, empreendimento_id: "o", pai_id, tipo, nome, ordem });
+const loc = (
+  id: string,
+  tipo: Local["tipo"],
+  nome: string,
+  pai_id: string | null,
+  ordem = 0,
+): Local => ({ id, empreendimento_id: "o", pai_id, tipo, nome, ordem });
 const locais = [
   loc("tB", "torre", "Torre B", null, 2),
   loc("tA", "torre", "Torre A", null, 1),
@@ -22,7 +28,17 @@ const locais = [
   loc("u2", "unidade", "Apto 102", "p1", 2),
   loc("u1", "unidade", "Apto 101", "p1", 1),
 ];
-const resp = (p: Partial<Resposta>): Resposta => ({ id: Math.random().toString(), item_id: null, ordem: 0, texto: "x", criterio: "", exige_foto: false, resultado: null, observacao: "", ...p });
+const resp = (p: Partial<Resposta>): Resposta => ({
+  id: Math.random().toString(),
+  item_id: null,
+  ordem: 0,
+  texto: "x",
+  criterio: "",
+  exige_foto: false,
+  resultado: null,
+  observacao: "",
+  ...p,
+});
 
 describe("locais", () => {
   it("lista cada nível em ordem e monta o caminho torre › pavimento › unidade", () => {
@@ -41,20 +57,45 @@ describe("respostas", () => {
       { id: "i1", ordem: 1, texto: "Locação", criterio: "1 cm", exige_foto: false },
     ]);
     expect(r).toEqual([
-      { inspecao_id: "insp", item_id: "i1", ordem: 1, texto: "Locação", criterio: "1 cm", exige_foto: false },
-      { inspecao_id: "insp", item_id: "i2", ordem: 2, texto: "Prumo", criterio: "0,5 cm", exige_foto: true },
+      {
+        inspecao_id: "insp",
+        item_id: "i1",
+        ordem: 1,
+        texto: "Locação",
+        criterio: "1 cm",
+        exige_foto: false,
+      },
+      {
+        inspecao_id: "insp",
+        item_id: "i2",
+        ordem: 2,
+        texto: "Prumo",
+        criterio: "0,5 cm",
+        exige_foto: true,
+      },
     ]);
   });
 
   it("conta respondidos e NC", () => {
-    expect(contarRespostas([resp({ resultado: "C" }), resp({ resultado: "NC" }), resp({})])).toEqual({ total: 3, respondidos: 2, nc: 1 });
+    expect(
+      contarRespostas([resp({ resultado: "C" }), resp({ resultado: "NC" }), resp({})]),
+    ).toEqual({ total: 3, respondidos: 2, nc: 1 });
   });
 
   it("só deixa concluir com tudo respondido e NC descrita", () => {
-    expect(motivoParaNaoConcluir([resp({ resultado: "C" }), resp({})])).toBe("Falta responder 1 item.");
+    expect(motivoParaNaoConcluir([resp({ resultado: "C" }), resp({})])).toBe(
+      "Falta responder 1 item.",
+    );
     expect(motivoParaNaoConcluir([resp({}), resp({})])).toBe("Faltam responder 2 itens.");
-    expect(motivoParaNaoConcluir([resp({ resultado: "NC", observacao: "  " })])).toMatch(/Descreva o problema/);
-    expect(motivoParaNaoConcluir([resp({ resultado: "NC", observacao: "Junta de 3 cm" }), resp({ resultado: "NA" })])).toBeNull();
+    expect(motivoParaNaoConcluir([resp({ resultado: "NC", observacao: "  " })])).toMatch(
+      /Descreva o problema/,
+    );
+    expect(
+      motivoParaNaoConcluir([
+        resp({ resultado: "NC", observacao: "Junta de 3 cm" }),
+        resp({ resultado: "NA" }),
+      ]),
+    ).toBeNull();
   });
 });
 
@@ -81,30 +122,49 @@ describe("concluir: fotos exigidas e assinatura (mesmas regras do banco)", () =>
   it("sem assinatura do inspetor não conclui", () => {
     const r = resp({ resultado: "C" });
     expect(motivoParaNaoConcluir([r], {}, [])).toBe("Falta a assinatura do inspetor.");
-    expect(motivoParaNaoConcluir([r], {}, [{ papel: "empreiteiro", imagem: "data:image/png;base64,A" }])).toBe("Falta a assinatura do inspetor.");
+    expect(
+      motivoParaNaoConcluir([r], {}, [{ papel: "empreiteiro", imagem: "data:image/png;base64,A" }]),
+    ).toBe("Falta a assinatura do inspetor.");
     expect(motivoParaNaoConcluir([r], {}, ok)).toBeNull();
   });
 });
 
 describe("assinaturas e nome do PDF", () => {
   it("sempre inspetor e empreiteiro, mantendo o que já foi assinado", () => {
-    expect(assinaturasCompletas([{ papel: "empreiteiro", nome: "", imagem: "data:x" }], { inspetor: "Ana", empreiteiro: "Silva Ltda" })).toEqual([
+    expect(
+      assinaturasCompletas([{ papel: "empreiteiro", nome: "", imagem: "data:x" }], {
+        inspetor: "Ana",
+        empreiteiro: "Silva Ltda",
+      }),
+    ).toEqual([
       { papel: "inspetor", nome: "Ana", imagem: null },
       { papel: "empreiteiro", nome: "Silva Ltda", imagem: "data:x" },
     ]);
   });
   it("gera um nome de arquivo limpo", () => {
-    expect(nomePdfFvs(7, "Alvenaria de Vedação / Térreo")).toBe("FVS-0007-alvenaria-de-vedacao-terreo.pdf");
+    expect(nomePdfFvs(7, "Alvenaria de Vedação / Térreo")).toBe(
+      "FVS-0007-alvenaria-de-vedacao-terreo.pdf",
+    );
     expect(nomePdfFvs(12, "")).toBe("FVS-0012.pdf");
   });
 });
 
 describe("quem pode excluir a FVS (espelha a regra do banco)", () => {
   it("inspetor só a própria em rascunho; admin e engenheiro sempre", () => {
-    expect(podeExcluir({ id: "eu", papel: "inspetor" }, { status: "rascunho", inspetorId: "eu" })).toBe(true);
-    expect(podeExcluir({ id: "eu", papel: "inspetor" }, { status: "concluida", inspetorId: "eu" })).toBe(false);
-    expect(podeExcluir({ id: "eu", papel: "inspetor" }, { status: "rascunho", inspetorId: "outro" })).toBe(false);
-    expect(podeExcluir({ id: "x", papel: "engenheiro" }, { status: "concluida", inspetorId: "y" })).toBe(true);
-    expect(podeExcluir({ id: "x", papel: "admin_empresa" }, { status: "concluida", inspetorId: "y" })).toBe(true);
+    expect(
+      podeExcluir({ id: "eu", papel: "inspetor" }, { status: "rascunho", inspetorId: "eu" }),
+    ).toBe(true);
+    expect(
+      podeExcluir({ id: "eu", papel: "inspetor" }, { status: "concluida", inspetorId: "eu" }),
+    ).toBe(false);
+    expect(
+      podeExcluir({ id: "eu", papel: "inspetor" }, { status: "rascunho", inspetorId: "outro" }),
+    ).toBe(false);
+    expect(
+      podeExcluir({ id: "x", papel: "engenheiro" }, { status: "concluida", inspetorId: "y" }),
+    ).toBe(true);
+    expect(
+      podeExcluir({ id: "x", papel: "admin_empresa" }, { status: "concluida", inspetorId: "y" }),
+    ).toBe(true);
   });
 });

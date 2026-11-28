@@ -1,19 +1,65 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import type { Delivery, DeliveryItem } from "@/lib/delivery";
 import type { Local } from "@/lib/empreendimentos";
 import { montarPainel, situacaoDaVistoria } from "@/lib/painel-vistorias";
 import { PainelVistorias } from "@/components/PainelVistorias";
 
-const loc = (id: string, tipo: Local["tipo"], pai_id: string | null, nome = id, ordem = 0): Local => ({ id, empreendimento_id: "e", pai_id, tipo, nome, ordem });
-const item = (result: DeliveryItem["result"], status: DeliveryItem["status"] = "Aberta"): DeliveryItem => ({
-  id: Math.random().toString(), text: "x", criteria: "", result, description: "", location: "", photos: [], owner: "", deadline: "", status, severity: "",
+const loc = (
+  id: string,
+  tipo: Local["tipo"],
+  pai_id: string | null,
+  nome = id,
+  ordem = 0,
+): Local => ({ id, empreendimento_id: "e", pai_id, tipo, nome, ordem });
+const item = (
+  result: DeliveryItem["result"],
+  status: DeliveryItem["status"] = "Aberta",
+): DeliveryItem => ({
+  id: Math.random().toString(),
+  text: "x",
+  criteria: "",
+  result,
+  description: "",
+  location: "",
+  photos: [],
+  owner: "",
+  deadline: "",
+  status,
+  severity: "",
 });
-const vistoria = (id: string, result: string, itens: DeliveryItem[] = [], createdAt = "2026-11-10T10:00:00Z"): Delivery => ({
-  id, createdAt,
-  unit: { development: "", tower: "", apartment: "", floor: "", area: "", date: "", inspector: "", representative: "", buyer: "" },
-  rooms: [{ id: "r", name: "Sala", items: itens }], documents: [], result, observations: "", photos: [], signatures: [],
+const vistoria = (
+  id: string,
+  result: string,
+  itens: DeliveryItem[] = [],
+  createdAt = "2026-11-10T10:00:00Z",
+): Delivery => ({
+  id,
+  createdAt,
+  unit: {
+    development: "",
+    tower: "",
+    apartment: "",
+    floor: "",
+    area: "",
+    date: "",
+    inspector: "",
+    representative: "",
+    buyer: "",
+  },
+  rooms: [{ id: "r", name: "Sala", items: itens }],
+  documents: [],
+  result,
+  observations: "",
+  photos: [],
+  signatures: [],
 });
 
 // Torre A: 1º pav (101, 102, 110) e 2º pav (201) + hall; área comum geral: Piscina
@@ -29,8 +75,14 @@ const locais = [
   loc("pisc", "area_comum", null, "Piscina", 1001),
 ];
 const vistorias = [
-  { delivery: vistoria("v-antiga", "Reprovado – necessita correções", [], "2026-11-01T10:00:00Z"), localId: "u101" },
-  { delivery: vistoria("v101", "Aprovado para entrega", [], "2026-11-12T10:00:00Z"), localId: "u101" },
+  {
+    delivery: vistoria("v-antiga", "Reprovado – necessita correções", [], "2026-11-01T10:00:00Z"),
+    localId: "u101",
+  },
+  {
+    delivery: vistoria("v101", "Aprovado para entrega", [], "2026-11-12T10:00:00Z"),
+    localId: "u101",
+  },
   { delivery: vistoria("v102", "", [item("NC")]), localId: "u102" },
   { delivery: vistoria("v201", "Aprovado com ressalvas"), localId: "u201" },
   { delivery: vistoria("vpisc", ""), localId: "pisc" },
@@ -44,8 +96,12 @@ describe("situação da unidade", () => {
     expect(situacaoDaVistoria(vistoria("a", "Aprovado com ressalvas"))).toBe("ressalvas");
     expect(situacaoDaVistoria(vistoria("a", "Aguardando reinspeção"))).toBe("ressalvas");
     expect(situacaoDaVistoria(vistoria("a", "Reprovado – necessita correções"))).toBe("pendente");
-    expect(situacaoDaVistoria(vistoria("a", "Aprovado para entrega", [item("NC")]))).toBe("pendente");
-    expect(situacaoDaVistoria(vistoria("a", "Aprovado para entrega", [item("NC", "Encerrada")]))).toBe("aprovada");
+    expect(situacaoDaVistoria(vistoria("a", "Aprovado para entrega", [item("NC")]))).toBe(
+      "pendente",
+    );
+    expect(
+      situacaoDaVistoria(vistoria("a", "Aprovado para entrega", [item("NC", "Encerrada")])),
+    ).toBe("aprovada");
     expect(situacaoDaVistoria(vistoria("a", ""))).toBe("em_vistoria");
   });
 });
@@ -56,7 +112,11 @@ describe("montarPainel", () => {
     const torre = p.torres[0]!;
     expect(torre.pavimentos.map((x) => x.pavimento.nome)).toEqual(["2º pavimento", "1º pavimento"]);
     expect(torre.pavimentos[1]!.unidades.map((u) => u.local.nome)).toEqual(["101", "102", "110"]);
-    expect(torre.pavimentos[1]!.unidades.map((u) => u.situacao)).toEqual(["aprovada", "pendente", "sem"]);
+    expect(torre.pavimentos[1]!.unidades.map((u) => u.situacao)).toEqual([
+      "aprovada",
+      "pendente",
+      "sem",
+    ]);
     expect(torre.pavimentos[1]!.unidades[0]!.vistoria?.id).toBe("v101");
     expect(torre.pavimentos[1]!.areas.map((a) => a.local.nome)).toEqual(["Hall"]);
   });
@@ -72,10 +132,25 @@ describe("montarPainel", () => {
 
 function renderPainel() {
   const root = createRootRoute();
-  const inicio = createRoute({ getParentRoute: () => root, path: "/", component: () => <PainelVistorias locais={locais} vistorias={vistorias} /> });
-  const nova = createRoute({ getParentRoute: () => root, path: "/vistorias/nova", component: () => <p>Nova vistoria</p> });
-  const ver = createRoute({ getParentRoute: () => root, path: "/vistorias/$id", component: () => <p>Vistoria aberta</p> });
-  const router = createRouter({ routeTree: root.addChildren([inicio, nova, ver]), history: createMemoryHistory({ initialEntries: ["/"] }) });
+  const inicio = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <PainelVistorias locais={locais} vistorias={vistorias} />,
+  });
+  const nova = createRoute({
+    getParentRoute: () => root,
+    path: "/vistorias/nova",
+    component: () => <p>Nova vistoria</p>,
+  });
+  const ver = createRoute({
+    getParentRoute: () => root,
+    path: "/vistorias/$id",
+    component: () => <p>Vistoria aberta</p>,
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([inicio, nova, ver]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -85,8 +160,14 @@ describe("PainelVistorias", () => {
     renderPainel();
     expect(await screen.findByText("Unidades por pavimento")).toBeInTheDocument();
     expect(screen.getByText("Vistoriadas").nextSibling?.textContent).toBe("3");
-    expect(screen.getByRole("img", { name: /Aprovadas: 1, Com ressalvas: 1, Com pendências: 1, Em vistoria: 0, Sem vistoria: 1/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^102 · Com pendências \/ reprovada · 1 pendência/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", {
+        name: /Aprovadas: 1, Com ressalvas: 1, Com pendências: 1, Em vistoria: 0, Sem vistoria: 1/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^102 · Com pendências \/ reprovada · 1 pendência/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/1 de 2 vistoriadas/)).toBeInTheDocument();
   });
 

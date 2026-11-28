@@ -35,11 +35,15 @@ export function usePerfilCarregado() {
 
 const MENSAGENS: [trecho: string, texto: string][] = [
   ["Confirme seu e-mail", "Confirme seu e-mail pelo link que enviamos e tente de novo."],
-  ["Nenhum convite", "Não há convite pendente para o seu e-mail. Peça ao admin da empresa para convidar você."],
+  [
+    "Nenhum convite",
+    "Não há convite pendente para o seu e-mail. Peça ao admin da empresa para convidar você.",
+  ],
   ["já pertence", "Sua conta já pertence a uma empresa. Recarregue a página."],
   ["Informe o nome", "Digite o nome da empresa."],
 ];
-const traduzir = (msg: string) => MENSAGENS.find(([t]) => msg.includes(t))?.[1] ?? "Não foi possível concluir. Tente de novo.";
+const traduzir = (msg: string) =>
+  MENSAGENS.find(([t]) => msg.includes(t))?.[1] ?? "Não foi possível concluir. Tente de novo.";
 
 // Primeira tela de quem ainda não tem empresa: criar a empresa (vira admin) ou aceitar convite.
 export function SemEmpresa({ onPronto }: { onPronto: () => void }) {
@@ -54,14 +58,33 @@ export function SemEmpresa({ onPronto }: { onPronto: () => void }) {
       <div>
         <h2 className="text-xl font-extrabold text-obra-grafite">Vamos começar pela sua empresa</h2>
         <p className="mt-1 text-sm text-obra-suave">
-          Empreendimentos, OS, vistorias e FVS ficam guardados na empresa: cada empresa só vê os próprios dados.
+          Empreendimentos, OS, vistorias e FVS ficam guardados na empresa: cada empresa só vê os
+          próprios dados.
         </p>
       </div>
       <div role="tablist" aria-label="Como entrar" className="obra-pilulas grid-cols-2">
-        <button type="button" role="tab" aria-selected={modo === "criar"} className="obra-pilula" onClick={() => { setModo("criar"); setErro(""); }}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={modo === "criar"}
+          className="obra-pilula"
+          onClick={() => {
+            setModo("criar");
+            setErro("");
+          }}
+        >
           Criar empresa
         </button>
-        <button type="button" role="tab" aria-selected={modo === "convite"} className="obra-pilula" onClick={() => { setModo("convite"); setErro(""); }}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={modo === "convite"}
+          className="obra-pilula"
+          onClick={() => {
+            setModo("convite");
+            setErro("");
+          }}
+        >
           Tenho convite
         </button>
       </div>
@@ -84,20 +107,41 @@ export function SemEmpresa({ onPronto }: { onPronto: () => void }) {
       >
         <label className="block">
           <span className="obra-label">Seu nome</span>
-          <input className="obra-input" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input
+            className="obra-input"
+            autoComplete="name"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
         </label>
         {modo === "criar" ? (
           <label className="block">
             <span className="obra-label">Nome da empresa</span>
-            <input className="obra-input" required value={empresa} onChange={(e) => setEmpresa(e.target.value)} placeholder="Ex.: Construtora Exemplo" />
-            <span className="mt-1.5 block text-xs text-obra-suave">Você será o admin e poderá convidar sua equipe.</span>
+            <input
+              className="obra-input"
+              required
+              value={empresa}
+              onChange={(e) => setEmpresa(e.target.value)}
+              placeholder="Ex.: Construtora Exemplo"
+            />
+            <span className="mt-1.5 block text-xs text-obra-suave">
+              Você será o admin e poderá convidar sua equipe.
+            </span>
           </label>
         ) : (
           <p className="obra-aviso">Vamos procurar um convite para o e-mail com que você entrou.</p>
         )}
-        {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+        {erro && (
+          <p role="alert" className="obra-alerta-erro">
+            {erro}
+          </p>
+        )}
         <button type="submit" className="obra-btn w-full" disabled={busy}>
-          {modo === "criar" ? <Building className="h-5 w-5" aria-hidden /> : <MailOpen className="h-5 w-5" aria-hidden />}
+          {modo === "criar" ? (
+            <Building className="h-5 w-5" aria-hidden />
+          ) : (
+            <MailOpen className="h-5 w-5" aria-hidden />
+          )}
           {busy ? "Aguarde…" : modo === "criar" ? "Criar minha empresa" : "Aceitar convite"}
         </button>
       </form>

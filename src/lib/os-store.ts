@@ -59,18 +59,36 @@ export async function listarOS(empreendimentoId?: string): Promise<ServiceOrder[
   return ((data ?? []) as Linha[]).map(paraOrdem);
 }
 
-export async function lerOS(id: string): Promise<{ ordem: ServiceOrder; vinculo: VinculoOS } | null> {
-  const { data, error } = await supabase.from("ordens_servico").select(COLUNAS).eq("id", id).maybeSingle();
+export async function lerOS(
+  id: string,
+): Promise<{ ordem: ServiceOrder; vinculo: VinculoOS } | null> {
+  const { data, error } = await supabase
+    .from("ordens_servico")
+    .select(COLUNAS)
+    .eq("id", id)
+    .maybeSingle();
   falhou(error);
   if (!data) return null;
   const l = data as Linha;
-  return { ordem: paraOrdem(l), vinculo: { empreendimentoId: l.empreendimento_id, localId: l.local_id } };
+  return {
+    ordem: paraOrdem(l),
+    vinculo: { empreendimentoId: l.empreendimento_id, localId: l.local_id },
+  };
 }
 
 // Salva: atualiza se já existe; senão cria (o número é dado pelo banco). Retorna a OS salva.
 export async function salvarOS(o: ServiceOrder, vinculo: VinculoOS): Promise<ServiceOrder> {
-  const campos = { status: o.status, dados: paraDados(o), empreendimento_id: vinculo.empreendimentoId, local_id: vinculo.localId };
-  const { data: atualizada, error } = await supabase.from("ordens_servico").update(campos).eq("id", o.id).select(COLUNAS);
+  const campos = {
+    status: o.status,
+    dados: paraDados(o),
+    empreendimento_id: vinculo.empreendimentoId,
+    local_id: vinculo.localId,
+  };
+  const { data: atualizada, error } = await supabase
+    .from("ordens_servico")
+    .update(campos)
+    .eq("id", o.id)
+    .select(COLUNAS);
   falhou(error);
   if (atualizada?.length) return paraOrdem(atualizada[0] as Linha);
   const { data, error: e2 } = await supabase
@@ -96,7 +114,11 @@ export async function importarOSDoAparelho(ordens: ServiceOrder[], empreendiment
     id: o.id,
     numero: 0,
     status: o.status,
-    dados: { ...(paraDados(o) as object), numeroNoAparelho: o.number, criadaNoAparelhoEm: o.createdAt } as Json,
+    dados: {
+      ...(paraDados(o) as object),
+      numeroNoAparelho: o.number,
+      criadaNoAparelhoEm: o.createdAt,
+    } as Json,
     empreendimento_id: empreendimentoId,
   }));
   // uma por vez, na ordem em que foram criadas, para a numeração seguir a mesma ordem

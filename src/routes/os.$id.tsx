@@ -4,14 +4,23 @@ import { CompanyHeader } from "@/components/CompanyHeader";
 import { ReportPhotos } from "@/components/ReportPhotos";
 import { exportElementToPdf } from "@/lib/pdf";
 import { OrderCheckIcon } from "@/components/OrderCheckIcon";
-import { checkLabel, loadCompany, type Company, statusLabel, type ServiceOrder } from "@/lib/orders";
+import {
+  checkLabel,
+  loadCompany,
+  type Company,
+  statusLabel,
+  type ServiceOrder,
+} from "@/lib/orders";
 import { apagarOS, lerOS } from "@/lib/os-store";
 
 export const Route = createFileRoute("/os/$id")({
   head: () => ({
     meta: [
       { title: "Ordem de Serviço — Detalhes" },
-      { name: "description", content: "Visualize, imprima ou compartilhe a ordem de serviço em PDF." },
+      {
+        name: "description",
+        content: "Visualize, imprima ou compartilhe a ordem de serviço em PDF.",
+      },
       { property: "og:title", content: "Ordem de Serviço — Detalhes" },
       { property: "og:description", content: "Detalhes da ordem de serviço de manutenção." },
       { property: "og:type", content: "website" },
@@ -50,17 +59,54 @@ function OrderView() {
     return (
       <main className="p-8 text-center">
         <p>Ordem não encontrada.</p>
-        <Link to="/os" className="text-obra-laranja-texto">Voltar para OS</Link>
+        <Link to="/os" className="text-obra-laranja-texto">
+          Voltar para OS
+        </Link>
       </main>
     );
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-6 pt-5 print:p-0">
       <div className="no-print mb-4 flex flex-wrap items-center justify-end gap-2">
-        <Link to="/os/nova" search={{ id: o.id }} className="btn-ghost">Editar</Link>
-        <button className="btn-ghost" onClick={async () => { if (!confirm("Excluir esta OS?")) return; const ok = await apagarOS(o.id).catch(() => false); if (ok) nav({ to: "/os" }); else alert("Não foi possível excluir. Só admin ou engenheiro excluem OS."); }}>Excluir</button>
-        <button className="btn-ghost" onClick={() => window.print()}>Imprimir</button>
-        <button className="btn-primary" disabled={busy} onClick={async () => { if (!docRef.current) return; setBusy(true); try { await exportElementToPdf(docRef.current, `OS-${String(o.number).padStart(4, "0")}.pdf`, o.client.address || o.client.name); } catch (e) { console.error(e); alert("Não foi possível gerar o PDF."); } finally { setBusy(false); } }}>{busy ? "Gerando..." : "Baixar PDF"}</button>
+        <Link to="/os/nova" search={{ id: o.id }} className="btn-ghost">
+          Editar
+        </Link>
+        <button
+          className="btn-ghost"
+          onClick={async () => {
+            if (!confirm("Excluir esta OS?")) return;
+            const ok = await apagarOS(o.id).catch(() => false);
+            if (ok) nav({ to: "/os" });
+            else alert("Não foi possível excluir. Só admin ou engenheiro excluem OS.");
+          }}
+        >
+          Excluir
+        </button>
+        <button className="btn-ghost" onClick={() => window.print()}>
+          Imprimir
+        </button>
+        <button
+          className="btn-primary"
+          disabled={busy}
+          onClick={async () => {
+            if (!docRef.current) return;
+            setBusy(true);
+            try {
+              await exportElementToPdf(
+                docRef.current,
+                `OS-${String(o.number).padStart(4, "0")}.pdf`,
+                o.client.address || o.client.name,
+              );
+            } catch (e) {
+              console.error(e);
+              alert("Não foi possível gerar o PDF.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Gerando..." : "Baixar PDF"}
+        </button>
       </div>
 
       <article ref={docRef} className="panel space-y-6">
@@ -68,7 +114,9 @@ function OrderView() {
         <header className="report-head flex items-start justify-between">
           <div>
             <p className="eyebrow">Ordem de Serviço</p>
-            <h1 className="font-display text-3xl font-bold">#{String(o.number).padStart(4, "0")}</h1>
+            <h1 className="font-display text-3xl font-bold">
+              #{String(o.number).padStart(4, "0")}
+            </h1>
             <p className="text-sm opacity-80">{new Date(o.createdAt).toLocaleString("pt-BR")}</p>
           </div>
           <span className={`badge badge-${o.status}`}>{statusLabel[o.status]}</span>
@@ -102,14 +150,30 @@ function OrderView() {
           <section>
             <h2 className="report-section-title">Checklist do serviço</h2>
             <table className="report-table w-full text-sm">
-              <thead><tr><th className="text-left">Item</th><th className="text-left">Situação</th></tr></thead>
+              <thead>
+                <tr>
+                  <th className="text-left">Item</th>
+                  <th className="text-left">Situação</th>
+                </tr>
+              </thead>
               <tbody>
-                {(o.checks ?? []).filter((c) => c.text).map((c, k) => (
-                  <tr key={k}>
-                    <td className="py-2">{c.text}</td>
-                    <td className="py-2 font-semibold">{c.result ? <span className="inline-flex items-center gap-1"><OrderCheckIcon r={c.result} />{checkLabel[c.result]}</span> : "—"}</td>
-                  </tr>
-                ))}
+                {(o.checks ?? [])
+                  .filter((c) => c.text)
+                  .map((c, k) => (
+                    <tr key={k}>
+                      <td className="py-2">{c.text}</td>
+                      <td className="py-2 font-semibold">
+                        {c.result ? (
+                          <span className="inline-flex items-center gap-1">
+                            <OrderCheckIcon r={c.result} />
+                            {checkLabel[c.result]}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </section>
@@ -131,7 +195,15 @@ function OrderView() {
               { img: o.techSignature, name: o.technician, role: "Técnico responsável" },
             ].map((s) => (
               <div key={s.role}>
-                {s.img ? <img src={s.img} alt={`Assinatura ${s.role}`} className="h-24 w-full object-contain" /> : <div className="h-24" />}
+                {s.img ? (
+                  <img
+                    src={s.img}
+                    alt={`Assinatura ${s.role}`}
+                    className="h-24 w-full object-contain"
+                  />
+                ) : (
+                  <div className="h-24" />
+                )}
                 <div className="border-t border-foreground pt-1 text-sm">{s.name || "\u00A0"}</div>
                 <p className="text-xs text-muted-foreground">{s.role}</p>
               </div>

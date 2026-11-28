@@ -26,7 +26,10 @@ export function CompanyHeader({
   const cap = logos.length >= 3 ? { maxW: 120, maxH: 52 } : { maxW: 180, maxH: 72 };
   const [first, ...rest] = logos;
   return (
-    <div className={`flex flex-wrap items-center gap-4 ${className}`} data-pdf-block={dataPdfBlock || undefined}>
+    <div
+      className={`flex flex-wrap items-center gap-4 ${className}`}
+      data-pdf-block={dataPdfBlock || undefined}
+    >
       {first && <CompanyLogo src={first} {...cap} />}
       <div>
         {company.name && <p className={nameClass}>{company.name}</p>}

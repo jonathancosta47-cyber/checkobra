@@ -10,7 +10,10 @@ export interface VinculoVistoria {
 
 // Vistorias de um empreendimento (ou de todos os visíveis, sem filtro).
 export async function listDeliveries(empreendimentoId?: string): Promise<Delivery[]> {
-  let q = supabase.from("delivery_inspections").select("data").order("created_at", { ascending: false });
+  let q = supabase
+    .from("delivery_inspections")
+    .select("data")
+    .order("created_at", { ascending: false });
   if (empreendimentoId) q = q.eq("empreendimento_id", empreendimentoId);
   const { data, error } = await q;
   if (error) throw error;
@@ -21,7 +24,9 @@ export async function readDelivery(id: string): Promise<Delivery> {
   return (await readDeliveryComVinculo(id)).delivery;
 }
 
-export async function readDeliveryComVinculo(id: string): Promise<{ delivery: Delivery; vinculo: VinculoVistoria }> {
+export async function readDeliveryComVinculo(
+  id: string,
+): Promise<{ delivery: Delivery; vinculo: VinculoVistoria }> {
   const { data, error } = await supabase
     .from("delivery_inspections")
     .select("data, empreendimento_id, local_id")
@@ -63,5 +68,8 @@ export async function listarVistoriasComLocal(
     .eq("empreendimento_id", empreendimentoId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((row) => ({ delivery: row.data as unknown as Delivery, localId: row.local_id }));
+  return (data ?? []).map((row) => ({
+    delivery: row.data as unknown as Delivery,
+    localId: row.local_id,
+  }));
 }

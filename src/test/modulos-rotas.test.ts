@@ -48,7 +48,10 @@ describe("cada módulo só mostra o próprio conteúdo", () => {
   const casos: [arquivo: string, proibidos: string[]][] = [
     ["os.index.tsx", ["/vistorias", "/fvs", "/entregas", "loadInspections", "listDeliveries"]],
     ["vistorias.index.tsx", ["/os", "/fvs", "loadOrders", "loadInspections"]],
-    ["fvs.index.tsx", ["/os", "/vistorias", "/entregas", "Entrega de apartamentos", "loadOrders", "listDeliveries"]],
+    [
+      "fvs.index.tsx",
+      ["/os", "/vistorias", "/entregas", "Entrega de apartamentos", "loadOrders", "listDeliveries"],
+    ],
   ];
   it.each(casos)("%s não aponta nem carrega outros módulos", (arquivo, proibidos) => {
     const src = ler(arquivo);
@@ -57,7 +60,9 @@ describe("cada módulo só mostra o próprio conteúdo", () => {
 
   it("as telas de FVS só escolhem modelo: nenhuma cria ou edita modelos", () => {
     for (const f of ["fvs.index.tsx", "fvs.nova.tsx", "fvs.$id.tsx"]) {
-      expect(ler(f), f).not.toMatch(/salvarModelo|duplicarModelo|EditorModelo|\/configuracoes\/modelos|\/fvs\/modelos/);
+      expect(ler(f), f).not.toMatch(
+        /salvarModelo|duplicarModelo|EditorModelo|\/configuracoes\/modelos|\/fvs\/modelos/,
+      );
     }
   });
 

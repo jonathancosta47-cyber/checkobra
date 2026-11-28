@@ -27,7 +27,8 @@ export function situacaoDaVistoria(d: Delivery | undefined): Situacao {
   if (!d) return "sem";
   const pend = pendingCount(d);
   if (d.result === "Reprovado – necessita correções" || pend > 0) return "pendente";
-  if (d.result === "Aprovado com ressalvas" || d.result === "Aguardando reinspeção") return "ressalvas";
+  if (d.result === "Aprovado com ressalvas" || d.result === "Aguardando reinspeção")
+    return "ressalvas";
   if (d.result === "Aprovado para entrega") return "aprovada";
   return "em_vistoria";
 }
@@ -61,7 +62,10 @@ const porNumero = (a: Local, b: Local) => {
   return a.ordem - b.ordem || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true });
 };
 
-export function montarPainel(locais: Local[], vistorias: { delivery: Delivery; localId: string | null }[]) {
+export function montarPainel(
+  locais: Local[],
+  vistorias: { delivery: Delivery; localId: string | null }[],
+) {
   // vistoria mais recente de cada local
   const ultima = new Map<string, Delivery>();
   for (const v of vistorias) {
@@ -71,7 +75,12 @@ export function montarPainel(locais: Local[], vistorias: { delivery: Delivery; l
   }
   const celula = (l: Local): CelulaUnidade => {
     const d = ultima.get(l.id);
-    return { local: l, situacao: situacaoDaVistoria(d), vistoria: d, pendencias: d ? pendingCount(d) : 0 };
+    return {
+      local: l,
+      situacao: situacaoDaVistoria(d),
+      vistoria: d,
+      pendencias: d ? pendingCount(d) : 0,
+    };
   };
 
   const torres: BlocoTorre[] = filhosDe(locais, null)
@@ -85,17 +94,31 @@ export function montarPainel(locais: Local[], vistorias: { delivery: Delivery; l
           const dentro = filhosDe(locais, pavimento.id);
           return {
             pavimento,
-            unidades: dentro.filter((l) => l.tipo === "unidade").sort(porNumero).map(celula),
+            unidades: dentro
+              .filter((l) => l.tipo === "unidade")
+              .sort(porNumero)
+              .map(celula),
             areas: dentro.filter((l) => l.tipo === "area_comum").map(celula),
           };
         });
-      return { torre, pavimentos, areas: filhos.filter((l) => l.tipo === "area_comum").map(celula) };
+      return {
+        torre,
+        pavimentos,
+        areas: filhos.filter((l) => l.tipo === "area_comum").map(celula),
+      };
     });
-  const areasGerais = filhosDe(locais, null).filter((l) => l.tipo === "area_comum").map(celula);
+  const areasGerais = filhosDe(locais, null)
+    .filter((l) => l.tipo === "area_comum")
+    .map(celula);
 
   const unidades = torres.flatMap((t) => t.pavimentos.flatMap((p) => p.unidades));
-  const contagem = Object.fromEntries(SITUACOES.map((s) => [s, unidades.filter((u) => u.situacao === s).length])) as Record<Situacao, number>;
-  const areas = [...areasGerais, ...torres.flatMap((t) => [...t.areas, ...t.pavimentos.flatMap((p) => p.areas)])];
+  const contagem = Object.fromEntries(
+    SITUACOES.map((s) => [s, unidades.filter((u) => u.situacao === s).length]),
+  ) as Record<Situacao, number>;
+  const areas = [
+    ...areasGerais,
+    ...torres.flatMap((t) => [...t.areas, ...t.pavimentos.flatMap((p) => p.areas)]),
+  ];
   return {
     torres,
     areasGerais,
@@ -107,4 +130,5 @@ export function montarPainel(locais: Local[], vistorias: { delivery: Delivery; l
   };
 }
 
-export const pct = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0);
+export const pct = (parte: number, total: number) =>
+  total ? Math.round((parte / total) * 100) : 0;

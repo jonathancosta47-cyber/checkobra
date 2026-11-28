@@ -14,7 +14,8 @@ vi.mock("@/integrations/supabase/client", () => ({
         return q;
       };
       q["select"] = () => q;
-      q["then"] = (ok: (v: unknown) => unknown) => Promise.resolve({ data: ids.map((id) => ({ id })), error: null }).then(ok);
+      q["then"] = (ok: (v: unknown) => unknown) =>
+        Promise.resolve({ data: ids.map((id) => ({ id })), error: null }).then(ok);
       return q;
     },
   },
@@ -23,7 +24,14 @@ vi.mock("@/integrations/supabase/client", () => ({
 import { alternarGrupo, estadoSelecao, unidadesDentro, type Local } from "@/lib/empreendimentos";
 import { removerLocais } from "@/lib/empreendimentos-store";
 
-const loc = (id: string, tipo: Local["tipo"], pai_id: string | null): Local => ({ id, empreendimento_id: "e", pai_id, tipo, nome: id, ordem: 0 });
+const loc = (id: string, tipo: Local["tipo"], pai_id: string | null): Local => ({
+  id,
+  empreendimento_id: "e",
+  pai_id,
+  tipo,
+  nome: id,
+  ordem: 0,
+});
 const locais = [
   loc("t", "torre", null),
   loc("p1", "pavimento", "t"),
@@ -36,8 +44,16 @@ const locais = [
 
 describe("seleção de várias unidades", () => {
   it("unidades dentro de um pavimento ou de uma torre (sem áreas comuns)", () => {
-    expect(unidadesDentro(locais, "p1").map((l) => l.id).sort()).toEqual(["101", "102"]);
-    expect(unidadesDentro(locais, "t").map((l) => l.id).sort()).toEqual(["101", "102", "201"]);
+    expect(
+      unidadesDentro(locais, "p1")
+        .map((l) => l.id)
+        .sort(),
+    ).toEqual(["101", "102"]);
+    expect(
+      unidadesDentro(locais, "t")
+        .map((l) => l.id)
+        .sort(),
+    ).toEqual(["101", "102", "201"]);
   });
 
   it("estado da caixa: todas, algumas ou nenhuma", () => {

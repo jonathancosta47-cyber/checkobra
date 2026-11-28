@@ -6,9 +6,24 @@ import type { OrderStatus, ServiceOrder } from "./orders";
 
 export type Modulo = "os" | "vistorias" | "fvs";
 
-export const MODULOS: Record<Modulo, { nome: string; nomeCurto: string; lista: string; novo: string; novoRotulo: string }> = {
-  os: { nome: "Ordens de Serviço", nomeCurto: "OS", lista: "/os", novo: "/os/nova", novoRotulo: "Nova OS" },
-  vistorias: { nome: "Vistorias de entrega", nomeCurto: "Vistorias", lista: "/vistorias", novo: "/vistorias/nova", novoRotulo: "Nova vistoria" },
+export const MODULOS: Record<
+  Modulo,
+  { nome: string; nomeCurto: string; lista: string; novo: string; novoRotulo: string }
+> = {
+  os: {
+    nome: "Ordens de Serviço",
+    nomeCurto: "OS",
+    lista: "/os",
+    novo: "/os/nova",
+    novoRotulo: "Nova OS",
+  },
+  vistorias: {
+    nome: "Vistorias de entrega",
+    nomeCurto: "Vistorias",
+    lista: "/vistorias",
+    novo: "/vistorias/nova",
+    novoRotulo: "Nova vistoria",
+  },
   fvs: { nome: "FVS", nomeCurto: "FVS", lista: "/fvs", novo: "/fvs/nova", novoRotulo: "Nova FVS" },
 };
 
@@ -27,7 +42,12 @@ export function moduloDaRota(pathname: string): Modulo | null {
 }
 
 // Last Planner (planejamento de curto prazo): fica fora dos 3 módulos de registros.
-export const PLANEJAMENTO = { nome: "Last Planner", lista: "/planejamento", novo: "/planejamento/nova", novoRotulo: "Nova tarefa" } as const;
+export const PLANEJAMENTO = {
+  nome: "Last Planner",
+  lista: "/planejamento",
+  novo: "/planejamento/nova",
+  novoRotulo: "Nova tarefa",
+} as const;
 export const emPlanejamento = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === PLANEJAMENTO.lista || p.startsWith(PLANEJAMENTO.lista + "/");
@@ -67,7 +87,8 @@ export const obraDaOS = (o: ServiceOrder) => o.client.address.trim() || o.client
 export const obraDaVistoria = (d: Delivery) => d.unit.development.trim();
 export const obraDaFvs = (f: InspecaoResumo) => f.obra.trim();
 
-const unicas = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const unicas = (xs: string[]) =>
+  [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 export const obrasDasVistorias = (ds: Delivery[]) => unicas(ds.map(obraDaVistoria));
 export const obrasDasFvs = (fs: InspecaoResumo[]) => unicas(fs.map(obraDaFvs));
 export const modelosDasFvs = (fs: InspecaoResumo[]) => unicas(fs.map((f) => f.modelo));
@@ -84,12 +105,18 @@ export function filtrarOS(list: ServiceOrder[], f: { q?: string; status?: Filtro
 }
 
 export type FiltroPendencia = "todas" | "com" | "sem";
-export function filtrarVistorias(list: Delivery[], f: { q?: string; pendencia?: FiltroPendencia; obra?: string }) {
+export function filtrarVistorias(
+  list: Delivery[],
+  f: { q?: string; pendencia?: FiltroPendencia; obra?: string },
+) {
   return list.filter(
     (d) =>
-      (!f.pendencia || f.pendencia === "todas" || (f.pendencia === "com") === vistoriaPendente(d)) &&
+      (!f.pendencia ||
+        f.pendencia === "todas" ||
+        (f.pendencia === "com") === vistoriaPendente(d)) &&
       (!f.obra || obraDaVistoria(d) === f.obra) &&
-      (!f.q || contem(`${d.unit.development} ${d.unit.tower} ${d.unit.apartment} ${d.unit.buyer}`, f.q)),
+      (!f.q ||
+        contem(`${d.unit.development} ${d.unit.tower} ${d.unit.apartment} ${d.unit.buyer}`, f.q)),
   );
 }
 
@@ -123,9 +150,17 @@ export interface Registro {
 }
 
 const num = (n: number) => `#${String(n).padStart(4, "0")}`;
-const statusOS: Record<OrderStatus, string> = { aberta: "Aberta", em_andamento: "Em andamento", concluida: "Fechada" };
+const statusOS: Record<OrderStatus, string> = {
+  aberta: "Aberta",
+  em_andamento: "Em andamento",
+  concluida: "Fechada",
+};
 
-export function registros(os: ServiceOrder[], vistorias: Delivery[], fvs: InspecaoResumo[]): Registro[] {
+export function registros(
+  os: ServiceOrder[],
+  vistorias: Delivery[],
+  fvs: InspecaoResumo[],
+): Registro[] {
   return [
     ...os.map((o) => ({
       modulo: "os" as const,
@@ -162,7 +197,8 @@ export function registros(os: ServiceOrder[], vistorias: Delivery[], fvs: Inspec
 }
 
 const maisRecentes = (a: Registro, b: Registro) => b.data.localeCompare(a.data);
-export const atividadesRecentes = (todos: Registro[], n = 5) => [...todos].sort(maisRecentes).slice(0, n);
+export const atividadesRecentes = (todos: Registro[], n = 5) =>
+  [...todos].sort(maisRecentes).slice(0, n);
 
 export const contarPendencias = (todos: Registro[]): Record<Modulo, number> => ({
   os: todos.filter((r) => r.modulo === "os" && r.pendente).length,

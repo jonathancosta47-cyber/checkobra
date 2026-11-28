@@ -38,13 +38,21 @@ function Padrao() {
 
   return (
     <div className="space-y-4">
-      <p className="obra-aviso">Estes modelos aparecem para todas as empresas (somente leitura para elas).</p>
+      <p className="obra-aviso">
+        Estes modelos aparecem para todas as empresas (somente leitura para elas).
+      </p>
       <Link to="/configuracoes/modelos/novo" search={{ padrao: true }} className="obra-btn w-full">
         <Plus className="h-5 w-5" aria-hidden /> Publicar modelo padrão
       </Link>
-      {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
       {!modelos ? (
-        <p role="status" className="text-center text-obra-suave">Carregando…</p>
+        <p role="status" className="text-center text-obra-suave">
+          Carregando…
+        </p>
       ) : (
         <ul className="space-y-3">
           {modelos.map((m) => (
@@ -52,12 +60,20 @@ function Padrao() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate font-extrabold text-obra-grafite">{m.nome}</p>
-                  <p className="text-sm text-obra-suave">{m.servico || "Sem serviço"} · {m.itens.length} itens · v{m.versao}</p>
+                  <p className="text-sm text-obra-suave">
+                    {m.servico || "Sem serviço"} · {m.itens.length} itens · v{m.versao}
+                  </p>
                 </div>
-                <Etiqueta tom={m.ativo ? "ok" : "aberta"}>{m.ativo ? "Publicado" : "Desativado"}</Etiqueta>
+                <Etiqueta tom={m.ativo ? "ok" : "aberta"}>
+                  {m.ativo ? "Publicado" : "Desativado"}
+                </Etiqueta>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <Link to="/configuracoes/modelos/$id" params={{ id: m.id }} className="obra-btn-claro text-sm">
+                <Link
+                  to="/configuracoes/modelos/$id"
+                  params={{ id: m.id }}
+                  className="obra-btn-claro text-sm"
+                >
                   <Pencil className="h-4 w-4" aria-hidden /> Editar
                 </Link>
                 <button
@@ -65,7 +81,10 @@ function Padrao() {
                   className="obra-btn-claro text-sm"
                   onClick={async () => {
                     const ok = await definirModeloAtivo(m.id, !m.ativo).catch(() => false);
-                    if (ok) setModelos((ms) => (ms ?? []).map((x) => (x.id === m.id ? { ...x, ativo: !m.ativo } : x)));
+                    if (ok)
+                      setModelos((ms) =>
+                        (ms ?? []).map((x) => (x.id === m.id ? { ...x, ativo: !m.ativo } : x)),
+                      );
                     else setErro("Não foi possível alterar.");
                   }}
                 >

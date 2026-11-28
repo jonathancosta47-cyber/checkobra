@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { Building2, ChevronRight, Plus } from "lucide-react";
 import { listarEmpreendimentos } from "@/lib/empreendimentos-store";
@@ -51,7 +59,9 @@ export function EmpreendimentoProvider({ children }: { children: ReactNode }) {
       setLista(l);
       setErro(false);
       // só um empreendimento: já fica escolhido
-      setAtualId((id) => (id && l.some((e) => e.id === id) ? id : l.length === 1 ? l[0]!.id : null));
+      setAtualId((id) =>
+        id && l.some((e) => e.id === id) ? id : l.length === 1 ? l[0]!.id : null,
+      );
     } catch {
       setErro(true);
       setLista((l) => l ?? []);
@@ -70,7 +80,11 @@ export function EmpreendimentoProvider({ children }: { children: ReactNode }) {
   );
   const atual = useMemo(() => lista?.find((e) => e.id === atualId) ?? null, [lista, atualId]);
 
-  return <EmpCtx.Provider value={{ lista, erro, atual, escolher, recarregar }}>{children}</EmpCtx.Provider>;
+  return (
+    <EmpCtx.Provider value={{ lista, erro, atual, escolher, recarregar }}>
+      {children}
+    </EmpCtx.Provider>
+  );
 }
 
 // Telas de módulo: só aparecem com um empreendimento escolhido; senão, pede para escolher.
@@ -80,17 +94,32 @@ export function ComEmpreendimento({ children }: { children: (e: Empreendimento) 
   return <EscolherEmpreendimento />;
 }
 
-export function EscolherEmpreendimento({ titulo = "Escolha o empreendimento", onEscolhido }: { titulo?: string; onEscolhido?: () => void }) {
+export function EscolherEmpreendimento({
+  titulo = "Escolha o empreendimento",
+  onEscolhido,
+}: {
+  titulo?: string;
+  onEscolhido?: () => void;
+}) {
   const perfil = usePerfil();
   const { lista, erro, escolher, recarregar } = useEmpreendimentos();
-  if (lista === null) return <p role="status" className="py-10 text-center text-obra-suave">Carregando…</p>;
+  if (lista === null)
+    return (
+      <p role="status" className="py-10 text-center text-obra-suave">
+        Carregando…
+      </p>
+    );
   return (
     <section className="obra-card space-y-3 p-4" aria-label={titulo}>
       <h2 className="text-lg font-extrabold text-obra-grafite">{titulo}</h2>
       {erro && (
         <div className="space-y-2">
-          <p role="alert" className="obra-alerta-erro">Não foi possível carregar os empreendimentos.</p>
-          <button type="button" className="obra-btn-claro w-full" onClick={() => void recarregar()}>Tentar de novo</button>
+          <p role="alert" className="obra-alerta-erro">
+            Não foi possível carregar os empreendimentos.
+          </p>
+          <button type="button" className="obra-btn-claro w-full" onClick={() => void recarregar()}>
+            Tentar de novo
+          </button>
         </div>
       )}
       {lista.length === 0 && !erro ? (
@@ -114,7 +143,9 @@ export function EscolherEmpreendimento({ titulo = "Escolha o empreendimento", on
                 <Building2 className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-extrabold text-obra-grafite">{e.nome}</span>
-                  {e.endereco && <span className="block truncate text-xs text-obra-suave">{e.endereco}</span>}
+                  {e.endereco && (
+                    <span className="block truncate text-xs text-obra-suave">{e.endereco}</span>
+                  )}
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
               </button>

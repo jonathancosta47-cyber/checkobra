@@ -54,10 +54,21 @@ export function AcoesPdf({
         >
           <FileText className="h-5 w-5" aria-hidden /> {busy === "gerar" ? "Gerando…" : rotuloGerar}
         </button>
-        <button type="button" className="obra-btn-claro text-sm" disabled={!!busy} onClick={() => executar("baixar", async () => baixarArquivo(await obter(), nome))}>
-          <Download className="h-5 w-5" aria-hidden /> {busy === "baixar" ? "Preparando…" : "Baixar"}
+        <button
+          type="button"
+          className="obra-btn-claro text-sm"
+          disabled={!!busy}
+          onClick={() => executar("baixar", async () => baixarArquivo(await obter(), nome))}
+        >
+          <Download className="h-5 w-5" aria-hidden />{" "}
+          {busy === "baixar" ? "Preparando…" : "Baixar"}
         </button>
-        <button type="button" className="obra-btn-claro text-sm" disabled={!!busy} onClick={() => window.print()}>
+        <button
+          type="button"
+          className="obra-btn-claro text-sm"
+          disabled={!!busy}
+          onClick={() => window.print()}
+        >
           <Printer className="h-5 w-5" aria-hidden /> Imprimir
         </button>
         <button
@@ -67,16 +78,30 @@ export function AcoesPdf({
           onClick={() =>
             executar("compartilhar", async () => {
               const r = await compartilharArquivo(await obter(), nome, titulo);
-              if (r === "baixado") setAviso("Este aparelho não compartilha arquivos; o PDF foi baixado.");
+              if (r === "baixado")
+                setAviso("Este aparelho não compartilha arquivos; o PDF foi baixado.");
             })
           }
-          title={podeCompartilharArquivo() ? "Compartilhar pelo celular" : "Neste aparelho, o PDF é baixado"}
+          title={
+            podeCompartilharArquivo()
+              ? "Compartilhar pelo celular"
+              : "Neste aparelho, o PDF é baixado"
+          }
         >
-          <Share2 className="h-5 w-5" aria-hidden /> {busy === "compartilhar" ? "Preparando…" : "Compartilhar"}
+          <Share2 className="h-5 w-5" aria-hidden />{" "}
+          {busy === "compartilhar" ? "Preparando…" : "Compartilhar"}
         </button>
       </div>
-      {aviso && <p role="status" className="obra-aviso">{aviso}</p>}
-      {erro && <p role="alert" className="obra-alerta-erro">{erro}</p>}
+      {aviso && (
+        <p role="status" className="obra-aviso">
+          {aviso}
+        </p>
+      )}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
     </div>
   );
 }

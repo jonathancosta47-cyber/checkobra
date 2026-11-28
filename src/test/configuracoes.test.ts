@@ -14,14 +14,28 @@ import {
 
 describe("modelos de FVS", () => {
   it("valida nome e itens", () => {
-    expect(validarModelo({ nome: " ", itens: [{ texto: "a", criterio: "", exige_foto: false }] })).toMatch(/nome/);
+    expect(
+      validarModelo({ nome: " ", itens: [{ texto: "a", criterio: "", exige_foto: false }] }),
+    ).toMatch(/nome/);
     expect(validarModelo({ nome: "X", itens: [] })).toMatch(/ao menos um item/);
-    expect(validarModelo({ nome: "X", itens: [{ texto: "a", criterio: "", exige_foto: false }, { texto: " ", criterio: "", exige_foto: false }] })).toBe("O item 2 está sem descrição.");
-    expect(validarModelo({ nome: "X", itens: [{ texto: "a", criterio: "", exige_foto: true }] })).toBeNull();
+    expect(
+      validarModelo({
+        nome: "X",
+        itens: [
+          { texto: "a", criterio: "", exige_foto: false },
+          { texto: " ", criterio: "", exige_foto: false },
+        ],
+      }),
+    ).toBe("O item 2 está sem descrição.");
+    expect(
+      validarModelo({ nome: "X", itens: [{ texto: "a", criterio: "", exige_foto: true }] }),
+    ).toBeNull();
   });
 
   it("envia os itens limpos para o banco", () => {
-    expect(itensParaSalvar([{ id: "i", texto: " Prumo ", criterio: " 0,5 cm ", exige_foto: true }])).toEqual([{ texto: "Prumo", criterio: "0,5 cm", exige_foto: true }]);
+    expect(
+      itensParaSalvar([{ id: "i", texto: " Prumo ", criterio: " 0,5 cm ", exige_foto: true }]),
+    ).toEqual([{ texto: "Prumo", criterio: "0,5 cm", exige_foto: true }]);
   });
 
   it("FVS só oferece modelos ativos e atuais, da empresa antes dos padrão", () => {
@@ -54,7 +68,9 @@ describe("empreiteiros", () => {
 
   it("valida o cadastro", () => {
     expect(validarEmpreiteiro({ nome: "", cnpj: "", email: "" })).toMatch(/nome/);
-    expect(validarEmpreiteiro({ nome: "X", cnpj: "11.222.333/0001-82", email: "" })).toMatch(/CNPJ/);
+    expect(validarEmpreiteiro({ nome: "X", cnpj: "11.222.333/0001-82", email: "" })).toMatch(
+      /CNPJ/,
+    );
     expect(validarEmpreiteiro({ nome: "X", cnpj: "", email: "x@" })).toMatch(/E-mail/);
     expect(validarEmpreiteiro({ nome: "X", cnpj: "11222333000181", email: "a@b.co" })).toBeNull();
   });
@@ -66,10 +82,17 @@ describe("empreiteiros", () => {
       { nome: "Beta", servicos: ["alvenaria"], ativo: false },
     ];
     const r = empreiteirosParaServico(lista, "Alvenária");
-    expect(r.map((e) => [e.nome, e.executaServico])).toEqual([["Zeta", true], ["Alfa", false]]);
+    expect(r.map((e) => [e.nome, e.executaServico])).toEqual([
+      ["Zeta", true],
+      ["Alfa", false],
+    ]);
   });
 
   it("junta serviços sem repetir", () => {
-    expect(servicosUnicos([["Alvenaria", "pintura"], ["Pintura ", "Contrapiso"], [""]])).toEqual(["Alvenaria", "Contrapiso", "pintura"]);
+    expect(servicosUnicos([["Alvenaria", "pintura"], ["Pintura ", "Contrapiso"], [""]])).toEqual([
+      "Alvenaria",
+      "Contrapiso",
+      "pintura",
+    ]);
   });
 });

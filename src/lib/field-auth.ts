@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Páginas que abrem sem login.
 export const PUBLIC_PATHS = ["/login", "/redefinir-senha", "/entregas/senha"];
-export const isPublicPath = (path: string) => PUBLIC_PATHS.includes(path.replace(/\/+$/, "") || "/");
+export const isPublicPath = (path: string) =>
+  PUBLIC_PATHS.includes(path.replace(/\/+$/, "") || "/");
 
 export interface FieldSession {
   userId: string;
@@ -52,7 +53,9 @@ export function toFieldSession(s: Session | null): FieldSession | null {
   if (!s) return null;
   const email = s.user.email ?? "";
   const meta = s.user.user_metadata as { name?: unknown; full_name?: unknown } | undefined;
-  const name = [meta?.name, meta?.full_name].find((v): v is string => typeof v === "string" && !!v.trim());
+  const name = [meta?.name, meta?.full_name].find(
+    (v): v is string => typeof v === "string" && !!v.trim(),
+  );
   return { userId: s.user.id, email, name: name ?? email.split("@")[0] ?? email };
 }
 
@@ -63,8 +66,10 @@ export function mapAuthError(
 ): SignInError {
   if (error.code === "email_not_confirmed") return "email_not_confirmed";
   if (error.code === "weak_password") return "weak_password";
-  if (error.code === "user_already_exists" || error.code === "email_exists") return "already_registered";
-  if (error.code === "signup_disabled" || error.code === "email_provider_disabled") return "signup_disabled";
+  if (error.code === "user_already_exists" || error.code === "email_exists")
+    return "already_registered";
+  if (error.code === "signup_disabled" || error.code === "email_provider_disabled")
+    return "signup_disabled";
   if (error.status === 429 || error.code?.startsWith("over_")) return "rate_limited";
   if (error.code === "email_address_invalid") return "invalid_email";
   if (error.code === "invalid_credentials") return "wrong_credentials";
@@ -79,7 +84,10 @@ export async function signIn(
   const invalid = validateCredentials(email, password);
   if (invalid) return { error: invalid };
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     if (error) return { error: mapAuthError(error) };
     const session = toFieldSession(data.session);
     return session ? { session } : { error: "unavailable" };

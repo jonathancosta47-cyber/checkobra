@@ -16,7 +16,10 @@ vi.mock("@/integrations/supabase/client", () => {
     q["maybeSingle"] = async () => ({ data: { pdf_path: "e/emp/fvs/1-FVS.pdf" }, error: null });
     q["then"] = (ok: (v: unknown) => unknown) => {
       if (acao === "delete") ordem.push(`apagar ${tabela}`);
-      const data = acao === "delete" ? Array.from({ length: apagou.linhas }, () => ({ id: "fvs" })) : [{ storage_path: "e/emp/fvs/a.jpg" }];
+      const data =
+        acao === "delete"
+          ? Array.from({ length: apagou.linhas }, () => ({ id: "fvs" }))
+          : [{ storage_path: "e/emp/fvs/a.jpg" }];
       return Promise.resolve({ data, error: null }).then(ok);
     };
     return q;
@@ -46,7 +49,11 @@ describe("excluirInspecao", () => {
 
   it("remove fotos e PDF do Storage antes de apagar a FVS", async () => {
     expect(await excluirInspecao("fvs")).toBe(true);
-    expect(ordem).toEqual(["remover fvs-fotos: e/emp/fvs/a.jpg", "remover fvs-pdfs: e/emp/fvs/1-FVS.pdf", "apagar inspecoes"]);
+    expect(ordem).toEqual([
+      "remover fvs-fotos: e/emp/fvs/a.jpg",
+      "remover fvs-pdfs: e/emp/fvs/1-FVS.pdf",
+      "apagar inspecoes",
+    ]);
   });
 
   it("retorna false quando o banco recusa (sem permissão)", async () => {

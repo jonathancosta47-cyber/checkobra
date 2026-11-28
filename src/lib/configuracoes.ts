@@ -32,15 +32,24 @@ export function validarModelo(m: { nome: string; itens: ItemModelo[] }): string 
 
 // Itens no formato que a função salvar_modelo do banco espera.
 export const itensParaSalvar = (itens: ItemModelo[]) =>
-  itens.map((i) => ({ texto: i.texto.trim(), criterio: i.criterio.trim(), exige_foto: i.exige_foto }));
+  itens.map((i) => ({
+    texto: i.texto.trim(),
+    criterio: i.criterio.trim(),
+    exige_foto: i.exige_foto,
+  }));
 
 // Ordem de exibição: da empresa antes dos padrão; depois por nome.
 export const ordenarModelos = <T extends Pick<ModeloResumo, "empresa_id" | "nome">>(ms: T[]) =>
-  [...ms].sort((a, b) => Number(ehPadrao(a)) - Number(ehPadrao(b)) || a.nome.localeCompare(b.nome, "pt-BR"));
+  [...ms].sort(
+    (a, b) => Number(ehPadrao(a)) - Number(ehPadrao(b)) || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
 
 // Modelos que podem ser usados numa FVS nova: ativos e na versão atual.
-export const modelosParaFvs = <T extends Pick<ModeloResumo, "empresa_id" | "nome" | "ativo" | "atual">>(ms: T[]) =>
-  ordenarModelos(ms.filter((m) => m.ativo && m.atual));
+export const modelosParaFvs = <
+  T extends Pick<ModeloResumo, "empresa_id" | "nome" | "ativo" | "atual">,
+>(
+  ms: T[],
+) => ordenarModelos(ms.filter((m) => m.ativo && m.atual));
 
 export const moverItem = <T>(lista: T[], de: number, para: number): T[] => {
   if (para < 0 || para >= lista.length) return lista;
@@ -80,22 +89,32 @@ export function cnpjValido(v: string) {
   return dv(d.slice(0, 12)) === Number(d[12]) && dv(d.slice(0, 13)) === Number(d[13]);
 }
 
-export function validarEmpreiteiro(e: { nome: string; cnpj: string; email: string }): string | null {
+export function validarEmpreiteiro(e: {
+  nome: string;
+  cnpj: string;
+  email: string;
+}): string | null {
   if (!e.nome.trim()) return "Informe o nome do empreiteiro.";
   if (e.cnpj.trim() && !cnpjValido(e.cnpj)) return "CNPJ inválido. Confira os números.";
-  if (e.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.email.trim())) return "E-mail inválido.";
+  if (e.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.email.trim()))
+    return "E-mail inválido.";
   return null;
 }
 
 const normal = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 
 // Para a FVS: ativos, primeiro os que executam o serviço do modelo.
-export function empreiteirosParaServico<T extends Pick<Empreiteiro, "nome" | "servicos" | "ativo">>(lista: T[], servico: string) {
+export function empreiteirosParaServico<T extends Pick<Empreiteiro, "nome" | "servicos" | "ativo">>(
+  lista: T[],
+  servico: string,
+) {
   const alvo = normal(servico);
   const executa = (e: T) => !!alvo && e.servicos.some((s) => normal(s) === alvo);
   return lista
     .filter((e) => e.ativo)
-    .sort((a, b) => Number(executa(b)) - Number(executa(a)) || a.nome.localeCompare(b.nome, "pt-BR"))
+    .sort(
+      (a, b) => Number(executa(b)) - Number(executa(a)) || a.nome.localeCompare(b.nome, "pt-BR"),
+    )
     .map((e) => ({ ...e, executaServico: executa(e) }));
 }
 

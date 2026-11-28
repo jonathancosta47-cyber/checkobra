@@ -19,7 +19,16 @@ const auth = vi.hoisted(() => ({
 const from = vi.hoisted(() => (tabela: string) => {
   const resultado =
     tabela === "perfis"
-      ? { data: { id: "u1", nome: "Ana", papel: "admin_empresa", empresa_id: "emp", empresas: { nome: "Construtora Exemplo" } }, error: null }
+      ? {
+          data: {
+            id: "u1",
+            nome: "Ana",
+            papel: "admin_empresa",
+            empresa_id: "emp",
+            empresas: { nome: "Construtora Exemplo" },
+          },
+          error: null,
+        }
       : { data: [], error: null };
   const q: Record<string, unknown> = {};
   for (const m of ["select", "eq", "in", "order"]) q[m] = () => q;
@@ -33,9 +42,23 @@ import { AuthGate } from "@/components/AuthGate";
 import { isPublicPath } from "@/lib/field-auth";
 
 function renderAt(path: string) {
-  const root = createRootRoute({ component: () => <AuthGate><Outlet /></AuthGate> });
-  const home = createRoute({ getParentRoute: () => root, path: "/", component: () => <p>Página inicial</p> });
-  const login = createRoute({ getParentRoute: () => root, path: "/login", component: () => <p>Tela de login</p> });
+  const root = createRootRoute({
+    component: () => (
+      <AuthGate>
+        <Outlet />
+      </AuthGate>
+    ),
+  });
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <p>Página inicial</p>,
+  });
+  const login = createRoute({
+    getParentRoute: () => root,
+    path: "/login",
+    component: () => <p>Tela de login</p>,
+  });
   const router = createRouter({
     routeTree: root.addChildren([home, login]),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -57,7 +80,9 @@ describe("AuthGate", () => {
   });
 
   it("lets signed-in users through and shows who is signed in", async () => {
-    auth.getSession.mockResolvedValue({ data: { session: { user: { id: "u1", email: "a@b.co" } } } });
+    auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: "u1", email: "a@b.co" } } },
+    });
     renderAt("/");
     expect(await screen.findByText("Página inicial")).toBeInTheDocument();
     // o cabeçalho mostra a empresa da pessoa
@@ -70,7 +95,9 @@ describe("AuthGate", () => {
       notify = cb;
       return { data: { subscription: { unsubscribe: vi.fn() } } };
     }) as never);
-    auth.getSession.mockResolvedValue({ data: { session: { user: { id: "u1", email: "a@b.co" } } } });
+    auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: "u1", email: "a@b.co" } } },
+    });
     auth.signOut.mockImplementation(async () => {
       notify("SIGNED_OUT", null);
       return { error: null };
@@ -85,7 +112,9 @@ describe("AuthGate", () => {
   });
 
   it("no session bar on public pages", async () => {
-    auth.getSession.mockResolvedValue({ data: { session: { user: { id: "u1", email: "a@b.co" } } } });
+    auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: "u1", email: "a@b.co" } } },
+    });
     renderAt("/login");
     expect(await screen.findByText("Tela de login")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sair/i })).toBeNull();

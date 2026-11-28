@@ -136,9 +136,7 @@ export const DeliveryReport = forwardRef<HTMLElement, { delivery: Delivery }>(
           </section>
         )}
         <section data-pdf-block className="pb-3">
-          <h2 className="report-section-title">
-            Assinaturas
-          </h2>
+          <h2 className="report-section-title">Assinaturas</h2>
           <div className="grid gap-5 pb-2 sm:grid-cols-3">
             {d.signatures.map((s) => (
               <div key={s.role} data-pdf-block>
