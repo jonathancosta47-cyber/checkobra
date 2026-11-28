@@ -10,9 +10,16 @@ import {
   previstoEm,
   ROTULO_STATUS,
   rotuloMes,
+  type Avanco,
   type Tarefa,
 } from "@/lib/last-planner";
-import { marcasDeTempo, montarLob, type ItemLob, type ServicoLob } from "@/lib/linha-de-balanco";
+import {
+  marcasDeTempo,
+  montarLob,
+  rotuloDesvio,
+  type ItemLob,
+  type ServicoLob,
+} from "@/lib/linha-de-balanco";
 import { Pilulas } from "@/components/modulos";
 
 // Paleta categórica validada (8 cores, ordem fixa). Do 9º serviço em diante a cor se repete com
@@ -38,18 +45,30 @@ const ESCALAS = [
   { v: "dia" as const, l: "Dias", px: 22 },
 ];
 type Escala = (typeof ESCALAS)[number]["v"];
+type Vista = "planejado" | "real" | "ambos";
+const VISTAS: { v: Vista; l: string }[] = [
+  { v: "planejado", l: "Planejado" },
+  { v: "real", l: "Real" },
+  { v: "ambos", l: "Planejado x Real" },
+];
+const ALTURA_BARRA = 8;
+const ritmoTxt = (r: number | null) =>
+  r === null ? "—" : r.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 // Linha de balanço no formato de planejamento por localização: locais no eixo vertical (do último
 // pavimento ao térreo), tempo no horizontal; cada serviço é uma faixa inclinada que sobe pelos
-// pavimentos. A parte preenchida de cada barra é o executado; contorno vermelho = atrasada.
+// pavimentos. Em "Planejado x Real" a faixa planejada fica clara e a real (datas dos avanços) cheia,
+// logo abaixo, na mesma linha do pavimento; contorno vermelho = atrasada.
 export function LinhaDeBalanco({
   tarefas,
   locais,
   hoje,
+  avancos = [],
 }: {
   tarefas: Tarefa[];
   locais: Local[];
   hoje: string;
+  avancos?: Avanco[];
 }) {
   const navigate = useNavigate();
   const frentes = agrupadores(tarefas);
@@ -58,7 +77,7 @@ export function LinhaDeBalanco({
     () => [...frentes].sort((a, b) => comLocal(b) - comLocal(a))[0] ?? "",
   );
   const [escala, setEscala] = useState<Escala>("semana");
-  const [real, setReal] = useState(true);
+  const [vista, setVista] = useState<Vista>("ambos");
   const [ocultos, setOcultos] = useState<Set<string>>(new Set());
   const [foco, setFoco] = useState<{
     item: ItemLob;
@@ -68,8 +87,8 @@ export function LinhaDeBalanco({
   } | null>(null);
 
   const lob = useMemo(
-    () => montarLob(tarefas, locais, hoje, frente ? { agrupador: frente } : {}),
-    [tarefas, locais, hoje, frente],
+    () => montarLob(tarefas, locais, hoje, frente ? { agrupador: frente } : {}, avancos),
+    [tarefas, locais, hoje, frente, avancos],
   );
   const rolagem = useRef<HTMLDivElement>(null);
   const px = ESCALAS.find((e) => e.v === escala)!.px;
@@ -109,15 +128,9 @@ export function LinhaDeBalanco({
           ))}
         </select>
       </label>
-      <label className="flex min-h-12 items-center gap-2 text-sm font-bold text-obra-grafite">
-        <input
-          type="checkbox"
-          className="h-5 w-5 accent-[var(--obra-laranja-forte)]"
-          checked={real}
-          onChange={(e) => setReal(e.target.checked)}
-        />
-        Mostrar executado
-      </label>
+      <div className="w-full">
+        <Pilulas label="Mostrar" opcoes={VISTAS} valor={vista} onChange={setVista} />
+      </div>
       <div className="w-full">
         <Pilulas
           label="Escala de tempo"
@@ -146,6 +159,72 @@ export function LinhaDeBalanco({
   const rotularDireto = visiveis.length <= 12;
   const hojeX = hoje >= lob.inicio && hoje <= lob.fim ? xDe(hoje) + px / 2 : null;
   const grupos = new Set(lob.linhas.map((l) => l.grupo)).size > 1;
+  const verPlan = vista !== "real";
+  const verReal = vista !== "planejado";
+  // em "Planejado x Real" as duas barras dividem a linha: planejada em cima, real logo abaixo
+  const yPlan = (linha: number) => yCentro(linha) + (vista === "ambos" ? -5 : 0);
+  const yReal = (linha: number) => yCentro(linha) + (vista === "ambos" ? 5 : 0);
+
+  // Faixas inclinadas: ligam a barra de um local à do local seguinte (de baixo para cima).
+  const faixas = (s: ServicoLob, tipo: "plan" | "real") => {
+    const c = cor(s);
+    const datas = (it: ItemLob): [string, string] | null =>
+      tipo === "plan"
+        ? [it.tarefa.inicio, it.tarefa.termino]
+        : it.real.inicio && it.real.fim
+          ? [it.real.inicio, it.real.fim]
+          : null;
+    const y = tipo === "plan" ? yPlan : yReal;
+    const porLinha = s.itens
+      .filter((it) => datas(it))
+      .sort((a, b) => b.linha - a.linha || datas(a)![0].localeCompare(datas(b)![0]));
+    const clara = tipo === "plan" && vista === "ambos";
+    return (
+      <g key={`f-${tipo}-${s.chave}`} aria-hidden opacity={clara ? 0.55 : 1}>
+        {porLinha.slice(1).map((it, k) => {
+          const ant = porLinha[k]!;
+          if (ant.linha === it.linha) return null;
+          const [ai, af] = datas(ant)!;
+          const [ii, iff] = datas(it)!;
+          const pts = [
+            [xDe(ai), y(ant.linha)],
+            [xDe(af) + px, y(ant.linha)],
+            [xDe(iff) + px, y(it.linha)],
+            [xDe(ii), y(it.linha)],
+          ];
+          const traco =
+            tracejado(s) || (tipo === "real" && it.real.emAndamento) ? "4 3" : undefined;
+          return (
+            <g key={it.tarefa.id}>
+              <polygon
+                points={pts.map((p) => p.join(",")).join(" ")}
+                fill={c}
+                opacity={clara ? 0.07 : 0.13}
+              />
+              <line
+                x1={pts[0]![0]}
+                y1={pts[0]![1]}
+                x2={pts[3]![0]}
+                y2={pts[3]![1]}
+                stroke={c}
+                strokeWidth={clara ? 1.5 : 2}
+                strokeDasharray={traco}
+              />
+              <line
+                x1={pts[1]![0]}
+                y1={pts[1]![1]}
+                x2={pts[2]![0]}
+                y2={pts[2]![1]}
+                stroke={c}
+                strokeWidth={clara ? 1.5 : 2}
+                strokeDasharray={traco}
+              />
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
 
   const alternar = (chave: string) =>
     setOcultos((o) => {
@@ -255,56 +334,11 @@ export function LinhaDeBalanco({
             ))}
             <line x1={0} x2={largura} y1={CAB - 0.5} y2={CAB - 0.5} stroke="var(--obra-borda)" />
 
-            {/* faixas inclinadas: liga a barra de um local à do local seguinte (de baixo para cima) */}
-            {visiveis.map((s) => {
-              const c = cor(s);
-              const porLinha = [...s.itens].sort(
-                (a, b) => b.linha - a.linha || a.tarefa.inicio.localeCompare(b.tarefa.inicio),
-              );
-              return (
-                <g key={`f-${s.chave}`} aria-hidden>
-                  {porLinha.slice(1).map((it, k) => {
-                    const ant = porLinha[k]!;
-                    if (ant.linha === it.linha) return null;
-                    const pts = [
-                      [xDe(ant.tarefa.inicio), yCentro(ant.linha)],
-                      [xDe(ant.tarefa.termino) + px, yCentro(ant.linha)],
-                      [xDe(it.tarefa.termino) + px, yCentro(it.linha)],
-                      [xDe(it.tarefa.inicio), yCentro(it.linha)],
-                    ];
-                    return (
-                      <g key={it.tarefa.id}>
-                        <polygon
-                          points={pts.map((p) => p.join(",")).join(" ")}
-                          fill={c}
-                          opacity={0.13}
-                        />
-                        <line
-                          x1={pts[0]![0]}
-                          y1={pts[0]![1]}
-                          x2={pts[3]![0]}
-                          y2={pts[3]![1]}
-                          stroke={c}
-                          strokeWidth={2}
-                          strokeDasharray={tracejado(s) ? "4 3" : undefined}
-                        />
-                        <line
-                          x1={pts[1]![0]}
-                          y1={pts[1]![1]}
-                          x2={pts[2]![0]}
-                          y2={pts[2]![1]}
-                          stroke={c}
-                          strokeWidth={2}
-                          strokeDasharray={tracejado(s) ? "4 3" : undefined}
-                        />
-                      </g>
-                    );
-                  })}
-                </g>
-              );
-            })}
+            {/* faixas inclinadas: planejada (clara) e real (cheia) */}
+            {verPlan && visiveis.map((s) => faixas(s, "plan"))}
+            {verReal && visiveis.map((s) => faixas(s, "real"))}
 
-            {/* barras de cada tarefa (planejado claro, executado cheio) */}
+            {/* barras de cada tarefa: planejada (contorno e preenchimento leve) e real (cheia) */}
             {visiveis.map((s) => {
               const c = cor(s);
               return (
@@ -312,54 +346,76 @@ export function LinhaDeBalanco({
                   {s.itens.map((it) => {
                     const x = xDe(it.tarefa.inicio);
                     const w = (diasEntre(it.tarefa.inicio, it.tarefa.termino) + 1) * px;
-                    const y = yCentro(it.linha) - 5;
+                    const r = it.real;
+                    const xr = r.inicio ? xDe(r.inicio) : null;
+                    const wr = r.inicio && r.fim ? (diasEntre(r.inicio, r.fim) + 1) * px : 0;
                     const atrasada = it.status === "atrasado";
+                    const contorno = atrasada ? "var(--obra-nc)" : tracejado(s) ? c : undefined;
+                    const yTopo = yCentro(it.linha) - LINHA / 2 + 2;
+                    const xMin = Math.min(x, xr ?? x);
+                    const xMax = Math.max(x + w, xr !== null ? xr + wr : x + w);
+                    const abrir = () =>
+                      navigate({ to: "/planejamento/$id", params: { id: it.tarefa.id } });
+                    const focar = () =>
+                      setFoco({ item: it, servico: s, x: (xMin + xMax) / 2, y: yTopo });
+                    const realTxt = r.inicio
+                      ? `${dataBr(r.inicio)} a ${r.termino ? dataBr(r.termino) : "em andamento"}`
+                      : "não iniciada";
                     return (
                       <g
                         key={it.tarefa.id}
                         className="cursor-pointer"
-                        onMouseEnter={() => setFoco({ item: it, servico: s, x: x + w / 2, y })}
-                        onFocus={() => setFoco({ item: it, servico: s, x: x + w / 2, y })}
+                        onMouseEnter={focar}
+                        onFocus={focar}
                         onBlur={() => setFoco(null)}
-                        onClick={() =>
-                          navigate({ to: "/planejamento/$id", params: { id: it.tarefa.id } })
-                        }
+                        onClick={abrir}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter")
-                            navigate({ to: "/planejamento/$id", params: { id: it.tarefa.id } });
+                          if (e.key === "Enter") abrir();
                         }}
                         tabIndex={0}
                         role="link"
-                        aria-label={`${s.nome}, ${lob.linhas[it.linha]!.rotulo}: ${dataBr(it.tarefa.inicio)} a ${dataBr(it.tarefa.termino)}, executado ${Math.round(it.tarefa.executado)}%, ${ROTULO_STATUS[it.status]}`}
+                        aria-label={`${s.nome}, ${lob.linhas[it.linha]!.rotulo}: planejado ${dataBr(it.tarefa.inicio)} a ${dataBr(it.tarefa.termino)}; real ${realTxt}; ${ROTULO_STATUS[it.status]}`}
                       >
-                        {/* área de toque maior que a barra */}
+                        {/* área de toque: a linha do pavimento sobre as duas barras */}
                         <rect
-                          x={x - 2}
-                          y={y - 8}
-                          width={Math.max(w + 4, 16)}
-                          height={26}
+                          x={xMin - 2}
+                          y={yTopo}
+                          width={Math.max(xMax - xMin + 4, 16)}
+                          height={LINHA - 4}
                           fill="transparent"
                         />
-                        <rect
-                          x={x}
-                          y={y}
-                          width={Math.max(w, 2)}
-                          height={10}
-                          rx={3}
-                          fill={c}
-                          opacity={real ? 0.35 : 0.9}
-                          stroke={atrasada ? "var(--obra-nc)" : tracejado(s) ? c : "none"}
-                          strokeWidth={atrasada ? 2 : 1.5}
-                          strokeDasharray={!atrasada && tracejado(s) ? "3 2" : undefined}
-                        />
-                        {real && it.tarefa.executado > 0 && (
+                        {verPlan && (
                           <rect
                             x={x}
-                            y={y}
-                            width={Math.max((w * it.tarefa.executado) / 100, 2)}
-                            height={10}
+                            y={yPlan(it.linha) - ALTURA_BARRA / 2}
+                            width={Math.max(w, 2)}
+                            height={ALTURA_BARRA}
                             rx={3}
                             fill={c}
+                            fillOpacity={vista === "ambos" ? 0.18 : 0.9}
+                            stroke={vista === "ambos" ? (contorno ?? c) : (contorno ?? "none")}
+                            strokeWidth={atrasada ? 2 : 1.2}
+                            strokeDasharray={!atrasada && tracejado(s) ? "3 2" : undefined}
+                          />
+                        )}
+                        {verReal && xr !== null && (
+                          <rect
+                            x={xr}
+                            y={yReal(it.linha) - ALTURA_BARRA / 2}
+                            width={Math.max(wr, 2)}
+                            height={ALTURA_BARRA}
+                            rx={3}
+                            fill={c}
+                            fillOpacity={r.emAndamento ? 0.55 : 1}
+                            stroke={
+                              vista === "real" && atrasada
+                                ? "var(--obra-nc)"
+                                : r.emAndamento
+                                  ? c
+                                  : "none"
+                            }
+                            strokeWidth={vista === "real" && atrasada ? 2 : 1.5}
+                            strokeDasharray={r.emAndamento ? "4 2" : undefined}
                           />
                         )}
                       </g>
@@ -438,7 +494,7 @@ export function LinhaDeBalanco({
               className="pointer-events-none absolute z-20 w-60 -translate-x-1/2 rounded-xl bg-obra-grafite p-3 text-xs text-white shadow-obra"
               style={{
                 left: Math.min(Math.max(foco.x, 120), largura - 120),
-                top: foco.y > altura / 2 ? foco.y - 112 : foco.y + 18,
+                top: foco.y > altura / 2 ? foco.y - 150 : foco.y + LINHA,
               }}
             >
               <p className="flex items-center gap-1.5 font-extrabold">
@@ -450,8 +506,21 @@ export function LinhaDeBalanco({
               </p>
               <p className="opacity-80">{lob.linhas[foco.item.linha]!.rotulo}</p>
               <p className="mt-1">
-                {dataBr(foco.item.tarefa.inicio)} a {dataBr(foco.item.tarefa.termino)}
+                Planejado {dataCurta(foco.item.tarefa.inicio)}–{dataCurta(foco.item.tarefa.termino)}
               </p>
+              <p>
+                Real{" "}
+                {foco.item.real.inicio
+                  ? `${dataCurta(foco.item.real.inicio)}–${foco.item.real.termino ? dataCurta(foco.item.real.termino) : "em andamento"}`
+                  : "não iniciada"}
+              </p>
+              {foco.item.real.inicio && (
+                <p>
+                  Desvio: início {rotuloDesvio(foco.item.desvio.inicio)}
+                  {foco.item.desvio.termino !== null &&
+                    ` · término ${rotuloDesvio(foco.item.desvio.termino)}`}
+                </p>
+              )}
               <p>
                 Executado <strong>{Math.round(foco.item.tarefa.executado)}%</strong> · previsto{" "}
                 {Math.round(previstoEm(foco.item.tarefa, hoje))}%
@@ -500,8 +569,21 @@ export function LinhaDeBalanco({
                     <span className="block text-[11px] text-obra-suave">
                       {pct0(s.executado)} executado · {s.itens.length}{" "}
                       {s.itens.length === 1 ? "local" : "locais"}
-                      {s.ritmo !== null &&
-                        ` · ${s.ritmo.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} pav./sem.`}
+                      {(s.ritmo !== null || s.ritmoReal !== null) &&
+                        ` · ritmo ${ritmoTxt(s.ritmo)} plan. / ${ritmoTxt(s.ritmoReal)} real pav./sem.`}
+                      {s.desvioMedioTermino !== null && (
+                        <span
+                          className={
+                            s.desvioMedioTermino > 0.5 ? "font-bold text-obra-nc" : undefined
+                          }
+                        >
+                          {" "}
+                          · término{" "}
+                          {Math.abs(s.desvioMedioTermino) < 0.5
+                            ? "no prazo"
+                            : `${s.desvioMedioTermino > 0 ? "+" : "−"}${Math.abs(s.desvioMedioTermino).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} d em média`}
+                        </span>
+                      )}
                       {s.atrasados > 0 && (
                         <span className="font-bold text-obra-nc">
                           {" "}
@@ -516,9 +598,10 @@ export function LinhaDeBalanco({
           })}
         </ul>
         <p className="text-xs text-obra-suave">
-          Barra clara = planejado; parte cheia = executado; contorno vermelho = atrasada. A
-          inclinação da faixa é o ritmo (pavimentos por semana): faixas paralelas mostram serviços
-          balanceados; faixas que se cruzam indicam conflito de frentes.
+          Barra clara = planejado; barra cheia logo abaixo = real (do primeiro avanço à conclusão);
+          real tracejado = em andamento até hoje; contorno vermelho = atrasada. A inclinação da
+          faixa é o ritmo (pavimentos por semana): faixas paralelas mostram serviços balanceados;
+          faixas que se cruzam indicam conflito de frentes.
         </p>
       </div>
     </section>

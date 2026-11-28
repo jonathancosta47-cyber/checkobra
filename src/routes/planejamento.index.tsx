@@ -107,7 +107,14 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               hoje={hoje}
             />
           )}
-          {aba === "lob" && <LinhaDeBalanco tarefas={dados.tarefas} locais={locais} hoje={hoje} />}
+          {aba === "lob" && (
+            <LinhaDeBalanco
+              tarefas={dados.tarefas}
+              avancos={dados.avancos}
+              locais={locais}
+              hoje={hoje}
+            />
+          )}
           {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} />}
           {aba === "restricoes" && (
             <ListaRestricoes
