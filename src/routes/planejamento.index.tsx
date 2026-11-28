@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { CalendarRange, ShieldAlert } from "lucide-react";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
-import type { Empreendimento } from "@/lib/empreendimentos";
+import type { Empreendimento, Local } from "@/lib/empreendimentos";
+import { listarLocais } from "@/lib/empreendimentos-store";
+import { LinhaDeBalanco } from "@/components/LinhaDeBalanco";
 import {
   carregarPlanejamento,
   concluirRestricao,
@@ -49,9 +51,10 @@ function Page() {
   );
 }
 
-type Aba = "painel" | "tarefas" | "restricoes";
+type Aba = "painel" | "lob" | "tarefas" | "restricoes";
 const ABAS: { v: Aba; l: string }[] = [
   { v: "painel", l: "Painel" },
+  { v: "lob", l: "Linha de balanço" },
   { v: "tarefas", l: "Tarefas" },
   { v: "restricoes", l: "Restrições" },
 ];
@@ -61,8 +64,12 @@ function Planejador({ emp }: { emp: Empreendimento }) {
   const [dados, setDados] = useState<Planejamento | null>(null);
   const [erro, setErro] = useState("");
   const [aba, setAba] = useState<Aba>("painel");
+  const [locais, setLocais] = useState<Local[]>([]);
 
   useEffect(() => {
+    listarLocais([emp.id])
+      .then(setLocais)
+      .catch(() => setLocais([]));
     carregarPlanejamento(emp.id)
       .then(setDados)
       .catch(() => setErro("Não foi possível carregar o planejamento. Verifique a internet."));
@@ -94,6 +101,7 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               hoje={hoje}
             />
           )}
+          {aba === "lob" && <LinhaDeBalanco tarefas={dados.tarefas} locais={locais} hoje={hoje} />}
           {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} />}
           {aba === "restricoes" && (
             <ListaRestricoes
