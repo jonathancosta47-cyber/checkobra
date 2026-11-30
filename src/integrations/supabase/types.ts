@@ -2694,6 +2694,101 @@ export type Database = {
           },
         ];
       };
+      seq_atividades: {
+        Row: {
+          ativo: boolean;
+          codigo: string;
+          depende: string[];
+          dias: number;
+          empresa_id: string;
+          frente: string;
+          nome: string;
+          nota: string;
+          ordem: number;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          codigo: string;
+          depende?: string[];
+          dias?: number;
+          empresa_id?: string;
+          frente: string;
+          nome: string;
+          nota?: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          codigo?: string;
+          depende?: string[];
+          dias?: number;
+          empresa_id?: string;
+          frente?: string;
+          nome?: string;
+          nota?: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "seq_atividades_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "seq_atividades_empresa_id_frente_fkey";
+            columns: ["empresa_id", "frente"];
+            isOneToOne: false;
+            referencedRelation: "seq_frentes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      seq_frentes: {
+        Row: {
+          ativo: boolean;
+          descricao: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          por_pavimento: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          descricao?: string;
+          empresa_id?: string;
+          id: string;
+          nome: string;
+          ordem?: number;
+          por_pavimento?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          descricao?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          por_pavimento?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "seq_frentes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sinapi_composicao_itens: {
         Row: {
           coeficiente: number;
@@ -2974,6 +3069,10 @@ export type Database = {
           p_servico: string;
         };
         Returns: string;
+      };
+      salvar_sequenciamento: {
+        Args: { p_atividades: Json; p_frentes: Json };
+        Returns: undefined;
       };
       sou_super_admin: { Args: never; Returns: boolean };
       tem_papel: {

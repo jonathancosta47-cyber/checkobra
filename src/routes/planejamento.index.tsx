@@ -1,5 +1,6 @@
+import { caminhoDoLocal, nomeDoCaminho } from "@/lib/empreendimentos";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { CalendarRange, ShieldAlert } from "lucide-react";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import type { Empreendimento, Local } from "@/lib/empreendimentos";
@@ -129,7 +130,7 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               hoje={hoje}
             />
           )}
-          {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} />}
+          {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} locais={locais} />}
           {aba === "restricoes" && (
             <ListaRestricoes
               dados={dados}
@@ -147,12 +148,31 @@ function Planejador({ emp }: { emp: Empreendimento }) {
   );
 }
 
-function ListaTarefas({ dados, hoje }: { dados: Planejamento; hoje: string }) {
+function ListaTarefas({
+  dados,
+  hoje,
+  locais,
+}: {
+  dados: Planejamento;
+  hoje: string;
+  locais: Local[];
+}) {
+  // ordem dos locais na estrutura (torre › pavimento › unidade), para desempatar dentro da atividade
+  const ordemLocal = useMemo(
+    () =>
+      new Map(
+        [...locais]
+          .map((l) => ({ id: l.id, nome: nomeDoCaminho(caminhoDoLocal(locais, l.id)) }))
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }))
+          .map((l, k) => [l.id, k]),
+      ),
+    [locais],
+  );
   const [q, setQ] = useState("");
   const [periodo, setPeriodo] = useState<Periodo>("proximas");
   const [status, setStatus] = useState<StatusTarefa | "todos">("todos");
   const [agrupador, setAgrupador] = useState("");
-  const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje);
+  const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje, ordemLocal);
   const pendentes = new Map<string, number>();
   for (const r of dados.restricoes)
     if (statusDaRestricao(r, hoje) !== "concluida")

@@ -7,7 +7,7 @@ import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { caminhoDoLocal, filhosDe, nomeDoCaminho, type Local } from "@/lib/empreendimentos";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import { listarEmpreiteiros } from "@/lib/configuracoes-store";
-import { ATIVIDADES, FRENTES, atividade } from "@/lib/sequenciamento-padrao";
+import { ATIVIDADES, FRENTES, atividade } from "@/lib/sequenciamento";
 import { dataBr, hojeLocal, menor } from "@/lib/last-planner";
 import { baixarArquivo } from "@/lib/pdf";
 import { apagarImportadas, desfazerImportacao, importarTarefas } from "@/lib/importacao-store";

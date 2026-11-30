@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { definirAtividadesDoModelo, lerAtividadesDoModelo } from "@/lib/configuracoes-store";
-import {
-  atividadesDaFrente,
-  FRENTES,
-  rotuloAtividade,
-  type Frente,
-} from "@/lib/sequenciamento-padrao";
+import { atividadesDaFrente, FRENTES, rotuloAtividade, type Frente } from "@/lib/sequenciamento";
 
 // Liga o modelo de FVS às atividades do sequenciamento executivo: nas tarefas dessas atividades
 // o Last Planner recomenda este modelo ao abrir a FVS.

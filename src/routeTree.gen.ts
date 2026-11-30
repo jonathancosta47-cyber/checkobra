@@ -26,6 +26,7 @@ import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configur
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
 import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes.insumos'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
+import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
 import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
 import { Route as EntregasIndexRouteImport } from './routes/entregas.index'
@@ -48,6 +49,7 @@ import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.ind
 import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
 import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
 import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento.sequencia'
+import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
@@ -151,6 +153,12 @@ const ConfiguracoesPadraoRoute = ConfiguracoesPadraoRouteImport.update({
   path: '/configuracoes/padrao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesSequenciamentoRoute =
+  ConfiguracoesSequenciamentoRouteImport.update({
+    id: '/configuracoes/sequenciamento',
+    path: '/configuracoes/sequenciamento',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesSinapiRoute = ConfiguracoesSinapiRouteImport.update({
   id: '/configuracoes/sinapi',
   path: '/configuracoes/sinapi',
@@ -261,6 +269,11 @@ const PlanejamentoSequenciaRoute = PlanejamentoSequenciaRouteImport.update({
   path: '/planejamento/sequencia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
+  id: '/sequenciamento/$codigo',
+  path: '/sequenciamento/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
   id: '/vistorias/',
   path: '/vistorias/',
@@ -360,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
@@ -377,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
@@ -416,6 +431,7 @@ export interface FileRoutesByTo {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
@@ -433,6 +449,7 @@ export interface FileRoutesByTo {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at': typeof AtIndexRoute
@@ -473,6 +490,7 @@ export interface FileRoutesById {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
@@ -490,6 +508,7 @@ export interface FileRoutesById {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
@@ -531,6 +550,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
@@ -548,6 +568,7 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at/'
@@ -587,6 +608,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
@@ -604,6 +626,7 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at'
@@ -643,6 +666,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
     | '/entregas/$id'
@@ -660,6 +684,7 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at/'
@@ -700,6 +725,7 @@ export interface RootRouteChildren {
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesInsumosRoute: typeof ConfiguracoesInsumosRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
+  ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
   EntregasIdRoute: typeof EntregasIdRoute
@@ -717,6 +743,7 @@ export interface RootRouteChildren {
   PlanejamentoIdRoute: typeof PlanejamentoIdRoute
   PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
   PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
+  SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   AtIndexRoute: typeof AtIndexRoute
@@ -860,6 +887,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/padrao'
       fullPath: '/configuracoes/padrao'
       preLoaderRoute: typeof ConfiguracoesPadraoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/sequenciamento': {
+      id: '/configuracoes/sequenciamento'
+      path: '/configuracoes/sequenciamento'
+      fullPath: '/configuracoes/sequenciamento'
+      preLoaderRoute: typeof ConfiguracoesSequenciamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/sinapi': {
@@ -1016,6 +1050,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanejamentoSequenciaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sequenciamento/$codigo': {
+      id: '/sequenciamento/$codigo'
+      path: '/sequenciamento/$codigo'
+      fullPath: '/sequenciamento/$codigo'
+      preLoaderRoute: typeof SequenciamentoCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vistorias/': {
       id: '/vistorias/'
       path: '/vistorias'
@@ -1140,6 +1181,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesInsumosRoute: ConfiguracoesInsumosRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
+  ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
   EntregasIdRoute: EntregasIdRoute,
@@ -1157,6 +1199,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejamentoIdRoute: PlanejamentoIdRoute,
   PlanejamentoNovaRoute: PlanejamentoNovaRoute,
   PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
+  SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
   AtIndexRoute: AtIndexRoute,

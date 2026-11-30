@@ -18,7 +18,7 @@ import {
 import type { RegraSla } from "@/lib/assistencia";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { reais } from "@/lib/moeda";
-import { rotuloAtividade } from "@/lib/sequenciamento-padrao";
+import { rotuloAtividade } from "@/lib/sequenciamento";
 
 // Painel da AT (mesmas regras de gráfico do Last Planner: barras horizontais finas com o valor
 // escrito ao lado, uma cor por papel, rótulos em texto, descrição para leitores de tela).

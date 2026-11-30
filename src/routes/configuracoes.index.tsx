@@ -8,6 +8,7 @@ import {
   FileUp,
   Globe,
   HardHat,
+  ListOrdered,
   Package,
   Headset,
   type LucideIcon,
@@ -28,6 +29,7 @@ type Opcao = {
     | "/configuracoes/importacoes"
     | "/configuracoes/sinapi"
     | "/configuracoes/insumos"
+    | "/configuracoes/sequenciamento"
     | "/configuracoes/assistencia"
     | "/relatorios"
     | "/configuracoes/padrao";
@@ -53,6 +55,12 @@ const OPCOES: Opcao[] = [
     titulo: "Assistência técnica",
     desc: "Sistemas, prazos de garantia e SLA dos chamados",
     Icone: Headset,
+  },
+  {
+    to: "/configuracoes/sequenciamento",
+    titulo: "Sequenciamento executivo",
+    desc: "Frentes e atividades que organizam orçamento, Planejar e FVS",
+    Icone: ListOrdered,
   },
   {
     to: "/configuracoes/insumos",

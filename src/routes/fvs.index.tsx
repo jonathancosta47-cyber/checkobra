@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { listarInspecoes, listarModelos } from "@/lib/fvs-store";
-import { modeloCobre } from "@/lib/fvs-planejamento";
-import { rotuloAtividade } from "@/lib/sequenciamento-padrao";
+import { atividadePrincipal, modeloCobre } from "@/lib/fvs-planejamento";
+import { agruparPorSequencia, rotuloAtividade } from "@/lib/sequenciamento";
 import { numeroFvs, type InspecaoResumo } from "@/lib/fvs-db";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import {
@@ -67,12 +67,17 @@ function ListaFvs({ emp, atividade }: { emp: Empreendimento; atividade?: string 
   const [status, setStatus] = useState<FiltroStatusFvs>("todas");
   const [modelo, setModelo] = useState("");
   const [modelosDaAtividade, setModelosDaAtividade] = useState<Set<string> | null>(null);
+  const [visao, setVisao] = useState<"lista" | "atividade">("lista");
+  const [codigosDoModelo, setCodigosDoModelo] = useState<Map<string, string[]>>(new Map());
 
   useEffect(() => {
     listarInspecoes(emp.id)
       .then(setList)
       .catch(() => setErro("Não foi possível carregar as FVS."))
       .finally(() => setCarregando(false));
+    listarModelos()
+      .then((ms) => setCodigosDoModelo(new Map(ms.map((m) => [m.nome, m.codigos_sequencia ?? []]))))
+      .catch(() => undefined);
     if (atividade)
       listarModelos()
         .then((ms) =>
@@ -101,9 +106,18 @@ function ListaFvs({ emp, atividade }: { emp: Empreendimento; atividade?: string 
             <p className="text-xs font-bold text-obra-suave">FVS da atividade</p>
             <p className="font-extrabold text-obra-grafite">{rotuloAtividade(atividade)}</p>
           </div>
-          <Link to="/fvs" className="obra-btn-claro shrink-0 text-sm">
-            Ver todas
-          </Link>
+          <div className="flex shrink-0 flex-col gap-1">
+            <Link
+              to="/sequenciamento/$codigo"
+              params={{ codigo: atividade }}
+              className="obra-btn-claro text-sm"
+            >
+              Visão da atividade
+            </Link>
+            <Link to="/fvs" className="obra-btn-claro text-sm">
+              Ver todas
+            </Link>
+          </div>
         </div>
       )}
 
@@ -140,7 +154,18 @@ function ListaFvs({ emp, atividade }: { emp: Empreendimento; atividade?: string 
         </p>
       ) : (
         <>
-          <p className="mb-3 mt-4 text-sm font-bold text-obra-suave">
+          <div className="mt-4">
+            <Pilulas
+              label="Visão das FVS"
+              opcoes={[
+                { v: "lista" as const, l: "Mais recentes" },
+                { v: "atividade" as const, l: "Por atividade" },
+              ]}
+              valor={visao}
+              onChange={setVisao}
+            />
+          </div>
+          <p className="mb-3 mt-3 text-sm font-bold text-obra-suave">
             {lista.length} de {list.length} fichas
           </p>
           {lista.length === 0 ? (
@@ -153,6 +178,63 @@ function ListaFvs({ emp, atividade }: { emp: Empreendimento; atividade?: string 
                   : "Toque no + para preencher a primeira."
               }
             />
+          ) : visao === "atividade" ? (
+            <div className="space-y-5">
+              {(() => {
+                const g = agruparPorSequencia(lista, (i) =>
+                  atividadePrincipal(codigosDoModelo.get(i.modelo)),
+                );
+                const cards = (xs: typeof lista) => (
+                  <ul className="grid gap-4 sm:grid-cols-2">
+                    {xs.map((i) => (
+                      <CardItem
+                        key={i.id}
+                        modulo="fvs"
+                        id={i.id}
+                        numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
+                        titulo={i.modelo || "Sem modelo"}
+                        detalhe={i.local || "—"}
+                        etiqueta={
+                          i.nc ? (
+                            <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
+                          ) : i.status === "rascunho" ? (
+                            <Etiqueta tom="andamento">Em andamento</Etiqueta>
+                          ) : (
+                            <Etiqueta tom="ok">Conforme</Etiqueta>
+                          )
+                        }
+                        progresso={progressoFvs(i)}
+                      />
+                    ))}
+                  </ul>
+                );
+                return (
+                  <>
+                    {g.grupos.map((f) => (
+                      <section key={f.frente} className="space-y-3" aria-label={f.nome}>
+                        <h2 className="text-base font-extrabold text-obra-grafite">{f.nome}</h2>
+                        {f.atividades.map((a) => (
+                          <div key={a.codigo} className="space-y-2">
+                            <p className="text-sm font-bold text-obra-suave">
+                              {a.nome} ({a.itens.length})
+                            </p>
+                            {cards(a.itens)}
+                          </div>
+                        ))}
+                      </section>
+                    ))}
+                    {g.semAtividade.length > 0 && (
+                      <section className="space-y-2" aria-label="Sem atividade">
+                        <h2 className="text-base font-extrabold text-obra-grafite">
+                          Modelos sem atividade
+                        </h2>
+                        {cards(g.semAtividade)}
+                      </section>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {lista.map((i) => (

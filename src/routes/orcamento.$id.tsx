@@ -35,7 +35,8 @@ import {
   type Desfazer,
   type Posicao,
 } from "@/lib/orcamento-edicao";
-import { ArrowDown, ArrowUp, ListChecks, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ListChecks, ListOrdered, Undo2 } from "lucide-react";
+import { MontarPorSequencia, OrcamentoPorSequencia } from "@/components/OrcamentoPorSequencia";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { PlanilhaOrcamento } from "@/components/PlanilhaOrcamento";
 import { ResumoOrcamento } from "@/components/ResumoOrcamento";
@@ -79,7 +80,7 @@ import {
 import { rotuloReferencia } from "@/lib/sinapi";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { sugerirAtividade } from "@/lib/importar-cronograma";
-import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento-padrao";
+import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento";
 import { centavos, multiplicar, percentual, qtd7, quantidade, reais } from "@/lib/moeda";
 import { baixarArquivo, compartilharArquivo } from "@/lib/pdf";
 import { hojeLocal } from "@/lib/last-planner";
@@ -107,7 +108,7 @@ function Page() {
 }
 
 type Aba = "planilha" | "resumo" | "fisico";
-type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia";
+type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia" | "sequenciamento";
 const numeroBr = (v: string) => {
   const n = lerNumero(v);
   return n === null || Number.isNaN(n) ? null : n;
@@ -131,6 +132,7 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
   const [confirmarAprovacao, setConfirmarAprovacao] = useState(false);
   const [marcados, setMarcados] = useState<Set<string> | null>(null); // null = fora do modo seleção
   const [pilha, setPilha] = useState<Desfazer<ItemOrcamento>[]>([]);
+  const [visao, setVisao] = useState<"numeracao" | "sequencia">("numeracao");
 
   const recarregar = useCallback(async () => {
     try {
@@ -551,6 +553,13 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               <button
                 type="button"
                 className="obra-btn-claro text-sm"
+                onClick={() => setPainel("sequenciamento")}
+              >
+                <ListOrdered className="h-4 w-4" aria-hidden /> Montar pelo sequenciamento
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
                 aria-pressed={marcados !== null}
                 onClick={() => {
                   setSelecionado(null);
@@ -680,25 +689,82 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               }}
             />
           )}
-          <PlanilhaOrcamento
-            etapaInicial={etapaInicial}
-            raiz={calc.raiz}
-            totais={calc.totais}
-            editavel={editavel}
-            selecionado={selecionado}
-            marcados={marcados ?? undefined}
-            onSelecionar={(sid) => {
-              if (!marcados) return setSelecionado(sid);
-              if (!sid) return;
-              setMarcados((m) => {
-                const n = new Set(m);
-                if (n.has(sid)) n.delete(sid);
-                else n.add(sid);
-                return n;
-              });
-            }}
-            onQuantidade={(itemId, q) => void atualizarItem(itemId, { quantidade: q })}
-          />
+          {painel === "sequenciamento" && editavel && (
+            <MontarPorSequencia
+              referenciaId={orc.referencia_sinapi_id}
+              onFechar={() => setPainel(null)}
+              onCriar={async (novas) => {
+                const ids = new Map(novas.map((l) => [l.chave, crypto.randomUUID()]));
+                const contagem = new Map<string | null, number>();
+                const base = proximaOrdem(itens, null);
+                const linhas = novas.map((l) => {
+                  const pai = l.pai ? ids.get(l.pai)! : null;
+                  const ordem = (contagem.get(pai) ?? (pai ? 0 : base - 1)) + 1;
+                  contagem.set(pai, ordem);
+                  return {
+                    id: ids.get(l.chave)!,
+                    pai_id: pai,
+                    ordem,
+                    nivel: pai ? 2 : 1,
+                    tipo: l.tipo,
+                    descricao: l.descricao,
+                    codigo_sequencia: l.codigo_sequencia,
+                    fonte: l.fonte,
+                    codigo: l.codigo,
+                    unidade: l.unidade,
+                    custo_unitario: l.custo_unitario,
+                    quantidade: 0,
+                  };
+                });
+                await criarItens(id, linhas);
+                // grava a numeração (1, 1.1...) das linhas novas junto com as que já havia
+                await numerar([...itens, ...(linhas as unknown as ItemOrcamento[])]);
+                setPainel(null);
+                setAviso(
+                  `${linhas.length} linhas criadas pelo sequenciamento. Preencha as quantidades.`,
+                );
+                await recarregar();
+              }}
+            />
+          )}
+          <div className="obra-card p-2">
+            <Pilulas
+              label="Visão da planilha"
+              opcoes={[
+                { v: "numeracao" as const, l: "Por numeração" },
+                { v: "sequencia" as const, l: "Por sequenciamento" },
+              ]}
+              valor={visao}
+              onChange={setVisao}
+            />
+          </div>
+          {visao === "sequencia" ? (
+            <OrcamentoPorSequencia
+              linhas={todasAsLinhas(calc.raiz)}
+              editavel={editavel}
+              onLigar={(itemId, codigo) => void atualizarItem(itemId, { codigo_sequencia: codigo })}
+            />
+          ) : (
+            <PlanilhaOrcamento
+              etapaInicial={etapaInicial}
+              raiz={calc.raiz}
+              totais={calc.totais}
+              editavel={editavel}
+              selecionado={selecionado}
+              marcados={marcados ?? undefined}
+              onSelecionar={(sid) => {
+                if (!marcados) return setSelecionado(sid);
+                if (!sid) return;
+                setMarcados((m) => {
+                  const n = new Set(m);
+                  if (n.has(sid)) n.delete(sid);
+                  else n.add(sid);
+                  return n;
+                });
+              }}
+              onQuantidade={(itemId, q) => void atualizarItem(itemId, { quantidade: q })}
+            />
+          )}
           {!editavel && (
             <p className="text-sm text-obra-suave">
               Orçamento aprovado: para mudar, toque em <strong>Duplicar como nova versão</strong>{" "}

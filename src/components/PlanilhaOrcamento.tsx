@@ -12,7 +12,7 @@ import {
 } from "@/lib/orcamento";
 import { percentual, quantidade, reais, valor2 } from "@/lib/moeda";
 import { lerNumero } from "@/lib/importar-cronograma";
-import { atividade } from "@/lib/sequenciamento-padrao";
+import { atividade } from "@/lib/sequenciamento";
 
 type Coluna = "custoUnit" | "precoUnit" | "percentual" | "atividade";
 const COLUNAS: { v: Coluna; l: string }[] = [

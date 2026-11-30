@@ -30,7 +30,7 @@ import {
   type RegraSla,
   type UnidadeSla,
 } from "@/lib/assistencia";
-import { ATIVIDADES, nomeFrente, rotuloAtividade } from "@/lib/sequenciamento-padrao";
+import { ATIVIDADES, nomeFrente, rotuloAtividade } from "@/lib/sequenciamento";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";

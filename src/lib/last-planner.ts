@@ -4,6 +4,8 @@
 import type { Database } from "@/integrations/supabase/types";
 
 type Tabelas = Database["public"]["Tables"];
+import { compararPorSequencia } from "./sequenciamento";
+
 export type Tarefa = Pick<
   Tabelas["lp_tarefas"]["Row"],
   | "id"
@@ -379,10 +381,13 @@ export function intervaloDoPeriodo(p: Periodo, hoje: string): [string, string] |
   return null;
 }
 
+// Ordem: a do sequenciamento (frente › atividade), depois o local (ordem da estrutura, se vier),
+// o início e o nome. Tarefas sem atividade vêm depois.
 export function filtrarTarefas(
   ts: Tarefa[],
   f: { q?: string; status?: StatusTarefa | "todos"; agrupador?: string; periodo?: Periodo },
   hoje: string,
+  ordemLocal?: Map<string, number>,
 ) {
   const intervalo = f.periodo ? intervaloDoPeriodo(f.periodo, hoje) : null;
   const q = f.q ? semAcento(f.q.trim()) : "";
@@ -395,10 +400,16 @@ export function filtrarTarefas(
         (!q || semAcento(`${t.nome} ${t.agrupador} ${t.pacote}`).includes(q)),
     )
     .sort(
-      (a, b) =>
-        a.inicio.localeCompare(b.inicio) ||
-        a.termino.localeCompare(b.termino) ||
-        a.nome.localeCompare(b.nome, "pt-BR"),
+      compararPorSequencia(
+        (t) => t.codigo_sequencia,
+        (a, b) =>
+          (ordemLocal
+            ? (ordemLocal.get(a.local_id ?? "") ?? 1e9) - (ordemLocal.get(b.local_id ?? "") ?? 1e9)
+            : 0) ||
+          a.inicio.localeCompare(b.inicio) ||
+          a.termino.localeCompare(b.termino) ||
+          a.nome.localeCompare(b.nome, "pt-BR"),
+      ),
     );
 }
 

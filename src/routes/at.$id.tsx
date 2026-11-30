@@ -95,7 +95,7 @@ import { checkLabel, type CheckResult, type OrderCheck } from "@/lib/orders";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { centavos, reais } from "@/lib/moeda";
 import { lerNumero } from "@/lib/importar-cronograma";
-import { rotuloAtividade } from "@/lib/sequenciamento-padrao";
+import { rotuloAtividade } from "@/lib/sequenciamento";
 import { SeloSla } from "@/components/SeloSla";
 
 export const Route = createFileRoute("/at/$id")({
