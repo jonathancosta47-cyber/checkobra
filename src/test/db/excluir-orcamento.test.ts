@@ -101,10 +101,8 @@ describe("vigente explícito", () => {
       ),
     ).toBe("42501");
 
-    // excluir o vigente: exige o nome; nenhum outro vira vigente
-    expect(await resultado(excluir(ENG_A, b.o))).toBe("22023");
-    expect(await resultado(excluir(ENG_A, b.o, "outro nome"))).toBe("22023");
-    const r = await excluir(ENG_A, b.o, "  executivo b ");
+    // excluir o vigente sem digitar o nome; nenhum outro vira vigente
+    const r = await excluir(ENG_A, b.o);
     expect(r.r).toMatchObject({ nome: "Executivo B", era_vigente: true });
     expect(
       await db
@@ -163,12 +161,11 @@ describe("bloqueios, versões, permissões e Last Planner", () => {
     expect(
       await db.query("select 1 from orcamentos where id = $1", [v1.o]).then((x) => x.rows.length),
     ).toBe(1);
-    // o v1 era substituído? não: v2 nunca foi aprovado. Excluir v1 (vigente) exige o nome
-    expect(await resultado(excluir(ADMIN_A, v1.o))).toBe("22023");
+    // v2 nunca foi aprovado: v1 continua vigente (e pode ser excluído sem digitar o nome)
     const v3 = await asUser(db, ENG_A, (tx) =>
       um<{ id: string }>(tx, "select nova_versao_orcamento($1) as id", [v1.o]),
     );
-    await excluir(ADMIN_A, v1.o, "Versionado");
+    await excluir(ADMIN_A, v1.o);
     expect(
       (
         await um<{ origem_id: string | null }>(
