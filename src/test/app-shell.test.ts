@@ -8,10 +8,11 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/empreendimentos/novo")).toBe("Novo empreendimento");
     expect(tituloDaRota("/empreendimentos/abc")).toBe("Empreendimento");
     expect(tituloDaRota("/empreendimentos/abc/estrutura")).toBe("Estrutura");
-    expect(tituloDaRota("/os")).toBe("Ordens de Serviço");
-    expect(tituloDaRota("/os/")).toBe("Ordens de Serviço");
-    expect(tituloDaRota("/os/nova")).toBe("Ordem de serviço");
-    expect(tituloDaRota("/os/abc")).toBe("Ordem de serviço");
+    expect(tituloDaRota("/at")).toBe("Assistência Técnica");
+    expect(tituloDaRota("/at/")).toBe("Assistência Técnica");
+    expect(tituloDaRota("/at/novo")).toBe("Novo chamado");
+    expect(tituloDaRota("/at/abc")).toBe("Chamado de AT");
+    expect(tituloDaRota("/atx")).toBe("CheckObra");
     expect(tituloDaRota("/vistorias")).toBe("Vistorias de entrega");
     expect(tituloDaRota("/vistorias/abc")).toBe("Vistoria de entrega");
     expect(tituloDaRota("/fvs")).toBe("FVS");
@@ -22,6 +23,7 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/modelos/abc")).toBe("Modelo de FVS");
     expect(tituloDaRota("/configuracoes/empreiteiros")).toBe("Empreiteiros");
     expect(tituloDaRota("/configuracoes/empresa")).toBe("Empresa");
+    expect(tituloDaRota("/configuracoes/assistencia")).toBe("Assistência técnica");
     expect(tituloDaRota("/configuracoes/padrao")).toBe("Modelos padrão");
     expect(tituloDaRota("/configuracoes/importacoes")).toBe("Importações");
     expect(tituloDaRota("/configuracoes/importacoes/sinapi")).toBe("Importar base SINAPI");

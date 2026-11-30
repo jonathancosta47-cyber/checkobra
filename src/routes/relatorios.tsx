@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FileDown } from "lucide-react";
-import type { ServiceOrder } from "@/lib/orders";
-import { listarOS } from "@/lib/os-store";
+import { listarChamadosComLocal } from "@/lib/assistencia-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { baixarPdfSalvo, listarInspecoes } from "@/lib/fvs-store";
@@ -10,7 +9,13 @@ import { baixarArquivo } from "@/lib/pdf";
 import type { InspecaoResumo } from "@/lib/fvs-db";
 import { listDeliveries } from "@/lib/delivery-store";
 import type { Delivery } from "@/lib/delivery";
-import { filtrarRelatorios, MODULOS, registros, type Modulo } from "@/lib/modules";
+import {
+  filtrarRelatorios,
+  MODULOS,
+  registros,
+  type ChamadoRegistro,
+  type Modulo,
+} from "@/lib/modules";
 import { Etiqueta, ICONE_MODULO, LinkRegistro, Pagina, Pilulas } from "@/components/modulos";
 
 // Área só de consulta e exportação: cada linha abre o relatório do registro,
@@ -21,7 +26,7 @@ export const Route = createFileRoute("/relatorios")({
       { title: "Relatórios — CheckObra" },
       {
         name: "description",
-        content: "Consulte e exporte em PDF as OS, vistorias de entrega e FVS.",
+        content: "Consulte e exporte em PDF os chamados de AT, as vistorias de entrega e as FVS.",
       },
     ],
   }),
@@ -31,7 +36,7 @@ export const Route = createFileRoute("/relatorios")({
 type FiltroModulo = Modulo | "todos";
 const MODULOS_FILTRO: { v: FiltroModulo; l: string }[] = [
   { v: "todos", l: "Todos" },
-  { v: "os", l: "OS" },
+  { v: "at", l: "AT" },
   { v: "vistorias", l: "Vistorias" },
   { v: "fvs", l: "FVS" },
 ];
@@ -45,7 +50,7 @@ function Relatorios() {
 }
 
 function ListaRelatorios({ emp }: { emp: Empreendimento }) {
-  const [os, setOs] = useState<ServiceOrder[]>([]);
+  const [os, setOs] = useState<ChamadoRegistro[]>([]);
   const [fvs, setFvs] = useState<InspecaoResumo[]>([]);
   const [vistorias, setVistorias] = useState<Delivery[]>([]);
   const [erroVistorias, setErroVistorias] = useState(false);
@@ -55,7 +60,7 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
   const [ate, setAte] = useState("");
 
   useEffect(() => {
-    listarOS(emp.id)
+    listarChamadosComLocal(emp.id)
       .then(setOs)
       .catch(() => setErroOS(true));
     listarInspecoes(emp.id)
@@ -119,9 +124,9 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
         )}
       </section>
 
-      {erroOS && (modulo === "todos" || modulo === "os") && (
+      {erroOS && (modulo === "todos" || modulo === "at") && (
         <p role="alert" className="obra-alerta-erro mt-4">
-          Não foi possível carregar as OS.
+          Não foi possível carregar os chamados de AT.
         </p>
       )}
       {erroVistorias && (modulo === "todos" || modulo === "vistorias") && (

@@ -18,8 +18,11 @@ async function abrir(url: string) {
 
 describe("endereços antigos redirecionam para os novos", () => {
   it.each([
-    ["/nova", "/os/nova"],
-    ["/ordem/abc", "/os/abc"],
+    ["/nova", "/at/novo"],
+    ["/ordem/abc", "/at/abc"],
+    ["/os", "/at"],
+    ["/os/nova", "/at/novo"],
+    ["/os/abc", "/at/abc"],
     ["/entregas", "/vistorias"],
     ["/entregas/nova", "/vistorias/nova"],
     ["/entregas/xyz", "/vistorias/xyz"],
@@ -31,10 +34,13 @@ describe("endereços antigos redirecionam para os novos", () => {
     expect((await abrir(antigo)).pathname.replace(/\/$/, "")).toBe(novo);
   });
 
-  it("mantém o ?id= da edição", async () => {
+  it("mantém o ?id= da edição (OS antiga abre o chamado copiado)", async () => {
+    // a OS foi copiada para a AT com o mesmo id: o link antigo de edição abre o chamado
     const loc = await abrir("/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
-    expect(loc.pathname).toBe("/os/nova");
-    expect(loc.search).toEqual({ id: "7f3c2a10-1b2c-4d5e-8f90-123456789abc" });
+    expect(loc.pathname).toBe("/at/7f3c2a10-1b2c-4d5e-8f90-123456789abc");
+    const os = await abrir("/os/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
+    expect(os.pathname).toBe("/at/7f3c2a10-1b2c-4d5e-8f90-123456789abc");
+    expect((await abrir("/at/novo")).pathname).toBe("/at/novo");
     expect((await abrir("/entregas/nova?id=abc-9")).search).toEqual({ id: "abc-9" });
   });
 
@@ -51,11 +57,19 @@ describe("endereços antigos redirecionam para os novos", () => {
 describe("cada módulo só mostra o próprio conteúdo", () => {
   const ler = (f: string) => readFileSync(path.join(process.cwd(), "src", "routes", f), "utf8");
   const casos: [arquivo: string, proibidos: string[]][] = [
-    ["os.index.tsx", ["/vistorias", "/fvs", "/entregas", "loadInspections", "listDeliveries"]],
-    ["vistorias.index.tsx", ["/os", "/fvs", "loadOrders", "loadInspections"]],
+    ["at.index.tsx", ["/vistorias", "/fvs", "/entregas", "loadInspections", "listDeliveries"]],
+    ["vistorias.index.tsx", ["/os", "/at", "/fvs", "loadOrders", "loadInspections"]],
     [
       "fvs.index.tsx",
-      ["/os", "/vistorias", "/entregas", "Entrega de apartamentos", "loadOrders", "listDeliveries"],
+      [
+        "/os",
+        "/at",
+        "/vistorias",
+        "/entregas",
+        "Entrega de apartamentos",
+        "loadOrders",
+        "listDeliveries",
+      ],
     ],
   ];
   it.each(casos)("%s não aponta nem carrega outros módulos", (arquivo, proibidos) => {
@@ -73,7 +87,7 @@ describe("cada módulo só mostra o próprio conteúdo", () => {
 
   it("as listas não têm mais botão flutuante próprio de criar (o + central faz isso)", () => {
     for (const f of [
-      "os.index.tsx",
+      "at.index.tsx",
       "vistorias.index.tsx",
       "fvs.index.tsx",
       "orcamento.index.tsx",

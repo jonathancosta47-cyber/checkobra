@@ -1,36 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { Delivery, DeliveryItem } from "@/lib/delivery";
 import type { InspecaoResumo } from "@/lib/fvs-db";
-import type { ServiceOrder } from "@/lib/orders";
 import {
   atividadesRecentes,
   contarPendencias,
   destinoDoMais,
   filtrarFvs,
-  filtrarOS,
   filtrarRelatorios,
   filtrarVistorias,
   moduloDaRota,
+  progressoChamado,
   progressoFvs,
-  progressoOS,
   progressoVistoria,
   registros,
+  type ChamadoRegistro,
 } from "@/lib/modules";
 
-const os = (p: Partial<ServiceOrder>): ServiceOrder => ({
-  id: "os",
-  number: 1,
-  createdAt: "2026-11-01T12:00:00",
-  status: "aberta",
-  client: { name: "Cliente", phone: "", email: "", document: "", address: "" },
-  equipment: "",
-  problem: "",
-  service: "",
-  technician: "",
-  value: "",
-  photos: [],
-  signature: null,
-  signedBy: "",
+const at = (p: Partial<ChamadoRegistro>): ChamadoRegistro => ({
+  id: "at",
+  numero: 1,
+  aberto_em: "2026-11-01T12:00:00",
+  status: "aberto",
+  solicitante_nome: "Cliente",
+  sistema_nome: "Impermeabilização",
+  local_nome: "Torre A › 1º › Apto 101",
   ...p,
 });
 const item = (
@@ -96,8 +89,10 @@ const fvs = (p: Partial<InspecaoResumo>): InspecaoResumo => ({
 
 describe("botão + e módulo atual", () => {
   it("cria no módulo da tela; na Início e em Relatórios abre o menu", () => {
-    expect(destinoDoMais("/os")).toBe("/os/nova");
-    expect(destinoDoMais("/os/abc")).toBe("/os/nova");
+    expect(destinoDoMais("/at")).toBe("/at/novo");
+    expect(destinoDoMais("/at/abc")).toBe("/at/novo");
+    expect(moduloDaRota("/at/abc")).toBe("at");
+    expect(moduloDaRota("/atx")).toBeNull();
     expect(destinoDoMais("/vistorias/")).toBe("/vistorias/nova");
     expect(destinoDoMais("/fvs/modelos")).toBe("/fvs/nova");
     expect(destinoDoMais("/")).toBeNull();
@@ -110,9 +105,10 @@ describe("botão + e módulo atual", () => {
 describe("pendências e progresso", () => {
   const dados = registros(
     [
-      os({ id: "a", status: "aberta" }),
-      os({ id: "b", status: "em_andamento" }),
-      os({ id: "c", status: "concluida" }),
+      at({ id: "a", status: "aberto" }),
+      at({ id: "b", status: "em_execucao" }),
+      at({ id: "c", status: "concluido" }),
+      at({ id: "d", status: "improcedente" }),
     ],
     [
       vistoria({ id: "v1", itens: [item("NC", "Aberta"), item("C")] }),
@@ -124,22 +120,14 @@ describe("pendências e progresso", () => {
     ],
   );
 
-  it("conta OS não fechadas, unidades com pendência aberta e fichas com NC", () => {
-    expect(contarPendencias(dados)).toEqual({ os: 2, vistorias: 1, fvs: 1 });
+  it("conta chamados não encerrados, unidades com pendência aberta e fichas com NC", () => {
+    expect(contarPendencias(dados)).toEqual({ at: 2, vistorias: 1, fvs: 1 });
   });
 
   it("calcula o progresso de cada tipo de registro", () => {
-    expect(progressoOS(os({ status: "concluida" }))).toBe(100);
-    expect(
-      progressoOS(
-        os({
-          checks: [
-            { text: "a", result: "C" },
-            { text: "b", result: "P" },
-          ],
-        }),
-      ),
-    ).toBe(50);
+    expect(progressoChamado(at({ status: "concluido" }))).toBe(100);
+    expect(progressoChamado(at({ status: "vistoriado" }))).toBe(50);
+    expect(progressoChamado(at({ status: "aberto" }))).toBe(0);
     expect(
       progressoVistoria(vistoria({ itens: [item("C"), item(null), item("NC"), item(null)] })),
     ).toBe(50);
@@ -150,23 +138,16 @@ describe("pendências e progresso", () => {
   it("atividades recentes vêm da mais nova para a mais antiga", () => {
     expect(atividadesRecentes(dados, 2).map((r) => r.modulo)).toEqual(["fvs", "fvs"]);
     expect(atividadesRecentes(dados).length).toBe(5);
+    expect(dados.find((r) => r.id === "b")).toMatchObject({
+      titulo: "AT #0001 · Cliente",
+      detalhe: "Torre A › 1º › Apto 101 · Impermeabilização",
+      situacao: "Em execução",
+      pendente: true,
+    });
   });
 });
 
 describe("filtros de cada módulo", () => {
-  it("OS: busca sem acento e status", () => {
-    const lista = [
-      os({
-        id: "1",
-        client: { name: "João Ávila", phone: "", email: "", document: "", address: "" },
-      }),
-      os({ id: "2", status: "concluida" }),
-    ];
-    expect(filtrarOS(lista, { q: "joao avila" }).map((o) => o.id)).toEqual(["1"]);
-    expect(filtrarOS(lista, { status: "concluida" }).map((o) => o.id)).toEqual(["2"]);
-    expect(filtrarOS(lista, { status: "todas" })).toHaveLength(2);
-  });
-
   it("Vistorias: pendência, obra e busca", () => {
     const lista = [
       vistoria({ id: "1", itens: [item("NC")] }),
@@ -195,13 +176,7 @@ describe("filtros de cada módulo", () => {
 
 describe("relatórios", () => {
   const dados = registros(
-    [
-      os({
-        id: "o",
-        createdAt: "2026-10-05T10:00:00",
-        client: { name: "Cli", phone: "", email: "", document: "", address: "Rua A" },
-      }),
-    ],
+    [at({ id: "o", aberto_em: "2026-10-05T10:00:00", local_nome: "Torre B › Apto 202" })],
     [vistoria({ id: "v", createdAt: "2026-11-10T10:00:00" })],
     [fvs({ id: "f", criadaEm: "2026-11-20T10:00:00" })],
   );
@@ -209,6 +184,8 @@ describe("relatórios", () => {
     expect(filtrarRelatorios(dados, {}).map((r) => r.id)).toEqual(["f", "v", "o"]);
     expect(filtrarRelatorios(dados, { modulo: "vistorias" }).map((r) => r.id)).toEqual(["v"]);
     expect(filtrarRelatorios(dados, { obra: "jardins" }).map((r) => r.id)).toEqual(["f"]);
+    expect(filtrarRelatorios(dados, { obra: "apto 202" }).map((r) => r.id)).toEqual(["o"]);
+    expect(filtrarRelatorios(dados, { modulo: "at" }).map((r) => r.id)).toEqual(["o"]);
     expect(
       filtrarRelatorios(dados, { de: "2026-11-01", ate: "2026-11-15" }).map((r) => r.id),
     ).toEqual(["v"]);

@@ -8,6 +8,7 @@ import {
   FileUp,
   Globe,
   HardHat,
+  Headset,
   type LucideIcon,
 } from "lucide-react";
 import { Pagina } from "@/components/modulos";
@@ -25,6 +26,7 @@ type Opcao = {
     | "/configuracoes/empreiteiros"
     | "/configuracoes/importacoes"
     | "/configuracoes/sinapi"
+    | "/configuracoes/assistencia"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -45,6 +47,12 @@ const OPCOES: Opcao[] = [
     Icone: HardHat,
   },
   {
+    to: "/configuracoes/assistencia",
+    titulo: "Assistência técnica",
+    desc: "Sistemas, prazos de garantia e SLA dos chamados",
+    Icone: Headset,
+  },
+  {
     to: "/configuracoes/sinapi",
     titulo: "Base SINAPI",
     desc: "Consultar insumos e composições; insumos da empresa",
@@ -59,7 +67,7 @@ const OPCOES: Opcao[] = [
   {
     to: "/relatorios",
     titulo: "Relatórios",
-    desc: "Indicadores e relatórios de OS, vistorias e FVS",
+    desc: "Indicadores e relatórios de AT, vistorias e FVS",
     Icone: FileBarChart,
   },
   {

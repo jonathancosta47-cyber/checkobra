@@ -21,7 +21,7 @@ import {
 } from "@/lib/empreendimentos-store";
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { lerNumero } from "@/lib/importar-cronograma";
-import { listarOS } from "@/lib/os-store";
+import { listarChamadosComLocal } from "@/lib/assistencia-store";
 import { listDeliveries } from "@/lib/delivery-store";
 import { listarInspecoes } from "@/lib/fvs-store";
 import { gerencia } from "@/lib/fvs-db";
@@ -45,7 +45,7 @@ const STATUS: Record<
 };
 
 const TEXTO_PENDENCIA: Record<Modulo, (n: number) => string> = {
-  os: (n) => (n === 1 ? "1 OS em aberto" : `${n} OS em aberto`),
+  at: (n) => (n === 1 ? "1 chamado em aberto" : `${n} chamados em aberto`),
   vistorias: (n) => (n === 1 ? "1 unidade com pendências" : `${n} unidades com pendências`),
   fvs: (n) => (n === 1 ? "1 ficha com NC" : `${n} fichas com NC`),
 };
@@ -79,7 +79,7 @@ function Painel() {
     progressoDosEmpreendimentos([emp.id])
       .then((p) => setProg(p[emp.id] ?? null))
       .catch(() => undefined);
-    Promise.all([listarOS(emp.id), listDeliveries(emp.id), listarInspecoes(emp.id)])
+    Promise.all([listarChamadosComLocal(emp.id), listDeliveries(emp.id), listarInspecoes(emp.id)])
       .then(([os, vs, fvs]) => setPend(contarPendencias(registros(os, vs, fvs))))
       .catch(() => setErro("Não foi possível carregar todos os módulos."));
   }, [emp]);
@@ -198,13 +198,13 @@ function Painel() {
 
         <section aria-label="Módulos">
           <ul className="grid gap-3 sm:grid-cols-2">
-            {(["os", "vistorias", "fvs"] as const).map((m) => {
+            {(["at", "vistorias", "fvs"] as const).map((m) => {
               const Icone = ICONE_MODULO[m];
               const qtd = pend?.[m];
               return (
                 <li key={m}>
                   <Link
-                    to={MODULOS[m].lista as "/os" | "/vistorias" | "/fvs"}
+                    to={MODULOS[m].lista as "/at" | "/vistorias" | "/fvs"}
                     className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">

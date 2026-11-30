@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { listarInspecoes } from "@/lib/fvs-store";
+import { listarInspecoes, listarModelos } from "@/lib/fvs-store";
+import { modeloCobre } from "@/lib/fvs-planejamento";
+import { rotuloAtividade } from "@/lib/sequenciamento-padrao";
 import { numeroFvs, type InspecaoResumo } from "@/lib/fvs-db";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import {
@@ -22,6 +24,9 @@ import {
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 
 export const Route = createFileRoute("/fvs/")({
+  // ?atividade= mostra só as FVS dos modelos que verificam essa atividade do sequenciamento
+  validateSearch: (s: Record<string, unknown>): { atividade?: string } =>
+    typeof s["atividade"] === "string" ? { atividade: s["atividade"] } : {},
   head: () => ({
     meta: [
       { title: "FVS — Ficha de Verificação de Serviço — CheckObra" },
@@ -32,9 +37,12 @@ export const Route = createFileRoute("/fvs/")({
 });
 
 function Page() {
+  const { atividade } = Route.useSearch();
   return (
     <Pagina>
-      <ComEmpreendimento>{(emp) => <ListaFvs key={emp.id} emp={emp} />}</ComEmpreendimento>
+      <ComEmpreendimento>
+        {(emp) => <ListaFvs key={`${emp.id}-${atividade ?? ""}`} emp={emp} atividade={atividade} />}
+      </ComEmpreendimento>
     </Pagina>
   );
 }
@@ -50,7 +58,7 @@ const FILTRO_STATUS: { v: FiltroStatusFvs; l: string }[] = [
   { v: "concluida", l: "Concluídas" },
 ];
 
-function ListaFvs({ emp }: { emp: Empreendimento }) {
+function ListaFvs({ emp, atividade }: { emp: Empreendimento; atividade?: string | undefined }) {
   const [list, setList] = useState<InspecaoResumo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -58,14 +66,25 @@ function ListaFvs({ emp }: { emp: Empreendimento }) {
   const [nc, setNc] = useState<FiltroPendencia>("todas");
   const [status, setStatus] = useState<FiltroStatusFvs>("todas");
   const [modelo, setModelo] = useState("");
+  const [modelosDaAtividade, setModelosDaAtividade] = useState<Set<string> | null>(null);
 
   useEffect(() => {
     listarInspecoes(emp.id)
       .then(setList)
       .catch(() => setErro("Não foi possível carregar as FVS."))
       .finally(() => setCarregando(false));
-  }, [emp.id]);
-  const lista = filtrarFvs(list, { q, nc, status, modelo });
+    if (atividade)
+      listarModelos()
+        .then((ms) =>
+          setModelosDaAtividade(
+            new Set(ms.filter((m) => modeloCobre(m, atividade)).map((m) => m.nome)),
+          ),
+        )
+        .catch(() => setModelosDaAtividade(new Set()));
+  }, [emp.id, atividade]);
+  const lista = filtrarFvs(list, { q, nc, status, modelo }).filter(
+    (i) => !atividade || !modelosDaAtividade || modelosDaAtividade.has(i.modelo),
+  );
 
   return (
     <>
@@ -75,6 +94,18 @@ function ListaFvs({ emp }: { emp: Empreendimento }) {
         value={q}
         onChange={setQ}
       />
+
+      {atividade && (
+        <div className="obra-card mt-4 flex items-center gap-3 border-l-4 border-obra-laranja p-3">
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="text-xs font-bold text-obra-suave">FVS da atividade</p>
+            <p className="font-extrabold text-obra-grafite">{rotuloAtividade(atividade)}</p>
+          </div>
+          <Link to="/fvs" className="obra-btn-claro shrink-0 text-sm">
+            Ver todas
+          </Link>
+        </div>
+      )}
 
       <div className="mt-4 space-y-3">
         <Pilulas

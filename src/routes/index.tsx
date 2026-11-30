@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       { title: "CheckObra — Empreendimentos" },
       {
         name: "description",
-        content: "Empreendimentos da sua empresa: OS, vistorias de entrega e FVS.",
+        content: "Empreendimentos da sua empresa: assistência técnica, vistorias de entrega e FVS.",
       },
       { property: "og:title", content: "CheckObra" },
       {
@@ -157,7 +157,7 @@ function Inicio() {
           <span className="min-w-0 flex-1">
             <span className="block font-extrabold text-obra-grafite">Relatórios</span>
             <span className="block text-sm text-obra-suave">
-              Indicadores e relatórios de OS, vistorias e FVS
+              Indicadores e relatórios de AT, vistorias e FVS
             </span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />

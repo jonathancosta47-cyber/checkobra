@@ -10,7 +10,6 @@ import {
   LogOut,
   Plus,
   Settings,
-  Wrench,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +27,7 @@ import {
   PLANEJAMENTO,
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
+import { DIREITA, ESQUERDA, type ItemBarra } from "@/components/barra-itens";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import {
@@ -38,9 +38,9 @@ import {
 
 // Títulos do cabeçalho por rota (só apresentação).
 const TITULOS: [prefixo: string, titulo: string][] = [
-  ["/os/nova", "Ordem de serviço"],
-  ["/os/", "Ordem de serviço"],
-  ["/os", "Ordens de Serviço"],
+  ["/at/novo", "Novo chamado"],
+  ["/at/", "Chamado de AT"],
+  ["/at", "Assistência Técnica"],
   ["/vistorias/nova", "Vistoria de entrega"],
   ["/vistorias/", "Vistoria de entrega"],
   ["/vistorias", "Vistorias de entrega"],
@@ -63,6 +63,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/modelos", "Modelos de FVS"],
   ["/configuracoes/empreiteiros", "Empreiteiros"],
   ["/configuracoes/empresa", "Empresa"],
+  ["/configuracoes/assistencia", "Assistência técnica"],
   ["/configuracoes/padrao", "Modelos padrão"],
   ["/configuracoes/importacoes/cronograma", "Importar cronograma"],
   ["/configuracoes/importacoes/sinapi", "Importar base SINAPI"],
@@ -262,24 +263,7 @@ function SeletorEmpreendimento() {
   );
 }
 
-type Item = {
-  to: "/" | "/os" | "/planejamento" | "/orcamento" | "/vistorias" | "/fvs";
-  label: string;
-  icon: LucideIcon;
-  soGerencia?: boolean; // só admin e engenheiro (o inspetor não vê)
-};
-// Relatórios fica em Configurações (o rótulo cortava a 360 px). "Orçar" é o rótulo curto do
-// módulo Orçamento e Medições, para caber ao lado de "Planejar".
-const ESQUERDA: Item[] = [
-  { to: "/", label: "Início", icon: Home },
-  { to: "/os", label: "OS", icon: Wrench },
-  { to: "/planejamento", label: "Planejar", icon: CalendarRange },
-  { to: "/orcamento", label: "Orçar", icon: Calculator, soGerencia: true },
-];
-const DIREITA: Item[] = [
-  { to: "/vistorias", label: "Vistorias", icon: Building2 },
-  { to: "/fvs", label: "FVS", icon: ClipboardCheck },
-];
+type Item = ItemBarra;
 
 const estaEm = (pathname: string, to: Item["to"]) =>
   to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
@@ -349,7 +333,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                 destino
                   ? navigate({
                       to: destino as
-                        | "/os/nova"
+                        | "/at/novo"
                         | "/vistorias/nova"
                         | "/fvs/nova"
                         | "/planejamento/nova"
@@ -392,7 +376,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
   const opcoes: {
     chave: string;
     to:
-      | "/os/nova"
+      | "/at/novo"
       | "/vistorias/nova"
       | "/fvs/nova"
       | "/planejamento/nova"
@@ -414,11 +398,11 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
         ]
       : []),
     {
-      chave: "os",
-      to: "/os/nova",
-      rotulo: MODULOS.os.novoRotulo,
-      desc: `Manutenção com cliente, fotos e assinaturas${onde}`,
-      Icone: ICONE_MODULO.os,
+      chave: "at",
+      to: "/at/novo",
+      rotulo: MODULOS.at.novoRotulo,
+      desc: `Assistência técnica pós-obra a clientes e proprietários${onde}`,
+      Icone: ICONE_MODULO.at,
     },
     {
       chave: "vistorias",
