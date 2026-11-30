@@ -1,11 +1,11 @@
 // Peças visuais comuns às telas dos módulos (só apresentação).
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Building2, ClipboardCheck, Search, Wrench, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardCheck, Headset, Search, type LucideIcon } from "lucide-react";
 import type { Modulo } from "@/lib/modules";
 
 export const ICONE_MODULO: Record<Modulo, LucideIcon> = {
-  os: Wrench,
+  at: Headset,
   vistorias: Building2,
   fvs: ClipboardCheck,
 };
@@ -22,9 +22,9 @@ export function LinkRegistro({
   className?: string;
   children: ReactNode;
 }) {
-  if (modulo === "os")
+  if (modulo === "at")
     return (
-      <Link to="/os/$id" params={{ id }} className={className}>
+      <Link to="/at/$id" params={{ id }} className={className}>
         {children}
       </Link>
     );

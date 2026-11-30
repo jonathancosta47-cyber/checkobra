@@ -96,8 +96,10 @@ const fvs = (p: Partial<InspecaoResumo>): InspecaoResumo => ({
 
 describe("botão + e módulo atual", () => {
   it("cria no módulo da tela; na Início e em Relatórios abre o menu", () => {
-    expect(destinoDoMais("/os")).toBe("/os/nova");
-    expect(destinoDoMais("/os/abc")).toBe("/os/nova");
+    expect(destinoDoMais("/at")).toBe("/at/novo");
+    expect(destinoDoMais("/at/abc")).toBe("/at/novo");
+    expect(moduloDaRota("/at/abc")).toBe("at");
+    expect(moduloDaRota("/atx")).toBeNull();
     expect(destinoDoMais("/vistorias/")).toBe("/vistorias/nova");
     expect(destinoDoMais("/fvs/modelos")).toBe("/fvs/nova");
     expect(destinoDoMais("/")).toBeNull();
@@ -125,7 +127,7 @@ describe("pendências e progresso", () => {
   );
 
   it("conta OS não fechadas, unidades com pendência aberta e fichas com NC", () => {
-    expect(contarPendencias(dados)).toEqual({ os: 2, vistorias: 1, fvs: 1 });
+    expect(contarPendencias(dados)).toEqual({ at: 2, vistorias: 1, fvs: 1 });
   });
 
   it("calcula o progresso de cada tipo de registro", () => {

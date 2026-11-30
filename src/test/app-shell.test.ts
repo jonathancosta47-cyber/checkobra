@@ -8,10 +8,11 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/empreendimentos/novo")).toBe("Novo empreendimento");
     expect(tituloDaRota("/empreendimentos/abc")).toBe("Empreendimento");
     expect(tituloDaRota("/empreendimentos/abc/estrutura")).toBe("Estrutura");
-    expect(tituloDaRota("/os")).toBe("Ordens de Serviço");
-    expect(tituloDaRota("/os/")).toBe("Ordens de Serviço");
-    expect(tituloDaRota("/os/nova")).toBe("Ordem de serviço");
-    expect(tituloDaRota("/os/abc")).toBe("Ordem de serviço");
+    expect(tituloDaRota("/at")).toBe("Assistência Técnica");
+    expect(tituloDaRota("/at/")).toBe("Assistência Técnica");
+    expect(tituloDaRota("/at/novo")).toBe("Novo chamado");
+    expect(tituloDaRota("/at/abc")).toBe("Chamado de AT");
+    expect(tituloDaRota("/atx")).toBe("CheckObra");
     expect(tituloDaRota("/vistorias")).toBe("Vistorias de entrega");
     expect(tituloDaRota("/vistorias/abc")).toBe("Vistoria de entrega");
     expect(tituloDaRota("/fvs")).toBe("FVS");

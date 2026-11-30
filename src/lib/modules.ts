@@ -1,21 +1,21 @@
-// Regras dos 3 módulos (OS, Vistorias de entrega, FVS) e da área de Relatórios.
+// Regras dos 3 módulos (AT — Assistência Técnica, Vistorias de entrega, FVS) e da área de Relatórios.
 // Só lógica, sem tela e sem acesso a banco: fácil de testar e de reaproveitar.
 import { pendingCount, type Delivery } from "./delivery";
 import { numeroFvs, progresso, type InspecaoResumo } from "./fvs-db";
 import type { OrderStatus, ServiceOrder } from "./orders";
 
-export type Modulo = "os" | "vistorias" | "fvs";
+export type Modulo = "at" | "vistorias" | "fvs";
 
 export const MODULOS: Record<
   Modulo,
   { nome: string; nomeCurto: string; lista: string; novo: string; novoRotulo: string }
 > = {
-  os: {
-    nome: "Ordens de Serviço",
-    nomeCurto: "OS",
-    lista: "/os",
-    novo: "/os/nova",
-    novoRotulo: "Nova OS",
+  at: {
+    nome: "Assistência Técnica",
+    nomeCurto: "AT",
+    lista: "/at",
+    novo: "/at/novo",
+    novoRotulo: "Novo chamado",
   },
   vistorias: {
     nome: "Vistorias de entrega",
@@ -34,7 +34,7 @@ const contem = (texto: string, q: string) => semAcento(texto).includes(semAcento
 
 export function moduloDaRota(pathname: string): Modulo | null {
   pathname = pathname.replace(/\/+$/, "") || "/";
-  for (const m of ["os", "vistorias", "fvs"] as const) {
+  for (const m of ["at", "vistorias", "fvs"] as const) {
     const base = MODULOS[m].lista;
     if (pathname === base || pathname.startsWith(base + "/")) return m;
   }
@@ -232,9 +232,9 @@ export function registros(
 ): Registro[] {
   return [
     ...os.map((o) => ({
-      modulo: "os" as const,
+      modulo: "at" as const,
       id: o.id,
-      titulo: `OS ${num(o.number)} · ${o.client.name || "Sem cliente"}`,
+      titulo: `AT ${num(o.number)} · ${o.client.name || "Sem cliente"}`,
       detalhe: o.equipment || "—",
       obra: obraDaOS(o),
       data: o.createdAt,
@@ -270,7 +270,7 @@ export const atividadesRecentes = (todos: Registro[], n = 5) =>
   [...todos].sort(maisRecentes).slice(0, n);
 
 export const contarPendencias = (todos: Registro[]): Record<Modulo, number> => ({
-  os: todos.filter((r) => r.modulo === "os" && r.pendente).length,
+  at: todos.filter((r) => r.modulo === "at" && r.pendente).length,
   vistorias: todos.filter((r) => r.modulo === "vistorias" && r.pendente).length,
   fvs: todos.filter((r) => r.modulo === "fvs" && r.pendente).length,
 });

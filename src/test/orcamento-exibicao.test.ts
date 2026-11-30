@@ -11,6 +11,7 @@ import {
   type ItemOrcamento,
 } from "@/lib/orcamento";
 import { ABAS_ORCAMENTO, destinoDoMais, itensDaBarra } from "@/lib/modules";
+import { DIREITA, ESQUERDA } from "@/components/barra-itens";
 
 const orc = (
   id: string,
@@ -116,21 +117,28 @@ describe("filtros da planilha", () => {
 });
 
 describe("barra inferior e módulo", () => {
-  type I = { to: string; soGerencia?: boolean };
-  const esq: I[] = [
-    { to: "/" },
-    { to: "/os" },
-    { to: "/planejamento" },
-    { to: "/orcamento", soGerencia: true },
-  ];
-  const dir: I[] = [{ to: "/vistorias" }, { to: "/fvs" }];
-  it("admin e engenheiro veem Orçar; o inspetor não; a grade usa a quantidade real", () => {
-    const g = itensDaBarra(esq, dir, true);
-    expect(g.esquerda.map((i) => i.to)).toEqual(["/", "/os", "/planejamento", "/orcamento"]);
-    expect(g.colunas).toBe("repeat(4,minmax(0,1fr)) 5.25rem repeat(2,minmax(0,1fr))");
-    const i = itensDaBarra(esq, dir, false);
-    expect(i.esquerda.map((x) => x.to)).toEqual(["/", "/os", "/planejamento"]);
-    expect(i.colunas).toBe("repeat(3,minmax(0,1fr)) 5.25rem repeat(2,minmax(0,1fr))");
+  it("barra real: Início, Planejar, Orçar | + | Vistorias, FVS, AT; o inspetor não vê Orçar", () => {
+    expect(ESQUERDA.map((i) => [i.to, i.label])).toEqual([
+      ["/", "Início"],
+      ["/planejamento", "Planejar"],
+      ["/orcamento", "Orçar"],
+    ]);
+    expect(DIREITA.map((i) => [i.to, i.label])).toEqual([
+      ["/vistorias", "Vistorias"],
+      ["/fvs", "FVS"],
+      ["/at", "AT"],
+    ]);
+    const g = itensDaBarra(ESQUERDA, DIREITA, true);
+    expect(g.esquerda.map((i) => i.to)).toEqual(["/", "/planejamento", "/orcamento"]);
+    expect(g.colunas).toBe("repeat(3,minmax(0,1fr)) 5.25rem repeat(3,minmax(0,1fr))");
+    const i = itensDaBarra(ESQUERDA, DIREITA, false);
+    expect(i.esquerda.map((x) => x.to)).toEqual(["/", "/planejamento"]);
+    expect(i.direita.map((x) => x.to)).toEqual(["/vistorias", "/fvs", "/at"]);
+    expect(i.colunas).toBe("repeat(2,minmax(0,1fr)) 5.25rem repeat(3,minmax(0,1fr))");
+    // rótulos curtos: o maior ("Vistorias", 9 letras) já cabia a 360 px com 6 itens
+    expect(Math.max(...[...ESQUERDA, ...DIREITA].map((x) => x.label.length))).toBeLessThanOrEqual(
+      9,
+    );
   });
   it("o + leva a Novo orçamento dentro do módulo", () => {
     expect(destinoDoMais("/orcamento")).toBe("/orcamento/novo");

@@ -18,8 +18,11 @@ async function abrir(url: string) {
 
 describe("endereços antigos redirecionam para os novos", () => {
   it.each([
-    ["/nova", "/os/nova"],
-    ["/ordem/abc", "/os/abc"],
+    ["/nova", "/at/novo"],
+    ["/ordem/abc", "/at/abc"],
+    ["/os", "/at"],
+    ["/os/nova", "/at/novo"],
+    ["/os/abc", "/at/abc"],
     ["/entregas", "/vistorias"],
     ["/entregas/nova", "/vistorias/nova"],
     ["/entregas/xyz", "/vistorias/xyz"],
@@ -33,8 +36,11 @@ describe("endereços antigos redirecionam para os novos", () => {
 
   it("mantém o ?id= da edição", async () => {
     const loc = await abrir("/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
-    expect(loc.pathname).toBe("/os/nova");
+    expect(loc.pathname).toBe("/at/novo");
     expect(loc.search).toEqual({ id: "7f3c2a10-1b2c-4d5e-8f90-123456789abc" });
+    const os = await abrir("/os/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
+    expect(os.pathname).toBe("/at/novo");
+    expect(os.search).toEqual({ id: "7f3c2a10-1b2c-4d5e-8f90-123456789abc" });
     expect((await abrir("/entregas/nova?id=abc-9")).search).toEqual({ id: "abc-9" });
   });
 
@@ -51,11 +57,19 @@ describe("endereços antigos redirecionam para os novos", () => {
 describe("cada módulo só mostra o próprio conteúdo", () => {
   const ler = (f: string) => readFileSync(path.join(process.cwd(), "src", "routes", f), "utf8");
   const casos: [arquivo: string, proibidos: string[]][] = [
-    ["os.index.tsx", ["/vistorias", "/fvs", "/entregas", "loadInspections", "listDeliveries"]],
-    ["vistorias.index.tsx", ["/os", "/fvs", "loadOrders", "loadInspections"]],
+    ["at.index.tsx", ["/vistorias", "/fvs", "/entregas", "loadInspections", "listDeliveries"]],
+    ["vistorias.index.tsx", ["/os", "/at", "/fvs", "loadOrders", "loadInspections"]],
     [
       "fvs.index.tsx",
-      ["/os", "/vistorias", "/entregas", "Entrega de apartamentos", "loadOrders", "listDeliveries"],
+      [
+        "/os",
+        "/at",
+        "/vistorias",
+        "/entregas",
+        "Entrega de apartamentos",
+        "loadOrders",
+        "listDeliveries",
+      ],
     ],
   ];
   it.each(casos)("%s não aponta nem carrega outros módulos", (arquivo, proibidos) => {
@@ -73,7 +87,7 @@ describe("cada módulo só mostra o próprio conteúdo", () => {
 
   it("as listas não têm mais botão flutuante próprio de criar (o + central faz isso)", () => {
     for (const f of [
-      "os.index.tsx",
+      "at.index.tsx",
       "vistorias.index.tsx",
       "fvs.index.tsx",
       "orcamento.index.tsx",

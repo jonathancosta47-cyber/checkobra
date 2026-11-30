@@ -21,7 +21,7 @@ export const Route = createFileRoute("/relatorios")({
       { title: "Relatórios — CheckObra" },
       {
         name: "description",
-        content: "Consulte e exporte em PDF as OS, vistorias de entrega e FVS.",
+        content: "Consulte e exporte em PDF os chamados de AT, as vistorias de entrega e as FVS.",
       },
     ],
   }),
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/relatorios")({
 type FiltroModulo = Modulo | "todos";
 const MODULOS_FILTRO: { v: FiltroModulo; l: string }[] = [
   { v: "todos", l: "Todos" },
-  { v: "os", l: "OS" },
+  { v: "at", l: "AT" },
   { v: "vistorias", l: "Vistorias" },
   { v: "fvs", l: "FVS" },
 ];
@@ -119,7 +119,7 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
         )}
       </section>
 
-      {erroOS && (modulo === "todos" || modulo === "os") && (
+      {erroOS && (modulo === "todos" || modulo === "at") && (
         <p role="alert" className="obra-alerta-erro mt-4">
           Não foi possível carregar as OS.
         </p>

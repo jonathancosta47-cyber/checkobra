@@ -16,6 +16,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
+import { Route as AtIndexRouteImport } from './routes/at.index'
+import { Route as AtIdRouteImport } from './routes/at.$id'
+import { Route as AtNovoRouteImport } from './routes/at.novo'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
@@ -91,6 +94,21 @@ const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
 const RelatoriosRoute = RelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtIndexRoute = AtIndexRouteImport.update({
+  id: '/at/',
+  path: '/at/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtIdRoute = AtIdRouteImport.update({
+  id: '/at/$id',
+  path: '/at/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtNovoRoute = AtNovoRouteImport.update({
+  id: '/at/novo',
+  path: '/at/novo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
@@ -315,6 +333,8 @@ export interface FileRoutesByFullPath {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/at/$id': typeof AtIdRoute
+  '/at/novo': typeof AtNovoRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -337,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
@@ -365,6 +386,8 @@ export interface FileRoutesByTo {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/at/$id': typeof AtIdRoute
+  '/at/novo': typeof AtNovoRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -387,6 +410,7 @@ export interface FileRoutesByTo {
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/at': typeof AtIndexRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
@@ -416,6 +440,8 @@ export interface FileRoutesById {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/at/$id': typeof AtIdRoute
+  '/at/novo': typeof AtNovoRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -438,6 +464,7 @@ export interface FileRoutesById {
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
@@ -468,6 +495,8 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/at/$id'
+    | '/at/novo'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -490,6 +519,7 @@ export interface FileRouteTypes {
     | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/at/'
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
@@ -518,6 +548,8 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/at/$id'
+    | '/at/novo'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -540,6 +572,7 @@ export interface FileRouteTypes {
     | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/at'
     | '/configuracoes'
     | '/entregas'
     | '/fvs'
@@ -568,6 +601,8 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/at/$id'
+    | '/at/novo'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -590,6 +625,7 @@ export interface FileRouteTypes {
     | '/planejamento/sequencia'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/at/'
     | '/configuracoes/'
     | '/entregas/'
     | '/fvs/'
@@ -619,6 +655,8 @@ export interface RootRouteChildren {
   NovaRoute: typeof NovaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
+  AtIdRoute: typeof AtIdRoute
+  AtNovoRoute: typeof AtNovoRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
@@ -641,6 +679,7 @@ export interface RootRouteChildren {
   PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
+  AtIndexRoute: typeof AtIndexRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
@@ -711,6 +750,27 @@ declare module '@tanstack/react-router' {
       path: '/relatorios'
       fullPath: '/relatorios'
       preLoaderRoute: typeof RelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/at/': {
+      id: '/at/'
+      path: '/at'
+      fullPath: '/at/'
+      preLoaderRoute: typeof AtIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/at/$id': {
+      id: '/at/$id'
+      path: '/at/$id'
+      fullPath: '/at/$id'
+      preLoaderRoute: typeof AtIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/at/novo': {
+      id: '/at/novo'
+      path: '/at/novo'
+      fullPath: '/at/novo'
+      preLoaderRoute: typeof AtNovoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/': {
@@ -1011,6 +1071,8 @@ const rootRouteChildren: RootRouteChildren = {
   NovaRoute: NovaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
+  AtIdRoute: AtIdRoute,
+  AtNovoRoute: AtNovoRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
@@ -1033,6 +1095,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
+  AtIndexRoute: AtIndexRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
