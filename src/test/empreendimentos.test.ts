@@ -10,7 +10,6 @@ import {
   validarEstrutura,
   type Local,
 } from "@/lib/empreendimentos";
-import { paraDados, paraOrdem } from "@/lib/os-store";
 
 const loc = (
   id: string,
@@ -103,36 +102,5 @@ describe("progresso de entrega", () => {
       ]),
     ).toEqual({ aprovadas: 1, total: 4, pct: 25 });
     expect(progressoEntrega(0, [])).toEqual({ aprovadas: 0, total: 0, pct: 0 });
-  });
-});
-
-describe("OS no banco", () => {
-  it("converte a linha do banco para o formulário e volta, sem duplicar colunas", () => {
-    const ordem = paraOrdem({
-      id: "o1",
-      numero: 7,
-      status: "em_andamento",
-      created_at: "2026-11-16T10:00:00Z",
-      empreendimento_id: "e",
-      local_id: null,
-      dados: {
-        client: { name: "Ana", phone: "", email: "", document: "", address: "" },
-        equipment: "Bomba",
-        photos: ["x"],
-      },
-    });
-    expect(ordem).toMatchObject({
-      id: "o1",
-      number: 7,
-      status: "em_andamento",
-      equipment: "Bomba",
-      photos: ["x"],
-      signedBy: "",
-    });
-    const dados = paraDados(ordem) as Record<string, unknown>;
-    expect(dados).not.toHaveProperty("id");
-    expect(dados).not.toHaveProperty("number");
-    expect(dados).not.toHaveProperty("status");
-    expect(dados).toMatchObject({ equipment: "Bomba" });
   });
 });

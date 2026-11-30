@@ -1,6 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarRange, Check, ChevronLeft, ChevronRight, ClipboardList } from "lucide-react";
+import {
+  CalendarRange,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Headset,
+} from "lucide-react";
+import { atualizarChamado, lerChamado, listarSistemas } from "@/lib/assistencia-store";
+import { numeroAt } from "@/lib/assistencia";
 import { criarInspecao, listarModelos } from "@/lib/fvs-store";
 import { lerTarefa } from "@/lib/last-planner-store";
 import type { Tarefa } from "@/lib/last-planner";
@@ -19,9 +28,12 @@ import { SeletorLocal } from "@/components/SeletorLocal";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 
 export const Route = createFileRoute("/fvs/nova")({
-  // ?tarefa= abre a FVS de uma tarefa do Last Planner (já com o local e o modelo recomendado)
-  validateSearch: (s: Record<string, unknown>): { tarefa?: string } =>
-    typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {},
+  // ?tarefa= abre a FVS de uma tarefa do Last Planner; ?chamado=, a FVS de verificação de um
+  // chamado da AT depois do reparo (os dois já com o local e o modelo recomendado)
+  validateSearch: (s: Record<string, unknown>): { tarefa?: string; chamado?: string } => ({
+    ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
+    ...(typeof s["chamado"] === "string" ? { chamado: s["chamado"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Nova FVS — CheckObra" },
@@ -32,17 +44,32 @@ export const Route = createFileRoute("/fvs/nova")({
 });
 
 function Page() {
-  const { tarefa } = Route.useSearch();
+  const { tarefa, chamado } = Route.useSearch();
   return (
     <Pagina className="pt-5">
       <ComEmpreendimento>
-        {(emp) => <NovaFvs key={`${emp.id}-${tarefa ?? ""}`} emp={emp} tarefaId={tarefa} />}
+        {(emp) => (
+          <NovaFvs
+            key={`${emp.id}-${tarefa ?? ""}-${chamado ?? ""}`}
+            emp={emp}
+            tarefaId={tarefa}
+            chamadoId={chamado}
+          />
+        )}
       </ComEmpreendimento>
     </Pagina>
   );
 }
 
-function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | undefined }) {
+function NovaFvs({
+  emp,
+  tarefaId,
+  chamadoId,
+}: {
+  emp: Empreendimento;
+  tarefaId?: string | undefined;
+  chamadoId?: string | undefined;
+}) {
   const navigate = useNavigate();
   const [locais, setLocais] = useState<Local[] | null>(null);
   const [modelos, setModelos] = useState<Modelo[]>([]);
@@ -50,14 +77,19 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
   const [erro, setErro] = useState("");
   const [criando, setCriando] = useState(false);
   const [tarefa, setTarefa] = useState<Tarefa | null>(null);
+  const [chamado, setChamado] = useState<{ id: string; numero: number; codigo: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     Promise.all([
       listarLocais([emp.id]),
       listarModelos(),
       tarefaId ? lerTarefa(tarefaId) : Promise.resolve(null),
+      chamadoId ? lerChamado(chamadoId) : Promise.resolve(null),
+      chamadoId ? listarSistemas() : Promise.resolve([]),
     ])
-      .then(([l, m, t]) => {
+      .then(([l, m, t, ch, sist]) => {
         setLocais(l);
         // só modelos ativos, na versão atual (da empresa primeiro, depois os padrão)
         setModelos(modelosParaFvs(m).filter((x) => x.itens.length));
@@ -67,9 +99,20 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
         if (tf?.local_id) setLocal(l.find((x) => x.id === tf.local_id) ?? null);
         if (t && !tf)
           setErro("A tarefa é de outro empreendimento. Troque o empreendimento no topo.");
+        // FVS de verificação de um chamado da AT: local do chamado e modelo da atividade
+        if (ch && ch.empreendimento_id === emp.id) {
+          const codigos = sist.find((x) => x.id === ch.sistema_id)?.codigos_sequencia ?? [];
+          setChamado({
+            id: ch.id,
+            numero: ch.numero,
+            codigo: ch.codigo_sequencia || codigos[0] || "",
+          });
+          setLocal(l.find((x) => x.id === ch.local_id) ?? null);
+        } else if (ch)
+          setErro("O chamado é de outro empreendimento. Troque o empreendimento no topo.");
       })
       .catch(() => setErro("Não foi possível carregar locais e modelos."));
-  }, [emp.id, tarefaId]);
+  }, [emp.id, tarefaId, chamadoId]);
 
   const comecar = async (m: Modelo) => {
     if (!local) return;
@@ -77,6 +120,9 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
     setErro("");
     try {
       const id = await criarInspecao(emp.id, local.id, m, tarefa?.id ?? null);
+      // liga a FVS ao chamado (quem não pode editar o chamado segue sem a ligação)
+      if (chamado)
+        await atualizarChamado(chamado.id, { fvs_verificacao_id: id }).catch(() => undefined);
       navigate({ to: "/fvs/$id", params: { id }, replace: true });
     } catch {
       setErro("Não foi possível criar a FVS. Tente de novo.");
@@ -84,7 +130,7 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
     }
   };
 
-  const grupos = ordenarParaTarefa(modelos, tarefa?.codigo_sequencia ?? "");
+  const grupos = ordenarParaTarefa(modelos, tarefa?.codigo_sequencia ?? chamado?.codigo ?? "");
   const botaoModelo = (m: Modelo, recomendado: boolean) => (
     <li key={m.id}>
       <button
@@ -148,6 +194,16 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
         </div>
       )}
 
+      {chamado && (
+        <div className="obra-card flex items-center gap-3 border-l-4 border-obra-laranja p-3">
+          <Headset className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <div className="min-w-0 text-sm">
+            <p className="text-xs font-bold text-obra-suave">FVS de verificação do reparo</p>
+            <p className="truncate font-extrabold text-obra-grafite">{numeroAt(chamado.numero)}</p>
+          </div>
+        </div>
+      )}
+
       {!local ? (
         <section aria-label="Escolha o local">
           <h2 className="mb-3 text-lg font-extrabold text-obra-grafite">Onde é a verificação?</h2>
@@ -188,7 +244,7 @@ function NovaFvs({ emp, tarefaId }: { emp: Empreendimento; tarefaId?: string | u
               {grupos.recomendados.length > 0 && (
                 <>
                   <p className="text-sm font-extrabold text-obra-ok">
-                    Recomendado para esta tarefa
+                    Recomendado para esta atividade
                   </p>
                   <ul className="space-y-3">
                     {grupos.recomendados.map((m) => botaoModelo(m, true))}

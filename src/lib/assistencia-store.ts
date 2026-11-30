@@ -2,7 +2,17 @@
 // permissões (RLS) e grava a linha do tempo das mudanças de status.
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { SISTEMAS_SUGERIDOS, SLA_SUGERIDO, type Prioridade, type RegraSla } from "./assistencia";
+import { comprimirParaEnvio } from "./imagens";
+import { listarLocais } from "./empreendimentos-store";
+import { caminhoDoLocal, nomeDoCaminho } from "./empreendimentos";
+import {
+  SISTEMAS_SUGERIDOS,
+  SLA_SUGERIDO,
+  type FaseFoto,
+  type Prioridade,
+  type RegraSla,
+  type StatusAt,
+} from "./assistencia";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -79,4 +89,345 @@ export async function salvarSla(regras: RegraSla[], empresaId: string) {
     { onConflict: "empresa_id,prioridade" },
   );
   falhou(error);
+}
+
+// ───────────── chamados ─────────────
+
+// status e prioridade vêm do banco como texto (check constraint); aqui ficam com o tipo certo
+type TiposAt<T> = Omit<T, "status" | "prioridade"> & { status: StatusAt; prioridade: Prioridade };
+export type Chamado = TiposAt<Tabelas["at_chamados"]["Row"]>;
+export type CamposChamado = Partial<Tabelas["at_chamados"]["Update"]>;
+
+// Lista: sem as assinaturas e o conteúdo da OS antiga (pesados).
+const COLUNAS_LISTA =
+  "id, numero, status, prioridade, canal, empreendimento_id, local_id, solicitante_nome, solicitante_telefone, solicitante_email, solicitante_documento, solicitante_relacao, descricao, sistema_id, sistema_nome, codigo_sequencia, garantia, garantia_ate, responsavel_id, responsavel_nome, empreiteiro_id, aberto_em, triagem_em, visita_agendada_para, vistoriado_em, execucao_inicio, concluido_em, aceite_em, encerrado_em, parecer, causa, criado_por";
+export type ChamadoResumo = TiposAt<
+  Pick<
+    Chamado,
+    | "id"
+    | "numero"
+    | "status"
+    | "prioridade"
+    | "canal"
+    | "empreendimento_id"
+    | "local_id"
+    | "solicitante_nome"
+    | "solicitante_telefone"
+    | "solicitante_email"
+    | "solicitante_documento"
+    | "solicitante_relacao"
+    | "descricao"
+    | "sistema_id"
+    | "sistema_nome"
+    | "codigo_sequencia"
+    | "garantia"
+    | "garantia_ate"
+    | "responsavel_id"
+    | "responsavel_nome"
+    | "empreiteiro_id"
+    | "aberto_em"
+    | "triagem_em"
+    | "visita_agendada_para"
+    | "vistoriado_em"
+    | "execucao_inicio"
+    | "concluido_em"
+    | "aceite_em"
+    | "encerrado_em"
+    | "parecer"
+    | "causa"
+    | "criado_por"
+  >
+>;
+
+export interface ChamadoComLocal extends ChamadoResumo {
+  local_nome: string;
+}
+
+export async function listarChamados(empreendimentoId: string): Promise<ChamadoResumo[]> {
+  const { data, error } = await supabase
+    .from("at_chamados")
+    .select(COLUNAS_LISTA)
+    .eq("empreendimento_id", empreendimentoId)
+    .order("aberto_em", { ascending: false });
+  falhou(error);
+  return (data ?? []) as ChamadoResumo[];
+}
+
+// Chamados com o nome do local (torre › pavimento › unidade, ou área comum).
+export async function listarChamadosComLocal(empreendimentoId: string): Promise<ChamadoComLocal[]> {
+  const [cs, locais] = await Promise.all([
+    listarChamados(empreendimentoId),
+    listarLocais([empreendimentoId]),
+  ]);
+  return cs.map((c) => {
+    const caminho = caminhoDoLocal(locais, c.local_id);
+    return { ...c, local_nome: caminho.length ? nomeDoCaminho(caminho) : "Local removido" };
+  });
+}
+
+export async function chamadosDaUnidade(localId: string): Promise<ChamadoResumo[]> {
+  const { data, error } = await supabase
+    .from("at_chamados")
+    .select(COLUNAS_LISTA)
+    .eq("local_id", localId)
+    .order("aberto_em", { ascending: false });
+  falhou(error);
+  return (data ?? []) as ChamadoResumo[];
+}
+
+export async function lerChamado(id: string): Promise<Chamado | null> {
+  const { data, error } = await supabase.from("at_chamados").select("*").eq("id", id).maybeSingle();
+  falhou(error);
+  return data as Chamado | null;
+}
+
+export async function criarChamado(campos: Tabelas["at_chamados"]["Insert"]): Promise<Chamado> {
+  // numero: o banco calcula (AT #1, #2... por empresa)
+  const { data, error } = await supabase.from("at_chamados").insert(campos).select("*").single();
+  falhou(error);
+  return data as Chamado;
+}
+
+export async function atualizarChamado(id: string, campos: CamposChamado): Promise<Chamado> {
+  const { data, error } = await supabase
+    .from("at_chamados")
+    .update(campos)
+    .eq("id", id)
+    .select("*")
+    .single();
+  falhou(error);
+  return data as Chamado;
+}
+
+const BUCKET_FOTOS = "at-fotos";
+
+export async function apagarChamado(id: string, fotos: { caminho: string }[]) {
+  const { error } = await supabase.from("at_chamados").delete().eq("id", id);
+  falhou(error);
+  if (fotos.length) await supabase.storage.from(BUCKET_FOTOS).remove(fotos.map((f) => f.caminho));
+}
+
+// ───────────── pessoas (responsável) ─────────────
+
+export interface Pessoa {
+  id: string;
+  nome: string;
+  papel: string;
+}
+export async function listarPessoas(): Promise<Pessoa[]> {
+  const { data, error } = await supabase
+    .from("perfis")
+    .select("id, nome, papel")
+    .eq("ativo", true)
+    .order("nome");
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── linha do tempo ─────────────
+
+export type Evento = Pick<
+  Tabelas["at_eventos"]["Row"],
+  "id" | "autor_id" | "tipo" | "status_de" | "status_para" | "comentario" | "created_at"
+>;
+export async function listarEventos(chamadoId: string): Promise<Evento[]> {
+  const { data, error } = await supabase
+    .from("at_eventos")
+    .select("id, autor_id, tipo, status_de, status_para, comentario, created_at")
+    .eq("chamado_id", chamadoId)
+    .order("created_at");
+  falhou(error);
+  return data ?? [];
+}
+export async function comentar(
+  chamadoId: string,
+  comentario: string,
+  tipo: "comentario" | "edicao" = "comentario",
+) {
+  const { error } = await supabase
+    .from("at_eventos")
+    .insert({ chamado_id: chamadoId, comentario, tipo });
+  falhou(error);
+}
+
+// ───────────── fotos ─────────────
+
+export interface FotoAt {
+  id: string;
+  fase: FaseFoto;
+  caminho: string;
+  legenda: string;
+  url: string;
+  enviado_por: string | null;
+}
+
+export async function listarFotos(chamadoId: string): Promise<FotoAt[]> {
+  const { data, error } = await supabase
+    .from("at_fotos")
+    .select("id, fase, caminho, legenda, enviado_por")
+    .eq("chamado_id", chamadoId)
+    .order("created_at");
+  falhou(error);
+  const linhas = data ?? [];
+  if (!linhas.length) return [];
+  const { data: links } = await supabase.storage.from(BUCKET_FOTOS).createSignedUrls(
+    linhas.map((l) => l.caminho),
+    3600,
+  );
+  return linhas.map((l, k) => ({
+    ...l,
+    fase: l.fase as FaseFoto,
+    url: links?.[k]?.signedUrl ?? "",
+  }));
+}
+
+export async function enviarFotoAt(p: {
+  empresaId: string;
+  chamado: Pick<Chamado, "id" | "empreendimento_id">;
+  fase: FaseFoto;
+  arquivo: File;
+}) {
+  const corpo = await comprimirParaEnvio(p.arquivo);
+  const caminho = `${p.empresaId}/${p.chamado.empreendimento_id}/${p.chamado.id}/${p.fase}-${crypto.randomUUID()}.jpg`;
+  const { error: e1 } = await supabase.storage
+    .from(BUCKET_FOTOS)
+    .upload(caminho, corpo, { contentType: "image/jpeg" });
+  falhou(e1);
+  const { error } = await supabase
+    .from("at_fotos")
+    .insert({ chamado_id: p.chamado.id, fase: p.fase, caminho });
+  if (error) {
+    await supabase.storage.from(BUCKET_FOTOS).remove([caminho]);
+    throw new Error(error.message);
+  }
+}
+
+export async function apagarFotoAt(f: Pick<FotoAt, "id" | "caminho">) {
+  const { error } = await supabase.from("at_fotos").delete().eq("id", f.id);
+  falhou(error);
+  await supabase.storage.from(BUCKET_FOTOS).remove([f.caminho]);
+}
+
+// ───────────── custos (só admin e engenheiro; para os outros o banco não devolve nada) ─────────────
+
+export type Custos = Pick<
+  Tabelas["at_custos"]["Row"],
+  "material" | "mao_de_obra" | "empreiteiro" | "materiais" | "observacao"
+>;
+export async function lerCustos(chamadoId: string): Promise<Custos | null> {
+  const { data, error } = await supabase
+    .from("at_custos")
+    .select("material, mao_de_obra, empreiteiro, materiais, observacao")
+    .eq("chamado_id", chamadoId)
+    .maybeSingle();
+  falhou(error);
+  return data;
+}
+export async function salvarCustos(chamadoId: string, c: Custos) {
+  const { error } = await supabase
+    .from("at_custos")
+    .upsert({ chamado_id: chamadoId, ...c }, { onConflict: "chamado_id" });
+  falhou(error);
+}
+export async function custosDosChamados(chamadoIds: string[]) {
+  if (!chamadoIds.length) return [];
+  const { data, error } = await supabase
+    .from("at_custos")
+    .select("chamado_id, material, mao_de_obra, empreiteiro")
+    .in("chamado_id", chamadoIds);
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── data de entrega (vistoria de entrega da unidade) ─────────────
+
+// A vistoria de entrega mais recente aprovada da unidade (senão, a mais recente com data).
+export async function entregaDaUnidade(localId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("delivery_inspections")
+    .select("data, created_at")
+    .eq("local_id", localId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) return null;
+  const comData = (data ?? [])
+    .map((d) => d.data as { unit?: { date?: string }; result?: string } | null)
+    .filter((d): d is { unit: { date: string }; result?: string } =>
+      /^\d{4}-\d{2}-\d{2}$/.test(d?.unit?.date ?? ""),
+    );
+  const aprovada = comData.find((d) => (d.result ?? "").startsWith("Aprovado"));
+  return (aprovada ?? comData[0])?.unit.date ?? null;
+}
+
+// ───────────── rastreabilidade: FVS e tarefas do local ─────────────
+
+export interface FvsDoLocal {
+  id: string;
+  numero: number;
+  status: string;
+  data: string;
+  modelo: string;
+  codigos: string[];
+  empreiteiro: string | null;
+  inspetorId: string | null;
+}
+export interface TarefaDoLocal {
+  id: string;
+  nome: string;
+  codigo: string;
+  inicio: string;
+  termino: string;
+  concluidaEm: string | null;
+  executado: number;
+  empreiteiro: string | null;
+}
+
+export async function rastreabilidade(
+  localId: string,
+): Promise<{ fvs: FvsDoLocal[]; tarefas: TarefaDoLocal[] }> {
+  const [i, t, e] = await Promise.all([
+    supabase
+      .from("inspecoes")
+      .select(
+        "id, numero, status, created_at, concluida_em, inspetor_id, empreiteiro_id, modelos_fvs(nome, codigos_sequencia)",
+      )
+      .eq("local_id", localId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("lp_tarefas")
+      .select(
+        "id, nome, codigo_sequencia, inicio, termino, concluida_em, executado, empreiteiro_id",
+      )
+      .eq("local_id", localId)
+      .order("termino", { ascending: false }),
+    supabase.from("empreiteiros").select("id, nome"),
+  ]);
+  falhou(i.error);
+  falhou(t.error);
+  const nomes = new Map((e.data ?? []).map((x) => [x.id, x.nome]));
+  return {
+    fvs: (i.data ?? []).map((r) => {
+      const m = r.modelos_fvs as unknown as { nome: string; codigos_sequencia: string[] } | null;
+      return {
+        id: r.id,
+        numero: r.numero,
+        status: r.status,
+        data: (r.concluida_em ?? r.created_at).slice(0, 10),
+        modelo: m?.nome ?? "—",
+        codigos: m?.codigos_sequencia ?? [],
+        empreiteiro: r.empreiteiro_id ? (nomes.get(r.empreiteiro_id) ?? null) : null,
+        inspetorId: r.inspetor_id,
+      };
+    }),
+    tarefas: (t.data ?? []).map((r) => ({
+      id: r.id,
+      nome: r.nome,
+      codigo: r.codigo_sequencia,
+      inicio: r.inicio,
+      termino: r.termino,
+      concluidaEm: r.concluida_em,
+      executado: Number(r.executado),
+      empreiteiro: r.empreiteiro_id ? (nomes.get(r.empreiteiro_id) ?? null) : null,
+    })),
+  };
 }

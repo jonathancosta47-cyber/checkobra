@@ -2,7 +2,7 @@
 // Só lógica, sem tela e sem acesso a banco: fácil de testar e de reaproveitar.
 import { pendingCount, type Delivery } from "./delivery";
 import { numeroFvs, progresso, type InspecaoResumo } from "./fvs-db";
-import type { OrderStatus, ServiceOrder } from "./orders";
+import { encerrado, numeroAt, progressoAt, ROTULO_STATUS_AT, type StatusAt } from "./assistencia";
 
 export type Modulo = "at" | "vistorias" | "fvs";
 
@@ -133,17 +133,24 @@ export const destinoDoMais = (pathname: string) => {
 
 export const ncDaFvs = (f: InspecaoResumo) => f.nc;
 
-export const osPendente = (o: ServiceOrder) => o.status !== "concluida";
+// Chamado da AT no formato que a Início, Relatórios e o empreendimento usam.
+export interface ChamadoRegistro {
+  id: string;
+  numero: number;
+  status: StatusAt;
+  solicitante_nome: string;
+  sistema_nome: string;
+  local_nome: string;
+  aberto_em: string;
+}
+
+export const atPendente = (c: Pick<ChamadoRegistro, "status">) => !encerrado(c.status);
 export const vistoriaPendente = (d: Delivery) => pendingCount(d) > 0;
 export const fvsPendente = (f: InspecaoResumo) => f.nc > 0;
 
 const pct = (feitos: number, total: number) => (total ? Math.round((feitos / total) * 100) : 0);
 
-export function progressoOS(o: ServiceOrder) {
-  const itens = (o.checks ?? []).filter((c) => c.text.trim());
-  if (itens.length) return pct(itens.filter((c) => c.result === "C").length, itens.length);
-  return ({ aberta: 0, em_andamento: 50, concluida: 100 } as Record<OrderStatus, number>)[o.status];
-}
+export const progressoChamado = (c: Pick<ChamadoRegistro, "status">) => progressoAt(c.status);
 export function progressoVistoria(d: Delivery) {
   const itens = d.rooms.flatMap((r) => r.items);
   return pct(itens.filter((i) => i.result !== null).length, itens.length);
@@ -152,7 +159,7 @@ export const progressoFvs = (f: InspecaoResumo) => progresso(f);
 
 // ───────────── obras (para filtros) ─────────────
 
-export const obraDaOS = (o: ServiceOrder) => o.client.address.trim() || o.client.name.trim();
+export const obraDoChamado = (c: Pick<ChamadoRegistro, "local_nome">) => c.local_nome.trim();
 export const obraDaVistoria = (d: Delivery) => d.unit.development.trim();
 export const obraDaFvs = (f: InspecaoResumo) => f.obra.trim();
 
@@ -163,15 +170,6 @@ export const obrasDasFvs = (fs: InspecaoResumo[]) => unicas(fs.map(obraDaFvs));
 export const modelosDasFvs = (fs: InspecaoResumo[]) => unicas(fs.map((f) => f.modelo));
 
 // ───────────── filtros de cada módulo ─────────────
-
-export type FiltroStatusOS = "todas" | OrderStatus;
-export function filtrarOS(list: ServiceOrder[], f: { q?: string; status?: FiltroStatusOS }) {
-  return list.filter(
-    (o) =>
-      (!f.status || f.status === "todas" || o.status === f.status) &&
-      (!f.q || contem(`${o.number} ${o.client.name} ${o.equipment} ${o.client.address}`, f.q)),
-  );
-}
 
 export type FiltroPendencia = "todas" | "com" | "sem";
 export function filtrarVistorias(
@@ -218,28 +216,21 @@ export interface Registro {
   pdfPath?: string | null; // PDF oficial salvo (FVS concluída)
 }
 
-const num = (n: number) => `#${String(n).padStart(4, "0")}`;
-const statusOS: Record<OrderStatus, string> = {
-  aberta: "Aberta",
-  em_andamento: "Em andamento",
-  concluida: "Fechada",
-};
-
 export function registros(
-  os: ServiceOrder[],
+  chamados: ChamadoRegistro[],
   vistorias: Delivery[],
   fvs: InspecaoResumo[],
 ): Registro[] {
   return [
-    ...os.map((o) => ({
+    ...chamados.map((c) => ({
       modulo: "at" as const,
-      id: o.id,
-      titulo: `AT ${num(o.number)} · ${o.client.name || "Sem cliente"}`,
-      detalhe: o.equipment || "—",
-      obra: obraDaOS(o),
-      data: o.createdAt,
-      pendente: osPendente(o),
-      situacao: statusOS[o.status],
+      id: c.id,
+      titulo: `${numeroAt(c.numero)} · ${c.solicitante_nome || "Sem solicitante"}`,
+      detalhe: [c.local_nome, c.sistema_nome].filter(Boolean).join(" · ") || "—",
+      obra: obraDoChamado(c),
+      data: c.aberto_em,
+      pendente: atPendente(c),
+      situacao: ROTULO_STATUS_AT[c.status],
     })),
     ...vistorias.map((d) => ({
       modulo: "vistorias" as const,

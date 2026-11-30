@@ -1,391 +1,490 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { SignaturePad } from "@/components/SignaturePad";
-import { OrderCheckIcon } from "@/components/OrderCheckIcon";
-import { MapPin } from "lucide-react";
-import { checkLabel, type CheckResult, compressImage, type ServiceOrder } from "@/lib/orders";
-import { lerOS, salvarOS, type VinculoOS } from "@/lib/os-store";
-import { listarLocais } from "@/lib/empreendimentos-store";
-import { caminhoDoLocal, nomeDoCaminho, type Local } from "@/lib/empreendimentos";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, MapPin, Repeat, ShieldCheck, ShieldX } from "lucide-react";
+import { Pagina, Pilulas } from "@/components/modulos";
+import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
+import { usePerfil } from "@/components/PerfilContext";
 import { SeletorLocal } from "@/components/SeletorLocal";
-import { EscolherEmpreendimento, useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import { CampoFotos } from "@/components/CampoFotos";
+import { SignaturePad } from "@/components/SignaturePad";
+import { listarLocais } from "@/lib/empreendimentos-store";
+import {
+  caminhoDoLocal,
+  nomeDoCaminho,
+  type Empreendimento,
+  type Local,
+} from "@/lib/empreendimentos";
+import {
+  chamadosDaUnidade,
+  criarChamado,
+  entregaDaUnidade,
+  enviarFotoAt,
+  listarSistemas,
+  type ChamadoResumo,
+  type SistemaAt,
+} from "@/lib/assistencia-store";
+import {
+  anterioresDaUnidade,
+  calcularGarantia,
+  numeroAt,
+  PRIORIDADES,
+  ROTULO_CANAL,
+  ROTULO_PRIORIDADE,
+  ROTULO_RELACAO,
+  ROTULO_STATUS_AT,
+  type Canal,
+  type Prioridade,
+  type Relacao,
+  type StatusAt,
+} from "@/lib/assistencia";
+import { dataBr, hojeLocal } from "@/lib/last-planner";
 
 export const Route = createFileRoute("/at/novo")({
-  validateSearch: (s: Record<string, unknown>): { id?: string } =>
-    typeof s["id"] === "string" ? { id: s["id"] } : {},
   head: () => ({
     meta: [
       { title: "Novo chamado — Assistência Técnica" },
-      {
-        name: "description",
-        content: "Preencha os dados do cliente, serviço, fotos e assinatura.",
-      },
+      { name: "description", content: "Abrir um chamado de assistência técnica pós-obra." },
       { property: "og:title", content: "Novo chamado — Assistência Técnica" },
-      { property: "og:description", content: "Crie uma nova OS de manutenção." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: NewOrder,
+  // links antigos de edição da OS (/at/novo?id=...) abrem o chamado copiado
+  validateSearch: (s: Record<string, unknown>): { id?: string } =>
+    typeof s["id"] === "string" ? { id: s["id"] } : {},
+  beforeLoad: ({ search }) => {
+    if (search.id) throw redirect({ to: "/at/$id", params: { id: search.id }, replace: true });
+  },
+  component: Page,
 });
 
-const empty = (): ServiceOrder => ({
-  id: crypto.randomUUID(),
-  number: 0,
-  createdAt: new Date().toISOString(),
-  status: "aberta",
-  client: { name: "", phone: "", email: "", document: "", address: "" },
-  equipment: "",
-  problem: "",
-  service: "",
-  technician: "",
-  value: "",
-  photos: [],
-  signature: null,
-  signedBy: "",
-  openerName: "",
-  openerSignature: null,
-  techSignature: null,
-  checks: [],
-});
+function Page() {
+  return (
+    <Pagina className="pt-5">
+      <ComEmpreendimento>{(emp) => <NovoChamado key={emp.id} emp={emp} />}</ComEmpreendimento>
+    </Pagina>
+  );
+}
 
-function NewOrder() {
-  const { id } = Route.useSearch();
-  const nav = useNavigate();
-  const { atual } = useEmpreendimentos();
-  const [o, setO] = useState<ServiceOrder | null>(null);
-  const [vinculo, setVinculo] = useState<VinculoOS | null>(null);
-  const [locais, setLocais] = useState<Local[]>([]);
-  const [escolhendoLocal, setEscolhendoLocal] = useState(false);
+const CANAIS: Canal[] = ["telefone", "whatsapp", "email", "presencial", "app"];
+const RELACOES: Relacao[] = ["proprietario", "morador", "sindico", "administradora", "outro"];
+
+function NovoChamado({ emp }: { emp: Empreendimento }) {
+  const perfil = usePerfil();
+  const navigate = useNavigate();
+  const [locais, setLocais] = useState<Local[] | null>(null);
+  const [sistemas, setSistemas] = useState<SistemaAt[]>([]);
+  const [local, setLocal] = useState<Local | null>(null);
+  const [anteriores, setAnteriores] = useState<ChamadoResumo[]>([]);
+  const [entregaVistoria, setEntregaVistoria] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [f, setF] = useState({
+    solicitante_nome: "",
+    solicitante_telefone: "",
+    solicitante_email: "",
+    solicitante_documento: "",
+    solicitante_relacao: "proprietario" as Relacao,
+    canal: "telefone" as Canal,
+    prioridade: "normal" as Prioridade,
+    sistema_id: "",
+    descricao: "",
+    entrega_manual: "",
+    abertura_nome: "",
+  });
+  const [assinatura, setAssinatura] = useState<string | null>(null);
+  const [fotos, setFotos] = useState<{ id: string; src: string; arquivo: File }[]>([]);
+  const mudar = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) =>
+    setF((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
-    if (id) {
-      // editar: a OS já sabe o seu empreendimento e local
-      lerOS(id)
-        .then((r) => {
-          if (!r) return setErro("OS não encontrada ou sem acesso.");
-          setO(r.ordem);
-          setVinculo(r.vinculo);
-        })
-        .catch(() => setErro("Não foi possível carregar a OS."));
-    } else if (atual) {
-      setO(empty());
-      setVinculo({ empreendimentoId: atual.id, localId: null });
-    }
-  }, [id, atual]);
+    Promise.all([listarLocais([emp.id]), listarSistemas()])
+      .then(([l, s]) => {
+        setLocais(l);
+        setSistemas(s.filter((x) => x.ativo));
+      })
+      .catch(() => setErro("Não foi possível carregar as unidades e os sistemas."));
+  }, [emp.id]);
+
+  // ao escolher a unidade: chamados anteriores (reincidência) e data de entrega da vistoria
   useEffect(() => {
-    if (vinculo?.empreendimentoId)
-      listarLocais([vinculo.empreendimentoId])
-        .then(setLocais)
-        .catch(() => setLocais([]));
-  }, [vinculo?.empreendimentoId]);
+    if (!local) return;
+    setAnteriores([]);
+    setEntregaVistoria(null);
+    chamadosDaUnidade(local.id)
+      .then(setAnteriores)
+      .catch(() => undefined);
+    if (local.tipo === "unidade")
+      entregaDaUnidade(local.id)
+        .then(setEntregaVistoria)
+        .catch(() => undefined);
+  }, [local]);
 
-  if (!id && !atual)
-    return (
-      <main className="mx-auto max-w-3xl px-4 pb-6 pt-5">
-        <EscolherEmpreendimento titulo="Em qual empreendimento é a OS?" />
-      </main>
-    );
-  if (erro && !o)
-    return (
-      <main className="mx-auto max-w-3xl px-4 pb-6 pt-5">
-        <p role="alert" className="obra-alerta-erro">
-          {erro}
-        </p>
-      </main>
-    );
-  if (!o || !vinculo)
-    return (
-      <main className="p-8 text-center text-obra-suave" role="status">
-        Carregando…
-      </main>
-    );
-  const set = (patch: Partial<ServiceOrder>) => setO({ ...o, ...patch });
-  const setC = (k: keyof ServiceOrder["client"], v: string) =>
-    setO({ ...o, client: { ...o.client, [k]: v } });
+  const sistema = sistemas.find((s) => s.id === f.sistema_id) ?? null;
+  const entrega = entregaVistoria ?? (f.entrega_manual || null);
+  const garantia = calcularGarantia(
+    entrega,
+    sistema ? Number(sistema.prazo_anos) : null,
+    hojeLocal(),
+  );
+  const reinc = useMemo(
+    () =>
+      local
+        ? anterioresDaUnidade(anteriores, local.id, sistema?.nome ?? "")
+        : { todos: [] as ChamadoResumo[], mesmoSistema: [] as ChamadoResumo[] },
+    [anteriores, local, sistema],
+  );
+  const ultimoSolicitante = anteriores.find((c) => c.solicitante_nome.trim());
+  const nomeLocal = local && locais ? nomeDoCaminho(caminhoDoLocal(locais, local.id)) : "";
 
-  const addPhotos = async (files: FileList | null) => {
-    if (!files) return;
-    const imgs = await Promise.all(Array.from(files).map((f) => compressImage(f)));
-    setO((cur) => (cur ? { ...cur, photos: [...cur.photos, ...imgs] } : cur));
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const salvar = async () => {
+    if (!local) return;
     setSalvando(true);
     setErro("");
     try {
-      const salva = await salvarOS(o, vinculo);
-      nav({ to: "/at/$id", params: { id: salva.id } });
+      const id = crypto.randomUUID();
+      const c = await criarChamado({
+        id,
+        empreendimento_id: emp.id,
+        local_id: local.id,
+        canal: f.canal,
+        prioridade: f.prioridade,
+        solicitante_nome: f.solicitante_nome.trim(),
+        solicitante_telefone: f.solicitante_telefone.trim(),
+        solicitante_email: f.solicitante_email.trim(),
+        solicitante_documento: f.solicitante_documento.trim(),
+        solicitante_relacao: f.solicitante_relacao,
+        descricao: f.descricao.trim(),
+        sistema_id: sistema?.id ?? null,
+        sistema_nome: sistema?.nome ?? "",
+        data_entrega_unidade: entrega,
+        data_entrega_origem: entregaVistoria ? "vistoria" : entrega ? "manual" : null,
+        garantia_prazo_anos: sistema ? Number(sistema.prazo_anos) : null,
+        garantia_ate: garantia.ate,
+        garantia: garantia.situacao,
+        abertura_assinatura: assinatura,
+        abertura_nome: f.abertura_nome.trim() || f.solicitante_nome.trim(),
+        criado_por: perfil.id,
+      });
+      for (const ft of fotos)
+        await enviarFotoAt({
+          empresaId: perfil.empresaId,
+          chamado: c,
+          fase: "antes",
+          arquivo: ft.arquivo,
+        });
+      navigate({ to: "/at/$id", params: { id: c.id }, replace: true });
     } catch {
-      setErro(
-        "Não foi possível salvar a OS. Verifique a internet; se houver muitas fotos, remova algumas e tente de novo.",
-      );
+      setErro("Não foi possível abrir o chamado. Verifique a internet e tente de novo.");
       setSalvando(false);
     }
   };
-  const caminhoLocal = vinculo.localId
-    ? nomeDoCaminho(caminhoDoLocal(locais, vinculo.localId))
-    : "";
 
-  return (
-    <main className="mx-auto max-w-3xl px-4 pb-6 pt-5">
-      <h1 className="mb-5 font-display text-3xl font-bold">
-        {o.number ? (
-          <>
-            OS <span className="text-obra-laranja-texto">#{String(o.number).padStart(4, "0")}</span>
-          </>
+  if (!locais)
+    return erro ? (
+      <p role="alert" className="obra-alerta-erro">
+        {erro}
+      </p>
+    ) : (
+      <p role="status" className="obra-card p-4 text-center text-obra-suave">
+        Carregando…
+      </p>
+    );
+
+  if (!local)
+    return (
+      <div className="space-y-3">
+        <h2 className="text-lg font-extrabold text-obra-grafite">Onde é o problema?</h2>
+        <p className="text-sm text-obra-suave">Escolha a unidade ou a área comum.</p>
+        {locais.length === 0 ? (
+          <p className="obra-card p-4 text-sm text-obra-grafite">
+            Este empreendimento ainda não tem unidades cadastradas.{" "}
+            <Link to="/empreendimentos/$id/estrutura" params={{ id: emp.id }} className="obra-link">
+              Montar a estrutura
+            </Link>
+          </p>
         ) : (
-          "Nova OS"
+          <SeletorLocal locais={locais} onEscolher={setLocal} aceita={["unidade", "area_comum"]} />
         )}
-      </h1>
-      <form onSubmit={submit} className="space-y-5">
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Local (opcional)</h2>
-          {escolhendoLocal ? (
-            <>
-              <SeletorLocal
-                locais={locais}
-                onEscolher={(l) => {
-                  setVinculo({ ...vinculo, localId: l.id });
-                  setEscolhendoLocal(false);
-                }}
-              />
-              <button
-                type="button"
-                className="btn-ghost w-full"
-                onClick={() => setEscolhendoLocal(false)}
-              >
-                Cancelar
-              </button>
-            </>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-                <MapPin className="h-4 w-4 shrink-0 text-obra-suave" aria-hidden />
-                <span className="truncate">
-                  {caminhoLocal || "Empreendimento inteiro (sem local específico)"}
-                </span>
-              </p>
-              <button type="button" className="btn-ghost" onClick={() => setEscolhendoLocal(true)}>
-                {caminhoLocal ? "Trocar" : "Escolher local"}
-              </button>
-              {caminhoLocal && (
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setVinculo({ ...vinculo, localId: null })}
-                >
-                  Tirar local
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Cliente</h2>
-          <input
-            required
-            className="field"
-            placeholder="Nome *"
-            value={o.client.name}
-            onChange={(e) => setC("name", e.target.value)}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              className="field"
-              type="tel"
-              placeholder="Telefone"
-              value={o.client.phone}
-              onChange={(e) => setC("phone", e.target.value)}
-            />
-            <input
-              className="field"
-              type="email"
-              placeholder="E-mail"
-              value={o.client.email}
-              onChange={(e) => setC("email", e.target.value)}
-            />
-          </div>
-          <input
-            className="field"
-            placeholder="CPF / CNPJ"
-            value={o.client.document}
-            onChange={(e) => setC("document", e.target.value)}
-          />
-          <input
-            className="field"
-            placeholder="Endereço"
-            value={o.client.address}
-            onChange={(e) => setC("address", e.target.value)}
-          />
-        </section>
+      </div>
+    );
 
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Serviço</h2>
-          <input
-            className="field"
-            placeholder="Equipamento / local"
-            value={o.equipment}
-            onChange={(e) => set({ equipment: e.target.value })}
-          />
-          <textarea
-            className="field min-h-24"
-            placeholder="Problema relatado"
-            value={o.problem}
-            onChange={(e) => set({ problem: e.target.value })}
-          />
-          <textarea
-            className="field min-h-24"
-            placeholder="Serviço executado"
-            value={o.service}
-            onChange={(e) => set({ service: e.target.value })}
-          />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <input
-              className="field"
-              placeholder="Técnico"
-              value={o.technician}
-              onChange={(e) => set({ technician: e.target.value })}
-            />
-            <input
-              className="field"
-              inputMode="decimal"
-              placeholder="Valor (R$)"
-              value={o.value}
-              onChange={(e) => set({ value: e.target.value })}
-            />
-            <select
-              className="field"
-              value={o.status}
-              onChange={(e) => set({ status: e.target.value as ServiceOrder["status"] })}
-            >
-              <option value="aberta">Aberta</option>
-              <option value="em_andamento">Em andamento</option>
-              <option value="concluida">Fechada</option>
-            </select>
-          </div>
-        </section>
-
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Checklist do serviço</h2>
-          {(o.checks ?? []).map((it, k) => {
-            const upd = (patch: Partial<typeof it>) =>
-              set({ checks: (o.checks ?? []).map((x, m) => (m === k ? { ...x, ...patch } : x)) });
-            return (
-              <div key={k} className="space-y-2 rounded-md border border-border p-3">
-                <div className="flex gap-2">
-                  <input
-                    className="field flex-1"
-                    placeholder={`Item ${k + 1}`}
-                    value={it.text}
-                    onChange={(e) => upd({ text: e.target.value })}
-                  />
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => set({ checks: (o.checks ?? []).filter((_, m) => m !== k) })}
-                  >
-                    ×
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  {(["C", "A", "P"] as CheckResult[]).map((v) => (
-                    <button
-                      type="button"
-                      key={v}
-                      onClick={() => upd({ result: it.result === v ? null : v })}
-                      className={`btn-ghost flex-1 justify-center gap-1 ${it.result === v ? (v === "C" ? "border-success bg-success/15" : v === "P" ? "border-destructive bg-destructive/15" : "border-warning bg-warning/20") : ""}`}
-                    >
-                      <OrderCheckIcon r={v} />
-                      {checkLabel[v]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-          <button
-            type="button"
-            className="btn-ghost w-full"
-            onClick={() => set({ checks: [...(o.checks ?? []), { text: "", result: null }] })}
-          >
-            + Adicionar item
-          </button>
-        </section>
-
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Fotos</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {o.photos.map((p, i) => (
-              <div key={i} className="relative aspect-square overflow-hidden rounded-md">
-                <img src={p} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => set({ photos: o.photos.filter((_, j) => j !== i) })}
-                  className="absolute right-1 top-1 rounded-full bg-foreground/80 px-2 text-sm text-background"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-border text-sm text-muted-foreground">
-              <span className="text-2xl text-obra-laranja-texto">+</span>Adicionar
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => addPhotos(e.target.files)}
-              />
-            </label>
-          </div>
-        </section>
-
-        <section className="panel space-y-3">
-          <h2 className="eyebrow">Assinaturas</h2>
-          <p className="text-sm font-semibold">1. Cliente (recebimento)</p>
-          <input
-            className="field"
-            placeholder="Nome do cliente / quem recebeu"
-            value={o.signedBy}
-            onChange={(e) => set({ signedBy: e.target.value })}
-          />
-          <SignaturePad
-            value={o.signature}
-            onChange={(signature) => setO((cur) => (cur ? { ...cur, signature } : cur))}
-          />
-          <p className="pt-2 text-sm font-semibold">2. Responsável pela abertura da OS</p>
-          <input
-            className="field"
-            placeholder="Nome do responsável"
-            value={o.openerName ?? ""}
-            onChange={(e) => set({ openerName: e.target.value })}
-          />
-          <SignaturePad
-            value={o.openerSignature ?? null}
-            onChange={(openerSignature) => setO((cur) => (cur ? { ...cur, openerSignature } : cur))}
-          />
-          <p className="pt-2 text-sm font-semibold">
-            3. Técnico responsável{o.technician ? ` — ${o.technician}` : ""}
-          </p>
-          <SignaturePad
-            value={o.techSignature ?? null}
-            onChange={(techSignature) => setO((cur) => (cur ? { ...cur, techSignature } : cur))}
-          />
-        </section>
-
-        {erro && (
-          <p role="alert" className="obra-alerta-erro">
-            {erro}
-          </p>
-        )}
-        <button type="submit" className="btn-primary w-full" disabled={salvando}>
-          {salvando ? "Salvando…" : "Salvar ordem de serviço"}
+  const valido = f.solicitante_nome.trim() && f.descricao.trim().length >= 5;
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valido) void salvar();
+      }}
+    >
+      <section className="obra-card flex items-center gap-3 p-3">
+        <MapPin className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold text-obra-suave">Local do chamado</span>
+          <span className="block font-extrabold text-obra-grafite">{nomeLocal}</span>
+        </span>
+        <button type="button" className="obra-btn-claro text-sm" onClick={() => setLocal(null)}>
+          Trocar
         </button>
-      </form>
-    </main>
+      </section>
+
+      {reinc.todos.length > 0 && (
+        <section
+          className={`obra-card space-y-2 p-3 ${reinc.mesmoSistema.length ? "border-2 border-obra-nc" : ""}`}
+          role={reinc.mesmoSistema.length ? "alert" : undefined}
+        >
+          {reinc.mesmoSistema.length > 0 ? (
+            <p className="flex items-start gap-2 font-extrabold text-obra-nc">
+              <Repeat className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+              Reincidência: {reinc.mesmoSistema.length}{" "}
+              {reinc.mesmoSistema.length === 1 ? "chamado anterior" : "chamados anteriores"} desta
+              unidade em {sistema?.nome}.
+            </p>
+          ) : (
+            <p className="text-sm font-bold text-obra-grafite">
+              {reinc.todos.length}{" "}
+              {reinc.todos.length === 1 ? "chamado anterior" : "chamados anteriores"} nesta unidade
+            </p>
+          )}
+          <ul className="space-y-1 text-sm">
+            {(reinc.mesmoSistema.length ? reinc.mesmoSistema : reinc.todos).slice(0, 4).map((c) => (
+              <li key={c.id}>
+                <Link to="/at/$id" params={{ id: c.id }} className="obra-link">
+                  {numeroAt(c.numero)}
+                </Link>{" "}
+                · {dataBr(c.aberto_em.slice(0, 10))} · {c.sistema_nome || "sem sistema"} ·{" "}
+                {ROTULO_STATUS_AT[c.status as StatusAt]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="obra-card space-y-3 p-4" aria-labelledby="t-solic">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="t-solic" className="font-extrabold text-obra-grafite">
+            Solicitante
+          </h2>
+          {ultimoSolicitante && !f.solicitante_nome && (
+            <button
+              type="button"
+              className="obra-btn-claro text-sm"
+              onClick={() =>
+                setF((x) => ({
+                  ...x,
+                  solicitante_nome: ultimoSolicitante.solicitante_nome,
+                  solicitante_telefone: ultimoSolicitante.solicitante_telefone,
+                  solicitante_email: ultimoSolicitante.solicitante_email,
+                  solicitante_documento: ultimoSolicitante.solicitante_documento,
+                  solicitante_relacao: ultimoSolicitante.solicitante_relacao as Relacao,
+                }))
+              }
+            >
+              Usar {ultimoSolicitante.solicitante_nome.split(" ")[0]} (último chamado)
+            </button>
+          )}
+        </div>
+        <label className="block">
+          <span className="obra-label">Nome *</span>
+          <input
+            className="obra-input"
+            required
+            value={f.solicitante_nome}
+            onChange={(e) => mudar("solicitante_nome", e.target.value)}
+          />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="obra-label">Telefone</span>
+            <input
+              className="obra-input"
+              type="tel"
+              inputMode="tel"
+              value={f.solicitante_telefone}
+              onChange={(e) => mudar("solicitante_telefone", e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="obra-label">E-mail</span>
+            <input
+              className="obra-input"
+              type="email"
+              value={f.solicitante_email}
+              onChange={(e) => mudar("solicitante_email", e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="obra-label">CPF / CNPJ</span>
+            <input
+              className="obra-input"
+              inputMode="numeric"
+              value={f.solicitante_documento}
+              onChange={(e) => mudar("solicitante_documento", e.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="obra-label">Relação com o imóvel</span>
+            <select
+              className="field w-full"
+              value={f.solicitante_relacao}
+              onChange={(e) => mudar("solicitante_relacao", e.target.value as Relacao)}
+            >
+              {RELACOES.map((r) => (
+                <option key={r} value={r}>
+                  {ROTULO_RELACAO[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="obra-card space-y-3 p-4" aria-labelledby="t-prob">
+        <h2 id="t-prob" className="font-extrabold text-obra-grafite">
+          Problema
+        </h2>
+        <div>
+          <span className="obra-label">Canal</span>
+          <Pilulas
+            label="Canal do chamado"
+            opcoes={CANAIS.map((v) => ({ v, l: ROTULO_CANAL[v] }))}
+            valor={f.canal}
+            onChange={(v) => mudar("canal", v)}
+          />
+        </div>
+        <div>
+          <span className="obra-label">Prioridade</span>
+          <Pilulas
+            label="Prioridade"
+            opcoes={PRIORIDADES.map((v) => ({ v, l: ROTULO_PRIORIDADE[v] }))}
+            valor={f.prioridade}
+            onChange={(v) => mudar("prioridade", v)}
+          />
+        </div>
+        <label className="block">
+          <span className="obra-label">Sistema</span>
+          <select
+            className="field w-full"
+            value={f.sistema_id}
+            onChange={(e) => mudar("sistema_id", e.target.value)}
+          >
+            <option value="">Escolha o sistema…</option>
+            {sistemas.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        {sistemas.length === 0 && (
+          <p className="text-sm text-obra-suave">
+            Nenhum sistema cadastrado.{" "}
+            {perfil.papel !== "inspetor" ? (
+              <Link to="/configuracoes/assistencia" className="obra-link">
+                Cadastrar sistemas e prazos
+              </Link>
+            ) : (
+              "Peça ao admin para cadastrar os sistemas e prazos de garantia."
+            )}
+          </p>
+        )}
+        <label className="block">
+          <span className="obra-label">Descrição *</span>
+          <textarea
+            className="obra-input min-h-28"
+            required
+            value={f.descricao}
+            onChange={(e) => mudar("descricao", e.target.value)}
+            placeholder="O que acontece, onde e desde quando"
+          />
+        </label>
+        <CampoFotos
+          rotulo="Fotos (antes)"
+          fotos={fotos}
+          onAdicionar={async (arqs) =>
+            setFotos((x) => [
+              ...x,
+              ...arqs.map((a) => ({
+                id: crypto.randomUUID(),
+                src: URL.createObjectURL(a),
+                arquivo: a,
+              })),
+            ])
+          }
+          onRemover={(id) => setFotos((x) => x.filter((ft) => ft.id !== id))}
+        />
+      </section>
+
+      <section className="obra-card space-y-3 p-4" aria-labelledby="t-gar">
+        <h2 id="t-gar" className="font-extrabold text-obra-grafite">
+          Garantia
+        </h2>
+        {entregaVistoria ? (
+          <p className="text-sm text-obra-grafite">
+            Entrega da unidade: <strong>{dataBr(entregaVistoria)}</strong> (da vistoria de entrega)
+          </p>
+        ) : (
+          <label className="block">
+            <span className="obra-label">Data de entrega da unidade</span>
+            <input
+              type="date"
+              className="obra-input"
+              max={hojeLocal()}
+              value={f.entrega_manual}
+              onChange={(e) => mudar("entrega_manual", e.target.value)}
+            />
+            <span className="mt-1 block text-xs text-obra-suave">
+              {local.tipo === "unidade"
+                ? "Não há vistoria de entrega com data para esta unidade."
+                : "Área comum: informe a data de entrega do empreendimento."}
+            </span>
+          </label>
+        )}
+        <p
+          className={`flex items-center gap-2 rounded-2xl p-3 text-sm font-extrabold ${garantia.situacao === "dentro" ? "bg-obra-ok-fundo text-obra-ok" : garantia.situacao === "fora" ? "bg-obra-nc-fundo text-obra-nc" : "bg-obra-bege text-obra-grafite"}`}
+          role="status"
+        >
+          {garantia.situacao === "dentro" ? (
+            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden />
+          ) : garantia.situacao === "fora" ? (
+            <ShieldX className="h-5 w-5 shrink-0" aria-hidden />
+          ) : (
+            <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
+          )}
+          {garantia.texto}
+          {sistema &&
+            ` · ${sistema.nome}: ${String(sistema.prazo_anos).replace(".", ",")} ${Number(sistema.prazo_anos) === 1 ? "ano" : "anos"}`}
+        </p>
+      </section>
+
+      <section className="obra-card space-y-3 p-4" aria-labelledby="t-ass">
+        <h2 id="t-ass" className="font-extrabold text-obra-grafite">
+          Assinatura do solicitante <span className="font-normal text-obra-suave">(opcional)</span>
+        </h2>
+        <label className="block">
+          <span className="obra-label">Nome de quem assina</span>
+          <input
+            className="obra-input"
+            value={f.abertura_nome}
+            placeholder={f.solicitante_nome}
+            onChange={(e) => mudar("abertura_nome", e.target.value)}
+          />
+        </label>
+        <SignaturePad value={assinatura} onChange={setAssinatura} />
+      </section>
+
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
+      <button type="submit" className="obra-btn w-full" disabled={!valido || salvando}>
+        {salvando ? "Abrindo…" : "Abrir chamado"}
+      </button>
+      {!valido && (
+        <p className="text-center text-xs text-obra-suave">
+          Preencha o nome do solicitante e a descrição.
+        </p>
+      )}
+    </form>
   );
 }

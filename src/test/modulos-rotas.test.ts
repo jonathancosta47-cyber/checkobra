@@ -34,13 +34,13 @@ describe("endereços antigos redirecionam para os novos", () => {
     expect((await abrir(antigo)).pathname.replace(/\/$/, "")).toBe(novo);
   });
 
-  it("mantém o ?id= da edição", async () => {
+  it("mantém o ?id= da edição (OS antiga abre o chamado copiado)", async () => {
+    // a OS foi copiada para a AT com o mesmo id: o link antigo de edição abre o chamado
     const loc = await abrir("/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
-    expect(loc.pathname).toBe("/at/novo");
-    expect(loc.search).toEqual({ id: "7f3c2a10-1b2c-4d5e-8f90-123456789abc" });
+    expect(loc.pathname).toBe("/at/7f3c2a10-1b2c-4d5e-8f90-123456789abc");
     const os = await abrir("/os/nova?id=7f3c2a10-1b2c-4d5e-8f90-123456789abc");
-    expect(os.pathname).toBe("/at/novo");
-    expect(os.search).toEqual({ id: "7f3c2a10-1b2c-4d5e-8f90-123456789abc" });
+    expect(os.pathname).toBe("/at/7f3c2a10-1b2c-4d5e-8f90-123456789abc");
+    expect((await abrir("/at/novo")).pathname).toBe("/at/novo");
     expect((await abrir("/entregas/nova?id=abc-9")).search).toEqual({ id: "abc-9" });
   });
 

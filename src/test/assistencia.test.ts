@@ -172,3 +172,127 @@ describe("sugestões iniciais", () => {
     expect(SLA_SUGERIDO.map((r) => r.prioridade)).toEqual(["urgente", "alta", "normal", "baixa"]);
   });
 });
+
+describe("progresso e rastreabilidade", () => {
+  it("progresso pela etapa; encerrado = 100", async () => {
+    const { progressoAt } = await import("@/lib/assistencia");
+    expect(progressoAt("aberto")).toBe(0);
+    expect(progressoAt("vistoriado")).toBe(50);
+    expect(progressoAt("aguardando_aceite")).toBe(83);
+    expect(progressoAt("improcedente")).toBe(100);
+  });
+  it("só os registros das atividades do chamado (ou todos, sem atividade)", async () => {
+    const { ligadosAsAtividades } = await import("@/lib/assistencia");
+    const fvs = [
+      { id: "1", codigos: ["ap.ceramica"] },
+      { id: "2", codigos: ["ap.pintura-2"] },
+    ];
+    expect(
+      ligadosAsAtividades(fvs, (f) => f.codigos, ["ap.ceramica"]).ligados.map((f) => f.id),
+    ).toEqual(["1"]);
+    expect(ligadosAsAtividades(fvs, (f) => f.codigos, [""])).toEqual({
+      ligados: fvs,
+      filtrado: false,
+    });
+  });
+});
+
+describe("agenda de visitas", () => {
+  it("agrupa por dia (hora local), em ordem, só visitas agendadas e do técnico escolhido", async () => {
+    const { visitasDaSemana } = await import("@/lib/assistencia");
+    const v = (
+      id: string,
+      quando: string | null,
+      resp: string | null,
+      status: StatusAt = "visita_agendada",
+    ) => ({
+      id,
+      status,
+      visita_agendada_para: quando ? new Date(quando).toISOString() : null,
+      responsavel_id: resp,
+    });
+    const lista = [
+      v("b", "2026-11-30T15:00:00", "t1"),
+      v("a", "2026-11-30T09:00:00", "t2"),
+      v("c", "2026-12-02T10:00:00", null),
+      v("d", "2026-11-30T10:00:00", "t1", "vistoriado"), // já vistoriado: sai da agenda
+      v("e", "2026-12-08T10:00:00", "t1"), // semana seguinte
+    ];
+    const semana = visitasDaSemana(lista, "2026-11-30");
+    expect(semana).toHaveLength(7);
+    expect(semana[0]!.visitas.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(semana[2]!.visitas.map((x) => x.id)).toEqual(["c"]);
+    expect(semana.flatMap((g) => g.visitas).map((x) => x.id)).not.toContain("e");
+    expect(visitasDaSemana(lista, "2026-11-30", 7, "t1")[0]!.visitas.map((x) => x.id)).toEqual([
+      "b",
+    ]);
+    expect(visitasDaSemana(lista, "2026-11-30", 7, "")[2]!.visitas.map((x) => x.id)).toEqual(["c"]);
+    expect(visitasDaSemana(lista, "2026-12-02", 1)).toEqual([
+      { dia: "2026-12-02", visitas: [lista[2]] },
+    ]);
+  });
+});
+
+describe("PDFs da AT", () => {
+  it("gera comprovante de abertura, laudo (com improcedência) e termo de aceite", async () => {
+    const { gerarPdfAt, nomeArquivoAt } = await import("@/lib/assistencia-pdf");
+    const chamado = {
+      id: "c1",
+      numero: 12,
+      status: "improcedente",
+      prioridade: "alta",
+      canal: "whatsapp",
+      solicitante_nome: "Maria Souza",
+      solicitante_telefone: "11 99999-0000",
+      solicitante_email: "maria@exemplo.com",
+      solicitante_documento: "123.456.789-00",
+      solicitante_relacao: "proprietario",
+      descricao: "Infiltração no teto do banheiro social, mancha crescendo há 2 semanas.",
+      sistema_nome: "Impermeabilização",
+      garantia: "dentro",
+      garantia_ate: "2028-06-15",
+      aberto_em: "2026-11-20T10:00:00Z",
+      vistoriado_em: "2026-11-22T14:00:00Z",
+      execucao_inicio: null,
+      concluido_em: null,
+      aceite_em: null,
+      parecer: "improcedente",
+      causa: "mau_uso",
+      parecer_texto: "Ralo obstruído por resíduos de obra do proprietário.",
+      justificativa:
+        "Dano causado por obstrução do ralo pelo morador; não há falha da impermeabilização.",
+      execucao_por: null,
+      solucao: "Limpeza do ralo e troca do rejunte.",
+      checklist: [{ text: "Teste de estanqueidade", result: "C" }],
+      abertura_assinatura: null,
+      abertura_nome: "",
+      tecnico_assinatura: null,
+      tecnico_nome: "Carlos",
+      aceite_assinatura: null,
+      aceite_nome: "",
+    } as unknown as Parameters<typeof gerarPdfAt>[1]["chamado"];
+    for (const tipo of ["abertura", "laudo", "conclusao"] as const) {
+      const blob = await gerarPdfAt(tipo, {
+        empresa: "Construtora Exemplo",
+        empreendimento: "Residencial Aurora",
+        local: "Torre A › 3º › Apto 301",
+        chamado,
+        responsavel: "Carlos",
+        empreiteiro: "",
+        fotos: [],
+        emissao: "2026-11-30",
+      });
+      const bytes = await new Promise<Uint8Array>((ok, falha) => {
+        const r = new FileReader();
+        r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer));
+        r.onerror = falha;
+        r.readAsArrayBuffer(blob);
+      });
+      expect(new TextDecoder("latin1").decode(bytes).startsWith("%PDF"), tipo).toBe(true);
+      if (process.env["AT_PDF"])
+        (await import("node:fs")).writeFileSync(`${process.env["AT_PDF"]}/at-${tipo}.pdf`, bytes);
+    }
+    expect(nomeArquivoAt("laudo", 12)).toBe("laudo-AT-0012.pdf");
+    expect(nomeArquivoAt("conclusao", 12)).toBe("termo-aceite-AT-0012.pdf");
+  });
+});

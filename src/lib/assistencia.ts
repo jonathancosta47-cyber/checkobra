@@ -1,7 +1,7 @@
 // AT — Assistência Técnica (pós-obra): fluxo de status (o mesmo que o banco valida), rótulos,
 // garantia (entrega + prazo do sistema), SLA (horas ou dias úteis), reincidência, filtros e
 // sugestões iniciais de sistemas e prazos. Só lógica, sem tela e sem banco.
-import { dataBr, diasEntre } from "./last-planner";
+import { dataBr, diasEntre, somarDias } from "./last-planner";
 
 export type StatusAt =
   | "aberto"
@@ -459,3 +459,61 @@ export const rotuloPrazo = (valor: number, unidade: UnidadeSla) =>
   unidade === "horas"
     ? `${valor} ${valor === 1 ? "hora" : "horas"}`
     : `${valor} ${valor === 1 ? "dia útil" : "dias úteis"}`;
+
+// ───────────── progresso e rastreabilidade ─────────────
+
+const PASSOS: StatusAt[] = [
+  "aberto",
+  "triagem",
+  "visita_agendada",
+  "vistoriado",
+  "em_execucao",
+  "aguardando_aceite",
+  "concluido",
+];
+// Barra de progresso do card: posição no caminho até o aceite (encerrado = 100).
+export function progressoAt(s: StatusAt) {
+  if (encerrado(s)) return 100;
+  return Math.round((PASSOS.indexOf(s) / (PASSOS.length - 1)) * 100);
+}
+
+// Registros (FVS ou tarefas) ligados às atividades do chamado: a atividade escolhida ou, sem ela,
+// as atividades do sistema. Sem nenhuma atividade, mostra todos os do local.
+export function ligadosAsAtividades<T>(
+  itens: T[],
+  codigosDe: (i: T) => string[],
+  codigos: string[],
+) {
+  const alvo = new Set(codigos.filter(Boolean));
+  if (!alvo.size) return { ligados: itens, filtrado: false };
+  return { ligados: itens.filter((i) => codigosDe(i).some((c) => alvo.has(c))), filtrado: true };
+}
+
+// ───────────── agenda de visitas ─────────────
+
+// Visitas agendadas (chamados em "visita agendada") por dia, a partir de "inicio" (AAAA-MM-DD),
+// na hora local; com "tecnico", só as dele ("" = sem responsável).
+export function visitasDaSemana<
+  T extends {
+    status: StatusAt;
+    visita_agendada_para: string | null;
+    responsavel_id: string | null;
+  },
+>(chamados: T[], inicio: string, dias = 7, tecnico: string | null = null) {
+  const diaLocal = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const visitas = chamados
+    .filter(
+      (c) =>
+        c.status === "visita_agendada" &&
+        c.visita_agendada_para &&
+        (tecnico === null || (c.responsavel_id ?? "") === tecnico),
+    )
+    .sort((a, b) => a.visita_agendada_para!.localeCompare(b.visita_agendada_para!));
+  return Array.from({ length: dias }, (_, k) => {
+    const dia = somarDias(inicio, k);
+    return { dia, visitas: visitas.filter((c) => diaLocal(c.visita_agendada_para!) === dia) };
+  });
+}

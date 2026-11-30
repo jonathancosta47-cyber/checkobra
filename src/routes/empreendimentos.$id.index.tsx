@@ -21,7 +21,7 @@ import {
 } from "@/lib/empreendimentos-store";
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { lerNumero } from "@/lib/importar-cronograma";
-import { listarOS } from "@/lib/os-store";
+import { listarChamadosComLocal } from "@/lib/assistencia-store";
 import { listDeliveries } from "@/lib/delivery-store";
 import { listarInspecoes } from "@/lib/fvs-store";
 import { gerencia } from "@/lib/fvs-db";
@@ -79,7 +79,7 @@ function Painel() {
     progressoDosEmpreendimentos([emp.id])
       .then((p) => setProg(p[emp.id] ?? null))
       .catch(() => undefined);
-    Promise.all([listarOS(emp.id), listDeliveries(emp.id), listarInspecoes(emp.id)])
+    Promise.all([listarChamadosComLocal(emp.id), listDeliveries(emp.id), listarInspecoes(emp.id)])
       .then(([os, vs, fvs]) => setPend(contarPendencias(registros(os, vs, fvs))))
       .catch(() => setErro("Não foi possível carregar todos os módulos."));
   }, [emp]);
