@@ -24,7 +24,7 @@ import {
   passosDaFrente,
   rotuloAtividade,
   type Frente,
-} from "@/lib/sequenciamento-padrao";
+} from "@/lib/sequenciamento";
 
 export const Route = createFileRoute("/planejamento/sequencia")({
   head: () => ({ meta: [{ title: "Programar pelo sequenciamento — Last Planner — CheckObra" }] }),
@@ -45,6 +45,9 @@ function Page() {
         )}
         <Link to="/planejamento" className="obra-link">
           <ArrowLeft className="mr-1 h-4 w-4" aria-hidden /> Voltar ao planejamento
+        </Link>
+        <Link to="/configuracoes/sequenciamento" className="obra-link ml-3">
+          Editar o sequenciamento da empresa
         </Link>
       </div>
     </Pagina>

@@ -8,7 +8,7 @@ import {
   ATIVIDADES,
   nomeFrente,
   type AtividadePadrao,
-} from "./sequenciamento-padrao";
+} from "./sequenciamento";
 
 export interface LocalProgramacao {
   id: string | null; // null = empreendimento todo

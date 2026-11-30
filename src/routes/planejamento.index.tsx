@@ -1,10 +1,15 @@
+import { caminhoDoLocal, nomeDoCaminho } from "@/lib/empreendimentos";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { CalendarRange, ShieldAlert } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { CalendarRange, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
+import { usePerfil } from "@/components/PerfilContext";
+import { gerencia } from "@/lib/fvs-db";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import type { Empreendimento, Local } from "@/lib/empreendimentos";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import { LinhaDeBalanco } from "@/components/LinhaDeBalanco";
+import { ExcluirTarefas } from "@/components/ExcluirTarefas";
+import { alternar, selecionarFiltradas, todasMarcadas } from "@/lib/exclusao-tarefas";
 import {
   carregarPlanejamento,
   concluirRestricao,
@@ -76,6 +81,10 @@ function Planejador({ emp }: { emp: Empreendimento }) {
       .then(setDados)
       .catch(() => setErro("Não foi possível carregar o planejamento. Verifique a internet."));
   }, [emp.id]);
+  const recarregar = () =>
+    carregarPlanejamento(emp.id)
+      .then(setDados)
+      .catch(() => setErro("Não foi possível recarregar o planejamento."));
 
   return (
     <div>
@@ -125,11 +134,15 @@ function Planejador({ emp }: { emp: Empreendimento }) {
             <LinhaDeBalanco
               tarefas={dados.tarefas}
               avancos={dados.avancos}
+              restricoes={dados.restricoes}
               locais={locais}
               hoje={hoje}
+              onExcluidas={recarregar}
             />
           )}
-          {aba === "tarefas" && <ListaTarefas dados={dados} hoje={hoje} />}
+          {aba === "tarefas" && (
+            <ListaTarefas dados={dados} hoje={hoje} locais={locais} onExcluidas={recarregar} />
+          )}
           {aba === "restricoes" && (
             <ListaRestricoes
               dados={dados}
@@ -147,12 +160,38 @@ function Planejador({ emp }: { emp: Empreendimento }) {
   );
 }
 
-function ListaTarefas({ dados, hoje }: { dados: Planejamento; hoje: string }) {
+function ListaTarefas({
+  dados,
+  hoje,
+  locais,
+  onExcluidas,
+}: {
+  dados: Planejamento;
+  hoje: string;
+  locais: Local[];
+  onExcluidas: () => Promise<void> | void;
+}) {
+  const perfil = usePerfil();
+  const podeExcluir = gerencia(perfil.papel);
+  const [marcadas, setMarcadas] = useState<Set<string> | null>(null); // null = fora do modo seleção
+  const [confirmando, setConfirmando] = useState(false);
+  const [resultado, setResultado] = useState("");
+  // ordem dos locais na estrutura (torre › pavimento › unidade), para desempatar dentro da atividade
+  const ordemLocal = useMemo(
+    () =>
+      new Map(
+        [...locais]
+          .map((l) => ({ id: l.id, nome: nomeDoCaminho(caminhoDoLocal(locais, l.id)) }))
+          .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }))
+          .map((l, k) => [l.id, k]),
+      ),
+    [locais],
+  );
   const [q, setQ] = useState("");
   const [periodo, setPeriodo] = useState<Periodo>("proximas");
   const [status, setStatus] = useState<StatusTarefa | "todos">("todos");
   const [agrupador, setAgrupador] = useState("");
-  const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje);
+  const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje, ordemLocal);
   const pendentes = new Map<string, number>();
   for (const r of dados.restricoes)
     if (statusDaRestricao(r, hoje) !== "concluida")
@@ -186,9 +225,54 @@ function ListaTarefas({ dados, hoje }: { dados: Planejamento; hoje: string }) {
           todos="Todos os agrupadores"
         />
       </div>
-      <p className="text-sm font-bold text-obra-suave">
-        {lista.length} de {dados.tarefas.length} tarefas
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-bold text-obra-suave">
+          {lista.length} de {dados.tarefas.length} tarefas
+        </p>
+        {podeExcluir && dados.tarefas.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {marcadas && lista.length > 0 && (
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                onClick={() =>
+                  setMarcadas(
+                    selecionarFiltradas(
+                      marcadas,
+                      lista.map((t) => t.id),
+                    ),
+                  )
+                }
+              >
+                {todasMarcadas(
+                  marcadas,
+                  lista.map((t) => t.id),
+                )
+                  ? "Desmarcar as filtradas"
+                  : `Selecionar todas as filtradas (${lista.length})`}
+              </button>
+            )}
+            <button
+              type="button"
+              className="obra-btn-claro text-sm"
+              aria-pressed={marcadas !== null}
+              onClick={() => {
+                setResultado("");
+                setConfirmando(false);
+                setMarcadas((m) => (m ? null : new Set()));
+              }}
+            >
+              <ListChecks className="h-4 w-4" aria-hidden />{" "}
+              {marcadas ? "Sair da seleção" : "Selecionar"}
+            </button>
+          </div>
+        )}
+      </div>
+      {resultado && (
+        <p role="status" className="obra-aviso">
+          {resultado}
+        </p>
+      )}
       {lista.length === 0 ? (
         <div className="obra-card px-6 py-10 text-center">
           <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
@@ -212,11 +296,27 @@ function ListaTarefas({ dados, hoje }: { dados: Planejamento; hoje: string }) {
             const prev = Math.round(previstoEm(t, hoje));
             const nRestr = pendentes.get(t.id) ?? 0;
             return (
-              <li key={t.id}>
+              <li key={t.id} className={marcadas ? "flex items-stretch gap-2" : undefined}>
+                {marcadas && (
+                  <label className="flex w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-obra-card">
+                    <input
+                      type="checkbox"
+                      className="h-6 w-6"
+                      checked={marcadas.has(t.id)}
+                      onChange={() => setMarcadas(alternar(marcadas, t.id))}
+                      aria-label={`Selecionar ${t.nome}`}
+                    />
+                  </label>
+                )}
                 <Link
                   to="/planejamento/$id"
                   params={{ id: t.id }}
-                  className="obra-card block space-y-2 p-4 transition active:scale-[0.99]"
+                  onClick={(e) => {
+                    if (!marcadas) return;
+                    e.preventDefault();
+                    setMarcadas(alternar(marcadas, t.id));
+                  }}
+                  className={`obra-card block min-w-0 flex-1 space-y-2 p-4 transition active:scale-[0.99] ${marcadas?.has(t.id) ? "ring-2 ring-obra-nc" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -265,6 +365,61 @@ function ListaTarefas({ dados, hoje }: { dados: Planejamento; hoje: string }) {
           })}
         </ul>
       )}
+
+      {marcadas && (
+        <div
+          className="fixed inset-x-0 z-30 mx-auto max-w-3xl space-y-2 px-3"
+          style={{ bottom: "calc(var(--obra-nav-altura) + env(safe-area-inset-bottom) + 0.5rem)" }}
+        >
+          {confirmando && marcadas.size > 0 && (
+            <ExcluirTarefas
+              ids={[...marcadas]}
+              titulo={`${marcadas.size} ${marcadas.size === 1 ? "tarefa selecionada" : "tarefas selecionadas"}`}
+              avancos={dados.avancos}
+              restricoes={dados.restricoes}
+              onCancelar={() => setConfirmando(false)}
+              onFeito={async (r) => {
+                setConfirmando(false);
+                setMarcadas(null);
+                setResultado(
+                  `${r.excluidas} ${r.excluidas === 1 ? "tarefa excluída" : "tarefas excluídas"}` +
+                    (r.bloqueadas
+                      ? `, ${r.bloqueadas} bloqueadas (sem permissão ou já excluídas).`
+                      : "."),
+                );
+                await onExcluidas();
+              }}
+            />
+          )}
+          <div
+            className="obra-card flex items-center justify-between gap-2 border-2 border-obra-nc p-3 shadow-obra"
+            role="region"
+            aria-label="Tarefas selecionadas"
+          >
+            <p className="text-sm font-extrabold text-obra-grafite">
+              {marcadas.size} {marcadas.size === 1 ? "selecionada" : "selecionadas"}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                onClick={() => setMarcadas(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="obra-btn bg-obra-nc text-sm text-white"
+                disabled={!marcadas.size || confirmando}
+                onClick={() => setConfirmando(true)}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden /> Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {marcadas && <div className="h-24" aria-hidden />}
     </div>
   );
 }

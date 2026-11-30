@@ -3,7 +3,7 @@
 // A leitura do XLSX (read-excel-file) e a gravação ficam na tela e em last-planner-store.ts.
 import type { Local } from "./empreendimentos";
 import { caminhoDoLocal } from "./empreendimentos";
-import { ATIVIDADES, FRENTES } from "./sequenciamento-padrao";
+import { ATIVIDADES, FRENTES } from "./sequenciamento";
 
 export type Formato = "xml" | "csv" | "xlsx";
 export type Celula = string | number | boolean | Date | null;
@@ -468,13 +468,15 @@ export function casadorDeLocais(locais: Local[]): CasadorDeLocais {
 
 // ───────────── atividade do sequenciamento ─────────────
 
-const CATALOGO = ATIVIDADES.map((a, pos) => ({
-  codigo: a.codigo,
-  frente: a.frente,
-  pos,
-  palavras: new Set(palavras(a.nome)),
-}));
-const FRENTE_PALAVRAS = FRENTES.map((f) => ({ id: f.id, palavras: palavras(f.nome) }));
+// calculados na hora: o catálogo em uso pode ser o da empresa
+const catalogo = () =>
+  ATIVIDADES.map((a, pos) => ({
+    codigo: a.codigo,
+    frente: a.frente,
+    pos,
+    palavras: new Set(palavras(a.nome)),
+  }));
+const frentePalavras = () => FRENTES.map((f) => ({ id: f.id, palavras: palavras(f.nome) }));
 
 // Sugere a atividade pelo nome (sem acento, maiúsculas e palavras como "de", "da").
 // O agrupador ajuda a escolher a frente (ex.: "Fachada" › emboço externo da fachada). "" = avulsa.
@@ -483,10 +485,12 @@ export function sugerirAtividade(nome: string, agrupador = ""): string {
   if (!alvo.length) return "";
   const pg = new Set(palavras(agrupador));
   const frentes = new Set(
-    FRENTE_PALAVRAS.filter((f) => f.palavras.some((p) => pg.has(p))).map((f) => f.id),
+    frentePalavras()
+      .filter((f) => f.palavras.some((p) => pg.has(p)))
+      .map((f) => f.id),
   );
   let melhor = { codigo: "", nota: 0, pos: Infinity };
-  for (const a of CATALOGO) {
+  for (const a of catalogo()) {
     const comuns = alvo.filter((p) => a.palavras.has(p)).length;
     if (!comuns) continue;
     const cobreNome = comuns / alvo.length; // quanto do nome importado a atividade explica

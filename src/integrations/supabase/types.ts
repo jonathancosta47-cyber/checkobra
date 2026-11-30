@@ -645,6 +645,61 @@ export type Database = {
           },
         ];
       };
+      composicao_itens_empresa: {
+        Row: {
+          coeficiente: number;
+          composicao_id: string;
+          empresa_id: string;
+          id: string;
+          ordem: number;
+          origem: string;
+          proprio_id: string | null;
+          sinapi_codigo: string;
+        };
+        Insert: {
+          coeficiente: number;
+          composicao_id: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          origem: string;
+          proprio_id?: string | null;
+          sinapi_codigo?: string;
+        };
+        Update: {
+          coeficiente?: number;
+          composicao_id?: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          origem?: string;
+          proprio_id?: string | null;
+          sinapi_codigo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_composicao_id_fkey";
+            columns: ["empresa_id", "composicao_id"];
+            isOneToOne: false;
+            referencedRelation: "insumos_empresa";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_proprio_id_fkey";
+            columns: ["empresa_id", "proprio_id"];
+            isOneToOne: false;
+            referencedRelation: "insumos_empresa";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       contrato_aditivo_itens: {
         Row: {
           aditivo_id: string;
@@ -1239,6 +1294,67 @@ export type Database = {
           },
         ];
       };
+      importacoes: {
+        Row: {
+          arquivo: string;
+          created_at: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          formato: string;
+          id: string;
+          importado_por: string | null;
+          orcamento_id: string | null;
+          tipo: string;
+          totais: Json;
+        };
+        Insert: {
+          arquivo?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          formato?: string;
+          id?: string;
+          importado_por?: string | null;
+          orcamento_id?: string | null;
+          tipo: string;
+          totais?: Json;
+        };
+        Update: {
+          arquivo?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          formato?: string;
+          id?: string;
+          importado_por?: string | null;
+          orcamento_id?: string | null;
+          tipo?: string;
+          totais?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "importacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "importacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "importacoes_empresa_id_orcamento_id_fkey";
+            columns: ["empresa_id", "orcamento_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       inspecoes: {
         Row: {
           assinaturas: Json;
@@ -1354,46 +1470,64 @@ export type Database = {
       };
       insumos_empresa: {
         Row: {
+          ativo: boolean;
+          categoria: string;
           classe: string;
           codigo: string;
           created_at: string;
           criado_por: string | null;
+          data_preco: string | null;
           descricao: string;
           empresa_id: string;
           fonte: string;
+          grupo: string;
           id: string;
+          importacao_id: string | null;
           observacao: string;
           preco: number | null;
+          referencia_sinapi_id: string | null;
           tipo: string;
           unidade: string;
           updated_at: string;
         };
         Insert: {
+          ativo?: boolean;
+          categoria?: string;
           classe?: string;
           codigo: string;
           created_at?: string;
           criado_por?: string | null;
+          data_preco?: string | null;
           descricao: string;
           empresa_id?: string;
           fonte?: string;
+          grupo?: string;
           id?: string;
+          importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
+          referencia_sinapi_id?: string | null;
           tipo?: string;
           unidade?: string;
           updated_at?: string;
         };
         Update: {
+          ativo?: boolean;
+          categoria?: string;
           classe?: string;
           codigo?: string;
           created_at?: string;
           criado_por?: string | null;
+          data_preco?: string | null;
           descricao?: string;
           empresa_id?: string;
           fonte?: string;
+          grupo?: string;
           id?: string;
+          importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
+          referencia_sinapi_id?: string | null;
           tipo?: string;
           unidade?: string;
           updated_at?: string;
@@ -1404,6 +1538,20 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "insumos_empresa_importacao_fk";
+            columns: ["empresa_id", "importacao_id"];
+            isOneToOne: false;
+            referencedRelation: "importacoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "insumos_empresa_referencia_sinapi_id_fkey";
+            columns: ["referencia_sinapi_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
             referencedColumns: ["id"];
           },
         ];
@@ -2278,6 +2426,7 @@ export type Database = {
           origem_id: string | null;
           referencia_sinapi_id: string | null;
           status: string;
+          substituido: boolean;
           updated_at: string;
           versao: number;
         };
@@ -2295,6 +2444,7 @@ export type Database = {
           origem_id?: string | null;
           referencia_sinapi_id?: string | null;
           status?: string;
+          substituido?: boolean;
           updated_at?: string;
           versao?: number;
         };
@@ -2312,6 +2462,7 @@ export type Database = {
           origem_id?: string | null;
           referencia_sinapi_id?: string | null;
           status?: string;
+          substituido?: boolean;
           updated_at?: string;
           versao?: number;
         };
@@ -2543,6 +2694,101 @@ export type Database = {
           },
         ];
       };
+      seq_atividades: {
+        Row: {
+          ativo: boolean;
+          codigo: string;
+          depende: string[];
+          dias: number;
+          empresa_id: string;
+          frente: string;
+          nome: string;
+          nota: string;
+          ordem: number;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          codigo: string;
+          depende?: string[];
+          dias?: number;
+          empresa_id?: string;
+          frente: string;
+          nome: string;
+          nota?: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          codigo?: string;
+          depende?: string[];
+          dias?: number;
+          empresa_id?: string;
+          frente?: string;
+          nome?: string;
+          nota?: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "seq_atividades_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "seq_atividades_empresa_id_frente_fkey";
+            columns: ["empresa_id", "frente"];
+            isOneToOne: false;
+            referencedRelation: "seq_frentes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      seq_frentes: {
+        Row: {
+          ativo: boolean;
+          descricao: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          por_pavimento: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          descricao?: string;
+          empresa_id?: string;
+          id: string;
+          nome: string;
+          ordem?: number;
+          por_pavimento?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          descricao?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          por_pavimento?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "seq_frentes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sinapi_composicao_itens: {
         Row: {
           coeficiente: number;
@@ -2734,6 +2980,7 @@ export type Database = {
         Args: { de: string; para: string };
         Returns: boolean;
       };
+      bloqueios_exclusao_orcamento: { Args: { p_id: string }; Returns: Json };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
       chamado_publico: { Args: { p_token: string }; Returns: Json };
       criar_empreendimento: {
@@ -2759,6 +3006,19 @@ export type Database = {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
       };
+      excluir_importacao_insumos: {
+        Args: { p_importacao: string };
+        Returns: Json;
+      };
+      excluir_orcamento: {
+        Args: { p_confirmacao?: string; p_id: string };
+        Returns: Json;
+      };
+      excluir_referencia_sinapi: { Args: { p_ref: string }; Returns: undefined };
+      insumo_em_uso: {
+        Args: { p_codigo: string; p_empresa: string };
+        Returns: boolean;
+      };
       liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
       medido_aprovado_antes: {
         Args: { p_contrato_item: string; p_numero: number };
@@ -2772,6 +3032,8 @@ export type Database = {
       nome_do_local: { Args: { p_local: string }; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
       novo_token_publico: { Args: never; Returns: string };
+      orcamento_item_em_contrato: { Args: { p_item: string }; Returns: string };
+      orcamentos_da_referencia: { Args: { p_ref: string }; Returns: Json };
       pode_editar_arquivo_medicao: {
         Args: { p_nome: string };
         Returns: boolean;
@@ -2808,11 +3070,16 @@ export type Database = {
         };
         Returns: string;
       };
+      salvar_sequenciamento: {
+        Args: { p_atividades: Json; p_frentes: Json };
+        Returns: undefined;
+      };
       sou_super_admin: { Args: never; Returns: boolean };
       tem_papel: {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };
         Returns: boolean;
       };
+      usos_do_insumo: { Args: { p_id: string }; Returns: Json };
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
     Enums: {

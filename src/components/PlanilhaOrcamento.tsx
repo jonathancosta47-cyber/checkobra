@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Search, X, Pencil } from "lucide-react";
 import { Pilulas } from "@/components/modulos";
 import {
   etapasDaArvore,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/orcamento";
 import { percentual, quantidade, reais, valor2 } from "@/lib/moeda";
 import { lerNumero } from "@/lib/importar-cronograma";
-import { atividade } from "@/lib/sequenciamento-padrao";
+import { atividade } from "@/lib/sequenciamento";
 
 type Coluna = "custoUnit" | "precoUnit" | "percentual" | "atividade";
 const COLUNAS: { v: Coluna; l: string }[] = [
@@ -47,10 +47,13 @@ export function PlanilhaOrcamento({
   onSelecionar,
   onQuantidade,
   etapaInicial,
+  marcados,
 }: {
   raiz: No[];
   totais: Totais;
   editavel: boolean;
+  // modo seleção: as linhas marcadas (o toque marca/desmarca em vez de abrir a edição)
+  marcados?: ReadonlySet<string> | undefined;
   selecionado: string | null;
   onSelecionar: (id: string | null) => void;
   onQuantidade: (id: string, q: number) => void;
@@ -204,6 +207,7 @@ export function PlanilhaOrcamento({
             colunas={colunas}
             editavel={editavel}
             selecionado={selecionado}
+            marcados={marcados}
             recolhidas={recolhidasEfetivas}
             onAlternar={alternar}
             onSelecionar={onSelecionar}
@@ -216,6 +220,8 @@ export function PlanilhaOrcamento({
             recolhidas={recolhidasEfetivas}
             onAlternar={alternar}
             selecionado={selecionado}
+            marcados={marcados}
+            editavel={editavel}
             onSelecionar={onSelecionar}
             mostrarTodas={!buscando && etapas.length > 0}
             onTodas={todas}
@@ -234,6 +240,7 @@ function TabelaComputador({
   colunas,
   editavel,
   selecionado,
+  marcados,
   recolhidas,
   onAlternar,
   onSelecionar,
@@ -245,6 +252,7 @@ function TabelaComputador({
   colunas: Set<Coluna>;
   editavel: boolean;
   selecionado: string | null;
+  marcados?: ReadonlySet<string> | undefined;
   recolhidas: Set<string>;
   onAlternar: (id: string) => void;
   onSelecionar: (id: string | null) => void;
@@ -317,12 +325,12 @@ function TabelaComputador({
           <tbody>
             {linhas.map((n) => {
               const etapa = ehEtapa(n);
-              const sel = selecionado === n.item.id;
+              const sel = marcados ? marcados.has(n.item.id) : selecionado === n.item.id;
               const fundo = sel ? "bg-obra-bege" : etapa ? "bg-obra-fundo" : "bg-obra-card";
               return (
                 <tr
                   key={n.item.id}
-                  onClick={() => onSelecionar(sel ? null : n.item.id)}
+                  onClick={() => onSelecionar(marcados || !sel ? n.item.id : null)}
                   aria-selected={sel}
                   className={`cursor-pointer ${etapa ? "font-extrabold" : ""}`}
                 >
@@ -331,6 +339,16 @@ function TabelaComputador({
                       className="flex items-start gap-1"
                       style={{ paddingLeft: (n.nivel - 1) * 12 }}
                     >
+                      {marcados && (
+                        <input
+                          type="checkbox"
+                          readOnly
+                          tabIndex={-1}
+                          checked={sel}
+                          className="mt-1 h-4 w-4 shrink-0"
+                          aria-label={`Marcar ${n.numero}`}
+                        />
+                      )}
                       {etapa ? (
                         <button
                           type="button"
@@ -435,6 +453,8 @@ function ListaCelular({
   recolhidas,
   onAlternar,
   selecionado,
+  marcados,
+  editavel,
   onSelecionar,
   mostrarTodas,
   onTodas,
@@ -444,6 +464,8 @@ function ListaCelular({
   recolhidas: Set<string>;
   onAlternar: (id: string) => void;
   selecionado: string | null;
+  marcados?: ReadonlySet<string> | undefined;
+  editavel: boolean;
   onSelecionar: (id: string | null) => void;
   mostrarTodas: boolean;
   onTodas: (abrir: boolean) => void;
@@ -454,42 +476,78 @@ function ListaCelular({
         const aberta = !recolhidas.has(n.item.id);
         return (
           <li key={n.item.id} className={n.nivel > 1 ? "border-l-2 border-obra-borda pl-2" : ""}>
-            <button
-              type="button"
-              aria-expanded={aberta}
-              onClick={() => onAlternar(n.item.id)}
-              className={`flex min-h-14 w-full items-center gap-2 rounded-2xl px-3 py-2 text-left ${n.nivel === 1 ? "obra-card" : "bg-obra-fundo"}`}
-            >
-              {aberta ? (
-                <ChevronDown className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-              ) : (
-                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-bold text-obra-suave">
-                  {n.numero} · {percentual(n.percentual, 1)} do total
+            <div className="flex items-stretch gap-1">
+              <button
+                type="button"
+                aria-expanded={aberta}
+                onClick={() => onAlternar(n.item.id)}
+                className={`flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3 py-2 text-left ${n.nivel === 1 ? "obra-card" : "bg-obra-fundo"} ${(marcados ? marcados.has(n.item.id) : selecionado === n.item.id) ? "ring-2 ring-obra-laranja" : ""}`}
+              >
+                {aberta ? (
+                  <ChevronDown className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+                ) : (
+                  <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold text-obra-suave">
+                    {n.numero} · {percentual(n.percentual, 1)} do total
+                  </span>
+                  <span className="block font-extrabold text-obra-grafite">{n.item.descricao}</span>
                 </span>
-                <span className="block font-extrabold text-obra-grafite">{n.item.descricao}</span>
-              </span>
-              <span className="shrink-0 text-right font-extrabold text-obra-grafite tabular-nums">
-                {reais(n.precoTotal)}
-              </span>
-            </button>
+                <span className="shrink-0 text-right font-extrabold text-obra-grafite tabular-nums">
+                  {reais(n.precoTotal)}
+                </span>
+              </button>
+              {(editavel || marcados) && (
+                <button
+                  type="button"
+                  onClick={() => onSelecionar(n.item.id)}
+                  aria-pressed={marcados ? marcados.has(n.item.id) : selecionado === n.item.id}
+                  aria-label={
+                    marcados ? `Marcar a etapa ${n.numero}` : `Editar a etapa ${n.numero}`
+                  }
+                  className="flex w-11 shrink-0 items-center justify-center rounded-2xl bg-obra-card text-obra-grafite"
+                >
+                  {marcados ? (
+                    <input
+                      type="checkbox"
+                      readOnly
+                      tabIndex={-1}
+                      checked={marcados.has(n.item.id)}
+                      className="h-5 w-5"
+                      aria-hidden
+                    />
+                  ) : (
+                    <Pencil className="h-5 w-5" aria-hidden />
+                  )}
+                </button>
+              )}
+            </div>
             {aberta && <ul className="mt-2 space-y-2">{desenhar(n.filhos)}</ul>}
           </li>
         );
       }
-      const sel = selecionado === n.item.id;
+      const sel = marcados ? marcados.has(n.item.id) : selecionado === n.item.id;
       return (
         <li key={n.item.id}>
           <button
             type="button"
             aria-pressed={sel}
-            onClick={() => onSelecionar(sel ? null : n.item.id)}
+            onClick={() => onSelecionar(marcados || !sel ? n.item.id : null)}
             className={`obra-card block w-full space-y-1.5 p-3 text-left ${sel ? "ring-2 ring-obra-laranja" : ""}`}
           >
             <span className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-obra-suave">
+                {marcados && (
+                  <input
+                    type="checkbox"
+                    readOnly
+                    tabIndex={-1}
+                    checked={sel}
+                    className="mr-2 h-5 w-5 align-middle"
+                    aria-hidden
+                  />
+                )}
                 {n.numero}
                 {n.item.codigo && <span className="ml-1.5 font-mono">{n.item.codigo}</span>}
               </span>

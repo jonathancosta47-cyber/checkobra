@@ -12,7 +12,7 @@ import {
   type Tarefa,
 } from "./last-planner";
 import { filhosDe, type Local } from "./empreendimentos";
-import { ATIVIDADES } from "./sequenciamento-padrao";
+import { posicaoNaSequencia } from "./sequenciamento";
 
 export interface LinhaLob {
   chave: string; // id do local, ou "geral"
@@ -135,8 +135,6 @@ function linhaDoLocal(localId: string | null, porId: Map<string, Local>): string
   return l.id;
 }
 
-const POS_CATALOGO = new Map(ATIVIDADES.map((a, i) => [a.codigo, i]));
-
 export function montarLob(
   tarefas: Tarefa[],
   locais: Local[],
@@ -195,8 +193,8 @@ export function montarLob(
   });
   // ordem fixa (e cor fixa): a do sequenciamento padrão; avulsas pela data de início
   servicos.sort((a, b) => {
-    const pa = POS_CATALOGO.get(a.chave) ?? Number.MAX_SAFE_INTEGER;
-    const pb = POS_CATALOGO.get(b.chave) ?? Number.MAX_SAFE_INTEGER;
+    const pa = posicaoNaSequencia(a.chave) ?? Number.MAX_SAFE_INTEGER;
+    const pb = posicaoNaSequencia(b.chave) ?? Number.MAX_SAFE_INTEGER;
     return (
       pa - pb ||
       a.itens[0]!.tarefa.inicio.localeCompare(b.itens[0]!.tarefa.inicio) ||

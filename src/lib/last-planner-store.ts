@@ -1,5 +1,6 @@
 // Acesso ao Supabase para o Last Planner: tarefas, avanços (histórico do % executado) e restrições.
 import { supabase } from "@/integrations/supabase/client";
+import { emLotes } from "./exclusao-tarefas";
 import {
   aplicarAvanco,
   type Avanco,
@@ -202,4 +203,38 @@ export async function apagarRestricao(id: string) {
   const { data, error } = await supabase.from("lp_restricoes").delete().eq("id", id).select("id");
   falhou(error);
   return (data ?? []).length > 0;
+}
+
+// ───────────── excluir várias tarefas ─────────────
+
+// FVS ligadas às tarefas (continuam existindo; perdem a ligação ao excluir).
+export async function contarFvsLigadas(ids: string[]): Promise<number> {
+  let n = 0;
+  for (const lote of emLotes(ids)) {
+    const { count, error } = await supabase
+      .from("inspecoes")
+      .select("id", { count: "exact", head: true })
+      .in("tarefa_id", lote);
+    if (error) throw new Error(error.message);
+    n += count ?? 0;
+  }
+  return n;
+}
+
+// Exclui em lotes (no máximo 200 por chamada). O banco só deixa admin/engenheiro; o que não sair
+// volta em "bloqueadas" (ex.: sem permissão ou já apagada por outra pessoa).
+export async function excluirTarefasEmLotes(
+  ids: string[],
+  onProgresso?: (feitas: number, total: number) => void,
+): Promise<{ excluidas: number; bloqueadas: string[] }> {
+  const saiu = new Set<string>();
+  let feitas = 0;
+  for (const lote of emLotes(ids)) {
+    const { data, error } = await supabase.from("lp_tarefas").delete().in("id", lote).select("id");
+    if (error) throw new Error(error.message);
+    for (const r of data ?? []) saiu.add(r.id);
+    feitas += lote.length;
+    onProgresso?.(feitas, ids.length);
+  }
+  return { excluidas: saiu.size, bloqueadas: ids.filter((id) => !saiu.has(id)) };
 }

@@ -18,17 +18,19 @@ const orc = (
   status: "rascunho" | "aprovado",
   aprovado_em: string | null,
   created_at = "2026-01-01T00:00:00Z",
+  substituido = false,
 ) => ({
   id,
   status,
   aprovado_em,
   created_at,
+  substituido,
 });
 
 describe("orçamento vigente", () => {
-  it("é o aprovado mais recente; os outros aprovados ficam substituídos", () => {
+  it("é o aprovado não substituído; os outros aprovados ficam substituídos", () => {
     const lista = [
-      orc("v1", "aprovado", "2026-02-01T10:00:00Z"),
+      orc("v1", "aprovado", "2026-02-01T10:00:00Z", undefined, true),
       orc("v2", "aprovado", "2026-03-01T10:00:00Z"),
       orc("v3", "rascunho", null),
     ];
@@ -40,6 +42,8 @@ describe("orçamento vigente", () => {
       "rascunho",
     ]);
     expect(orcamentoVigente([orc("r", "rascunho", null)])).toBeNull();
+    // excluído o vigente, o substituído não volta a valer sozinho
+    expect(orcamentoVigente(lista.filter((o) => o.id !== "v2"))).toBeNull();
   });
 });
 

@@ -13,7 +13,8 @@ import { numeroAt } from "@/lib/assistencia";
 import { criarInspecao, listarModelos } from "@/lib/fvs-store";
 import { lerTarefa } from "@/lib/last-planner-store";
 import type { Tarefa } from "@/lib/last-planner";
-import { ordenarParaTarefa } from "@/lib/fvs-planejamento";
+import { atividadePrincipal, ordenarParaTarefa } from "@/lib/fvs-planejamento";
+import { agruparPorSequencia } from "@/lib/sequenciamento";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import {
   caminhoDoLocal,
@@ -254,7 +255,41 @@ function NovaFvs({
                   )}
                 </>
               )}
-              <ul className="space-y-3">{grupos.outros.map((m) => botaoModelo(m, false))}</ul>
+              {/* os outros modelos agrupados por frente › atividade, na ordem do sequenciamento */}
+              {(() => {
+                const g = agruparPorSequencia(grupos.outros, (m) =>
+                  atividadePrincipal(m.codigos_sequencia),
+                );
+                return (
+                  <div className="space-y-4">
+                    {g.grupos.map((f) => (
+                      <section key={f.frente} className="space-y-2" aria-label={f.nome}>
+                        <h3 className="text-sm font-extrabold text-obra-grafite">{f.nome}</h3>
+                        {f.atividades.map((a) => (
+                          <div key={a.codigo} className="space-y-2">
+                            <p className="text-xs font-bold text-obra-suave">{a.nome}</p>
+                            <ul className="space-y-3">
+                              {a.itens.map((m) => botaoModelo(m, false))}
+                            </ul>
+                          </div>
+                        ))}
+                      </section>
+                    ))}
+                    {g.semAtividade.length > 0 && (
+                      <section className="space-y-2" aria-label="Sem atividade">
+                        {g.grupos.length > 0 && (
+                          <h3 className="text-sm font-extrabold text-obra-grafite">
+                            Sem atividade ligada
+                          </h3>
+                        )}
+                        <ul className="space-y-3">
+                          {g.semAtividade.map((m) => botaoModelo(m, false))}
+                        </ul>
+                      </section>
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
           {criando && (

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { ExcluirOrcamento } from "@/components/ExcluirOrcamento";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calculator, ChevronRight, FileUp, Plus, Star } from "lucide-react";
 import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
@@ -27,6 +28,9 @@ import { percentual, reais } from "@/lib/moeda";
 import { dataBr } from "@/lib/last-planner";
 
 export const Route = createFileRoute("/orcamento/")({
+  // ?aviso= mensagem depois de excluir um orçamento na planilha
+  validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
+    typeof s["aviso"] === "string" ? { aviso: s["aviso"].slice(0, 300) } : {},
   head: () => ({ meta: [{ title: "Orçamento e Medições — CheckObra" }] }),
   component: Page,
 });
@@ -81,15 +85,22 @@ function Modulo({ emp }: { emp: Empreendimento }) {
 }
 
 function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
+  const { aviso: avisoInicial } = Route.useSearch();
   const [lista, setLista] = useState<OrcamentoResumo[] | null>(null);
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState(avisoInicial ?? "");
   const [escolhido, setEscolhido] = useState<string | null>(null);
 
+  const carregar = useCallback(
+    () =>
+      listarOrcamentos(emp.id)
+        .then(setLista)
+        .catch(() => setErro("Não foi possível carregar os orçamentos. Verifique a internet.")),
+    [emp.id],
+  );
   useEffect(() => {
-    listarOrcamentos(emp.id)
-      .then(setLista)
-      .catch(() => setErro("Não foi possível carregar os orçamentos. Verifique a internet."));
-  }, [emp.id]);
+    void carregar();
+  }, [carregar]);
 
   const vigente = useMemo(() => (lista ? orcamentoVigente(lista) : null), [lista]);
   // o resumo mostra o escolhido; sem escolha, o vigente; sem vigente, o mais recente
@@ -130,6 +141,14 @@ function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Link to="/configuracoes/importacoes/orcamento" className="obra-btn-claro text-sm">
+          <FileUp className="h-4 w-4" aria-hidden /> Importar planilha
+        </Link>
+        <Link to="/configuracoes/insumos" className="obra-btn-claro text-sm">
+          Insumos e composições
+        </Link>
+      </div>
       {lista.length > 1 && (
         <section className="space-y-2" aria-label="Orçamentos e versões">
           <h2 className="text-sm font-extrabold text-obra-grafite">
@@ -177,7 +196,28 @@ function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
           </ul>
         </section>
       )}
-      {atual && <Resumo key={atual.id} orc={atual} emp={emp} vigenteId={vigente?.id ?? null} />}
+      {aviso && (
+        <p role="status" className="obra-aviso">
+          {aviso}
+        </p>
+      )}
+      {atual && (
+        <Resumo
+          key={atual.id}
+          orc={atual}
+          emp={emp}
+          vigenteId={vigente?.id ?? null}
+          onExcluido={(r) => {
+            setEscolhido(null);
+            setAviso(
+              r.era_vigente
+                ? `Orçamento ${atual.nome} v${atual.versao} excluído. Não há orçamento vigente agora: aprove outro quando quiser.`
+                : `Orçamento ${atual.nome} v${atual.versao} excluído.`,
+            );
+            void carregar();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -187,10 +227,12 @@ function Resumo({
   orc,
   emp,
   vigenteId,
+  onExcluido,
 }: {
   orc: Orcamento;
   emp: Empreendimento;
   vigenteId: string | null;
+  onExcluido: (r: { era_vigente: boolean; pesos_restaurados: number }) => void;
 }) {
   const navigate = useNavigate();
   const [dados, setDados] = useState<{
@@ -290,6 +332,12 @@ function Resumo({
             Cadastre a área construída na página do empreendimento para ver o custo por m².
           </p>
         )}
+        <ExcluirOrcamento
+          orc={orc}
+          vigente={sit === "vigente"}
+          qtdItens={dados.itens.length}
+          onExcluido={onExcluido}
+        />
       </div>
 
       <div className="obra-card space-y-3 p-4">

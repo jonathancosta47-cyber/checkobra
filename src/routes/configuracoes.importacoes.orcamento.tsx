@@ -27,6 +27,7 @@ import {
   type MapaOrc,
 } from "@/lib/importar-orcamento";
 import { baseSinapiDosCodigos, criarItens, criarOrcamento } from "@/lib/orcamento-store";
+import { registrarImportacao } from "@/lib/importacao-store";
 import { listarReferencias, type Referencia } from "@/lib/sinapi-store";
 import { rotuloReferencia } from "@/lib/sinapi";
 import { baixarArquivo } from "@/lib/pdf";
@@ -197,6 +198,15 @@ function Importador() {
       });
       setOcupado(`Gravando ${itens.length} linhas…`);
       await criarItens(orc.id, itens);
+      // registro no Histórico de importações (sem ele a importação continua valendo)
+      await registrarImportacao({
+        tipo: "orcamento",
+        arquivo: arquivo.nome,
+        formato: arquivo.formato,
+        totais: { linhas: itens.length, "com erro": linhas.filter((l) => l.erros.length).length },
+        empreendimentoId: empId,
+        orcamentoId: orc.id,
+      }).catch(() => undefined);
       setResultado({
         id: orc.id,
         itens: itens.length,

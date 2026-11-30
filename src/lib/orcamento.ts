@@ -21,6 +21,7 @@ export type Orcamento = Pick<
   | "observacoes"
   | "created_at"
   | "aprovado_em"
+  | "substituido"
 >;
 export type ItemOrcamento = Pick<
   Tabelas["orcamento_itens"]["Row"],
@@ -401,14 +402,14 @@ export const rotuloVersao = (o: Pick<Orcamento, "nome" | "versao">) => `${o.nome
 
 // ───────────── vigente, custo por m² e filtros da planilha ─────────────
 
-// Só um aprovado vigente por empreendimento: o aprovado mais recente. Como aprovado é só leitura e
-// só rascunho pode ser aprovado, aprovar uma nova versão substitui o vigente anterior.
+// Só um aprovado vigente por empreendimento: o aprovado que não foi substituído (o banco marca os
+// anteriores como substituídos ao aprovar outro). Excluir o vigente não faz um antigo voltar a valer.
 export function orcamentoVigente<
-  T extends Pick<Orcamento, "id" | "status" | "aprovado_em" | "created_at">,
+  T extends Pick<Orcamento, "id" | "status" | "aprovado_em" | "created_at" | "substituido">,
 >(lista: T[]): T | null {
   return (
     lista
-      .filter((o) => o.status === "aprovado")
+      .filter((o) => o.status === "aprovado" && !o.substituido)
       .sort((a, b) =>
         (b.aprovado_em ?? b.created_at).localeCompare(a.aprovado_em ?? a.created_at),
       )[0] ?? null

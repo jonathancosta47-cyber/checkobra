@@ -16,6 +16,27 @@ import {
 import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
 import { usePerfil } from "@/components/PerfilContext";
+import { ExcluirOrcamento } from "@/components/ExcluirOrcamento";
+import {
+  custosDasComposicoes,
+  listarInsumos,
+  listarItensDasComposicoes,
+} from "@/lib/insumos-store";
+import { ROTULO_CATEGORIA_INSUMO } from "@/lib/composicoes";
+import {
+  aplicarPosicoes,
+  comFilhos,
+  descendentesDe,
+  empilhar,
+  mover,
+  paisPrimeiro,
+  posicoesAntes,
+  trocarDeEtapa,
+  type Desfazer,
+  type Posicao,
+} from "@/lib/orcamento-edicao";
+import { ArrowDown, ArrowUp, ListChecks, ListOrdered, Undo2 } from "lucide-react";
+import { MontarPorSequencia, OrcamentoPorSequencia } from "@/components/OrcamentoPorSequencia";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { PlanilhaOrcamento } from "@/components/PlanilhaOrcamento";
 import { ResumoOrcamento } from "@/components/ResumoOrcamento";
@@ -35,7 +56,9 @@ import {
 } from "@/lib/orcamento";
 import {
   apagarItem,
-  apagarOrcamento,
+  apagarItens,
+  criarItens,
+  gravarPosicoes,
   aprovarOrcamento,
   atualizarOrcamento,
   custosNaReferencia,
@@ -48,7 +71,6 @@ import {
 } from "@/lib/orcamento-store";
 import {
   buscarSinapi,
-  listarInsumosEmpresa,
   listarReferencias,
   type ItemBusca,
   type Referencia,
@@ -58,7 +80,7 @@ import {
 import { rotuloReferencia } from "@/lib/sinapi";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { sugerirAtividade } from "@/lib/importar-cronograma";
-import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento-padrao";
+import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento";
 import { centavos, multiplicar, percentual, qtd7, quantidade, reais } from "@/lib/moeda";
 import { baixarArquivo, compartilharArquivo } from "@/lib/pdf";
 import { hojeLocal } from "@/lib/last-planner";
@@ -86,7 +108,7 @@ function Page() {
 }
 
 type Aba = "planilha" | "resumo" | "fisico";
-type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia";
+type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia" | "sequenciamento";
 const numeroBr = (v: string) => {
   const n = lerNumero(v);
   return n === null || Number.isNaN(n) ? null : n;
@@ -108,6 +130,9 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
   const [ocupado, setOcupado] = useState("");
   const [vigenteId, setVigenteId] = useState<string | null>(null);
   const [confirmarAprovacao, setConfirmarAprovacao] = useState(false);
+  const [marcados, setMarcados] = useState<Set<string> | null>(null); // null = fora do modo seleção
+  const [pilha, setPilha] = useState<Desfazer<ItemOrcamento>[]>([]);
+  const [visao, setVisao] = useState<"numeracao" | "sequencia">("numeracao");
 
   const recarregar = useCallback(async () => {
     try {
@@ -150,7 +175,11 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
     try {
       await fn();
     } catch (e) {
-      setErro(e instanceof Error && /só leitura|aprovado/i.test(e.message) ? e.message : falha);
+      setErro(
+        e instanceof Error && /só leitura|aprovado|contrato/i.test(e.message)
+          ? e.message.replace(/^.*?(Item em contrato)/, "$1")
+          : falha,
+      );
     } finally {
       setOcupado("");
     }
@@ -170,6 +199,9 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
         setItens(lista);
         setSelecionado(novo.id);
         setPainel(null);
+        setPilha((p) =>
+          empilhar(p, { tipo: "incluido", rotulo: `incluir ${novo.descricao}`, id: novo.id }),
+        );
         await numerar(lista);
       },
       "Não foi possível adicionar.",
@@ -179,11 +211,93 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
     executar(
       "Salvando…",
       async () => {
+        const atual = itens.find((i) => i.id === itemId);
         const salvo = await salvarItem(itemId, id, d);
         setItens((l) => l.map((i) => (i.id === itemId ? salvo : i)));
+        if (atual) {
+          const antes = Object.fromEntries(
+            Object.keys(d).map((k) => [k, atual[k as keyof ItemOrcamento]]),
+          ) as Partial<ItemOrcamento>;
+          setPilha((p) =>
+            empilhar(p, { tipo: "campos", rotulo: `editar ${atual.descricao}`, id: itemId, antes }),
+          );
+        }
       },
       "Não foi possível salvar.",
     );
+
+  const reposicionar = (mudancas: Posicao[], rotulo: string) =>
+    executar(
+      "Movendo…",
+      async () => {
+        if (!mudancas.length) return;
+        const antes = posicoesAntes(itens, mudancas);
+        await gravarPosicoes(mudancas);
+        const lista = aplicarPosicoes(itens, mudancas);
+        setItens(lista);
+        setPilha((p) => empilhar(p, { tipo: "posicoes", rotulo, antes }));
+        await numerar(lista);
+      },
+      "Não foi possível mover.",
+    );
+
+  // exclui as linhas (com o que está dentro delas); dá para desfazer nesta sessão
+  const excluirLinhas = (ids: string[], rotulo: string) =>
+    executar(
+      "Excluindo…",
+      async () => {
+        const fora = comFilhos(itens, ids);
+        const removidos = itens.filter((i) => fora.has(i.id));
+        // só as de cima: as de dentro vão em cascata
+        const topo = removidos.filter((i) => !i.pai_id || !fora.has(i.pai_id)).map((i) => i.id);
+        await apagarItens(topo);
+        const lista = itens.filter((i) => !fora.has(i.id));
+        setItens(lista);
+        setSelecionado(null);
+        setMarcados(null);
+        setPilha((p) => empilhar(p, { tipo: "excluidos", rotulo, itens: removidos }));
+        await numerar(lista);
+      },
+      "Não foi possível excluir.",
+    );
+
+  const desfazer = () => {
+    const ultimo = pilha.at(-1);
+    if (!ultimo) return;
+    void executar(
+      "Desfazendo…",
+      async () => {
+        if (ultimo.tipo === "campos") {
+          const salvo = await salvarItem(ultimo.id, id, ultimo.antes);
+          setItens((l) => l.map((i) => (i.id === ultimo.id ? salvo : i)));
+        } else if (ultimo.tipo === "posicoes") {
+          await gravarPosicoes(ultimo.antes);
+          const lista = aplicarPosicoes(itens, ultimo.antes);
+          setItens(lista);
+          await numerar(lista);
+        } else if (ultimo.tipo === "excluidos") {
+          const volta = paisPrimeiro(ultimo.itens);
+          await criarItens(
+            id,
+            volta.map((i) => ({ ...i })),
+          );
+          const lista = [...itens, ...volta];
+          setItens(lista);
+          await numerar(lista);
+        } else {
+          const fora = comFilhos(itens, [ultimo.id]);
+          await apagarItem(ultimo.id);
+          const lista = itens.filter((i) => !fora.has(i.id));
+          setItens(lista);
+          setSelecionado(null);
+          await numerar(lista);
+        }
+        setPilha((p) => p.slice(0, -1));
+        setAviso(`Desfeito: ${ultimo.rotulo}.`);
+      },
+      "Não foi possível desfazer.",
+    );
+  };
 
   if (!carregado) return <p className="obra-card p-4 text-center text-obra-suave">Carregando…</p>;
   if (!orc)
@@ -436,6 +550,76 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               >
                 <Plus className="h-4 w-4" aria-hidden /> Item
               </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                onClick={() => setPainel("sequenciamento")}
+              >
+                <ListOrdered className="h-4 w-4" aria-hidden /> Montar pelo sequenciamento
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                aria-pressed={marcados !== null}
+                onClick={() => {
+                  setSelecionado(null);
+                  setMarcados((m) => (m ? null : new Set()));
+                }}
+              >
+                <ListChecks className="h-4 w-4" aria-hidden />{" "}
+                {marcados ? "Sair da seleção" : "Selecionar"}
+              </button>
+              {pilha.length > 0 && (
+                <button
+                  type="button"
+                  className="obra-btn-claro text-sm"
+                  disabled={!!ocupado}
+                  onClick={desfazer}
+                  title={`Desfazer: ${pilha.at(-1)!.rotulo}`}
+                >
+                  <Undo2 className="h-4 w-4" aria-hidden /> Desfazer
+                </button>
+              )}
+            </div>
+          )}
+          {editavel && marcados && (
+            <div
+              className="obra-card flex flex-wrap items-center justify-between gap-2 border-2 border-obra-laranja p-3"
+              role="region"
+              aria-label="Linhas selecionadas"
+            >
+              <p className="text-sm font-bold text-obra-grafite">
+                {marcados.size} {marcados.size === 1 ? "linha marcada" : "linhas marcadas"}
+                {marcados.size > 0 &&
+                  comFilhos(itens, marcados).size > marcados.size &&
+                  ` (${comFilhos(itens, marcados).size} com o que está dentro das etapas)`}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="obra-btn-claro text-sm"
+                  onClick={() => setMarcados(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="obra-btn text-sm"
+                  disabled={!marcados.size || !!ocupado}
+                  onClick={() => {
+                    const total = comFilhos(itens, marcados).size;
+                    if (
+                      !window.confirm(
+                        `Excluir ${total} ${total === 1 ? "linha" : "linhas"} (etapas levam os itens de dentro)? Dá para desfazer enquanto você estiver nesta tela. Itens que estão em contrato não são excluídos.`,
+                      )
+                    )
+                      return;
+                    void excluirLinhas([...marcados], `excluir ${total} linhas`);
+                  }}
+                >
+                  Excluir
+                </button>
+              </div>
             </div>
           )}
           {painel === "adicionar-etapa" && (
@@ -460,7 +644,28 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               onAdicionar={(d, paiId) => void adicionar(d, paiId)}
             />
           )}
-          {sel && (
+          {sel && editavel && !marcados && (
+            <MoverLinha
+              key={`mover-${sel.item.id}`}
+              numero={sel.numero}
+              etapas={etapas
+                .filter(
+                  (e) =>
+                    e.item.id !== sel.item.id && !descendentesDe(itens, sel.item.id).has(e.item.id),
+                )
+                .map((e) => ({ id: e.item.id, rotulo: `${e.numero} ${e.item.descricao}` }))}
+              paiAtual={sel.item.pai_id ?? null}
+              onMover={(d) =>
+                void reposicionar(mover(itens, sel.item.id, d), `mover ${sel.numero}`)
+              }
+              onTrocar={(pai) => {
+                const r = trocarDeEtapa(itens, sel.item.id, pai);
+                if (r.erro) return setErro(r.erro);
+                void reposicionar(r.mudancas, `mover ${sel.numero} de etapa`);
+              }}
+            />
+          )}
+          {sel && !marcados && (
             <EditarItem
               key={sel.item.id}
               item={sel.item}
@@ -475,63 +680,112 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
                 if (
                   !window.confirm(
                     filhos
-                      ? `Apagar ${sel.numero} e os ${filhos} itens dentro dela?`
-                      : `Apagar o item ${sel.numero}?`,
+                      ? `Excluir ${sel.numero} e os ${filhos} itens dentro dela? Dá para desfazer enquanto você estiver nesta tela.`
+                      : `Excluir o item ${sel.numero}? Dá para desfazer enquanto você estiver nesta tela.`,
                   )
                 )
                   return;
-                void executar(
-                  "Apagando…",
-                  async () => {
-                    await apagarItem(sel.item.id);
-                    const fora = new Set([
-                      sel.item.id,
-                      ...todasAsLinhas(sel.filhos).map((f) => f.item.id),
-                    ]);
-                    const lista = itens.filter((i) => !fora.has(i.id));
-                    setItens(lista);
-                    setSelecionado(null);
-                    await numerar(lista);
-                  },
-                  "Não foi possível apagar.",
-                );
+                void excluirLinhas([sel.item.id], `excluir ${sel.numero}`);
               }}
             />
           )}
-          <PlanilhaOrcamento
-            etapaInicial={etapaInicial}
-            raiz={calc.raiz}
-            totais={calc.totais}
-            editavel={editavel}
-            selecionado={selecionado}
-            onSelecionar={setSelecionado}
-            onQuantidade={(itemId, q) => void atualizarItem(itemId, { quantidade: q })}
-          />
+          {painel === "sequenciamento" && editavel && (
+            <MontarPorSequencia
+              referenciaId={orc.referencia_sinapi_id}
+              onFechar={() => setPainel(null)}
+              onCriar={async (novas) => {
+                const ids = new Map(novas.map((l) => [l.chave, crypto.randomUUID()]));
+                const contagem = new Map<string | null, number>();
+                const base = proximaOrdem(itens, null);
+                const linhas = novas.map((l) => {
+                  const pai = l.pai ? ids.get(l.pai)! : null;
+                  const ordem = (contagem.get(pai) ?? (pai ? 0 : base - 1)) + 1;
+                  contagem.set(pai, ordem);
+                  return {
+                    id: ids.get(l.chave)!,
+                    pai_id: pai,
+                    ordem,
+                    nivel: pai ? 2 : 1,
+                    tipo: l.tipo,
+                    descricao: l.descricao,
+                    codigo_sequencia: l.codigo_sequencia,
+                    fonte: l.fonte,
+                    codigo: l.codigo,
+                    unidade: l.unidade,
+                    custo_unitario: l.custo_unitario,
+                    quantidade: 0,
+                  };
+                });
+                await criarItens(id, linhas);
+                // grava a numeração (1, 1.1...) das linhas novas junto com as que já havia
+                await numerar([...itens, ...(linhas as unknown as ItemOrcamento[])]);
+                setPainel(null);
+                setAviso(
+                  `${linhas.length} linhas criadas pelo sequenciamento. Preencha as quantidades.`,
+                );
+                await recarregar();
+              }}
+            />
+          )}
+          <div className="obra-card p-2">
+            <Pilulas
+              label="Visão da planilha"
+              opcoes={[
+                { v: "numeracao" as const, l: "Por numeração" },
+                { v: "sequencia" as const, l: "Por sequenciamento" },
+              ]}
+              valor={visao}
+              onChange={setVisao}
+            />
+          </div>
+          {visao === "sequencia" ? (
+            <OrcamentoPorSequencia
+              linhas={todasAsLinhas(calc.raiz)}
+              editavel={editavel}
+              onLigar={(itemId, codigo) => void atualizarItem(itemId, { codigo_sequencia: codigo })}
+            />
+          ) : (
+            <PlanilhaOrcamento
+              etapaInicial={etapaInicial}
+              raiz={calc.raiz}
+              totais={calc.totais}
+              editavel={editavel}
+              selecionado={selecionado}
+              marcados={marcados ?? undefined}
+              onSelecionar={(sid) => {
+                if (!marcados) return setSelecionado(sid);
+                if (!sid) return;
+                setMarcados((m) => {
+                  const n = new Set(m);
+                  if (n.has(sid)) n.delete(sid);
+                  else n.add(sid);
+                  return n;
+                });
+              }}
+              onQuantidade={(itemId, q) => void atualizarItem(itemId, { quantidade: q })}
+            />
+          )}
           {!editavel && (
             <p className="text-sm text-obra-suave">
               Orçamento aprovado: para mudar, toque em <strong>Duplicar como nova versão</strong>{" "}
               (os itens são copiados).
             </p>
           )}
-          {editavel && (
-            <button
-              type="button"
-              className="obra-link flex items-center gap-1 text-sm text-obra-nc"
-              onClick={() => {
-                if (!window.confirm(`Apagar o orçamento ${rotuloVersao(orc)} inteiro?`)) return;
-                void executar(
-                  "Apagando…",
-                  async () => {
-                    await apagarOrcamento(orc.id);
-                    void navigate({ to: "/orcamento" });
-                  },
-                  "Não foi possível apagar o orçamento.",
-                );
-              }}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden /> Apagar este orçamento
-            </button>
-          )}
+          <ExcluirOrcamento
+            orc={orc}
+            vigente={orc.id === vigenteId}
+            qtdItens={itens.length}
+            onExcluido={(r) =>
+              void navigate({
+                to: "/orcamento",
+                search: {
+                  aviso: r.era_vigente
+                    ? `Orçamento ${rotuloVersao(orc)} excluído. Não há orçamento vigente agora: aprove outro quando quiser.`
+                    : `Orçamento ${rotuloVersao(orc)} excluído.`,
+                },
+              })
+            }
+          />
         </>
       )}
 
@@ -678,17 +932,46 @@ function AdicionarItem({
     setErro("");
     try {
       if (origem === "sinapi" && referenciaId) setRes(await buscarSinapi(referenciaId, termo));
-      else if (origem === "empresa")
+      else if (origem === "empresa") {
+        // insumos e composições próprias ativos; composição com o custo calculado pelos itens
+        const [lista, itens] = await Promise.all([listarInsumos(), listarItensDasComposicoes()]);
+        const t = termo.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const achados = lista
+          .filter((i) => i.ativo)
+          .filter(
+            (i) =>
+              !t ||
+              `${i.codigo} ${i.descricao}`
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "")
+                .toLowerCase()
+                .includes(t),
+          )
+          .slice(0, 30);
+        const custos = achados.some((i) => i.tipo === "composicao")
+          ? await custosDasComposicoes(lista, itens)
+          : new Map();
         setRes(
-          (await listarInsumosEmpresa(termo, 30)).map((i) => ({
+          achados.map((i) => ({
             tipo: i.tipo,
             codigo: i.codigo,
             descricao: i.descricao,
             unidade: i.unidade,
-            classe: i.fonte,
-            custo: i.preco,
+            classe:
+              i.tipo === "composicao"
+                ? `Composição própria${i.grupo ? ` · ${i.grupo}` : ""}`
+                : `Insumo próprio · ${ROTULO_CATEGORIA_INSUMO[i.categoria]}`,
+            custo:
+              i.tipo === "composicao"
+                ? custos.has(i.id)
+                  ? Number(custos.get(i.id)!.custo.total) / 100
+                  : null
+                : i.preco === null
+                  ? null
+                  : Number(i.preco),
           })),
         );
+      }
     } catch {
       setErro("Não foi possível buscar.");
     }
@@ -1235,6 +1518,62 @@ function AnaliticoDoItem({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// Subir, descer e trocar de etapa (a numeração se refaz sozinha).
+function MoverLinha({
+  numero,
+  etapas,
+  paiAtual,
+  onMover,
+  onTrocar,
+}: {
+  numero: string;
+  etapas: { id: string; rotulo: string }[];
+  paiAtual: string | null;
+  onMover: (d: -1 | 1) => void;
+  onTrocar: (pai: string | null) => void;
+}) {
+  return (
+    <div
+      className="obra-card grid gap-2 p-3 sm:grid-cols-[auto_1fr] sm:items-end"
+      aria-label={`Mover ${numero}`}
+    >
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="obra-btn-claro text-sm"
+          onClick={() => onMover(-1)}
+          aria-label={`Subir ${numero}`}
+        >
+          <ArrowUp className="h-4 w-4" aria-hidden /> Subir
+        </button>
+        <button
+          type="button"
+          className="obra-btn-claro text-sm"
+          onClick={() => onMover(1)}
+          aria-label={`Descer ${numero}`}
+        >
+          <ArrowDown className="h-4 w-4" aria-hidden /> Descer
+        </button>
+      </div>
+      <label className="block min-w-0">
+        <span className="obra-label">Mover para a etapa</span>
+        <select
+          className="field w-full"
+          value={paiAtual ?? ""}
+          onChange={(e) => onTrocar(e.target.value || null)}
+        >
+          <option value="">Sem etapa (primeiro nível)</option>
+          {etapas.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.rotulo}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

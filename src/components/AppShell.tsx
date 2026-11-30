@@ -27,6 +27,7 @@ import {
   PLANEJAMENTO,
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
+import { SequenciamentoProvider } from "@/components/SequenciamentoContext";
 import { DIREITA, ESQUERDA, type ItemBarra } from "@/components/barra-itens";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
@@ -70,6 +71,9 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/importacoes/orcamento", "Importar orçamento"],
   ["/configuracoes/importacoes", "Importações"],
   ["/configuracoes/sinapi", "Base SINAPI"],
+  ["/configuracoes/insumos", "Insumos e composições"],
+  ["/configuracoes/sequenciamento", "Sequenciamento executivo"],
+  ["/sequenciamento/", "Atividade"],
   ["/configuracoes", "Configurações"],
   ["/empreendimentos/novo", "Novo empreendimento"],
 ];
@@ -98,19 +102,21 @@ export function AppShell({ session, children }: { session: FieldSession; childre
     return (
       <PerfilValor perfil={perfil}>
         <EmpreendimentoProvider>
-          <Moldura
-            pathname={pathname}
-            cabecalho={
-              <AppHeader
-                title={titulo}
-                subtitulo={perfil.empresaNome}
-                seletor={<SeletorEmpreendimento />}
-                configuracoes={gerencia(perfil.papel)}
-              />
-            }
-          >
-            {children}
-          </Moldura>
+          <SequenciamentoProvider>
+            <Moldura
+              pathname={pathname}
+              cabecalho={
+                <AppHeader
+                  title={titulo}
+                  subtitulo={perfil.empresaNome}
+                  seletor={<SeletorEmpreendimento />}
+                  configuracoes={gerencia(perfil.papel)}
+                />
+              }
+            >
+              {children}
+            </Moldura>
+          </SequenciamentoProvider>
         </EmpreendimentoProvider>
       </PerfilValor>
     );

@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ClipboardCheck, Pencil, Plus, Trash2 } from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
+import { reais } from "@/lib/moeda";
+import { orcado } from "@/lib/visao-atividade-store";
 import { EtiquetaStatus } from "@/components/PainelLastPlanner";
 import { dadosDaTarefa, FormTarefa } from "@/components/FormTarefa";
 import { gerencia, numeroFvs, type InspecaoResumo, type Modelo } from "@/lib/fvs-db";
@@ -168,6 +170,7 @@ function Detalhe({
       </section>
 
       {t.codigo_sequencia && <Sequencia tarefa={t} />}
+      {t.codigo_sequencia && <OrcadoDaAtividade tarefa={t} />}
 
       <FvsDaTarefa tarefa={t} />
 
@@ -719,6 +722,42 @@ function FvsDaTarefa({ tarefa: t }: { tarefa: Tarefa }) {
       <Link to="/fvs/nova" search={{ tarefa: t.id }} className="obra-btn w-full">
         <ClipboardCheck className="h-5 w-5" aria-hidden />{" "}
         {fvs.length ? "Abrir nova FVS (reinspeção)" : "Abrir FVS desta tarefa"}
+      </Link>
+    </section>
+  );
+}
+
+// Valor orçado da atividade da tarefa (orçamento vigente; só admin e engenheiro leem o orçamento).
+function OrcadoDaAtividade({ tarefa: t }: { tarefa: Tarefa }) {
+  const perfil = usePerfil();
+  const [v, setV] = useState<Awaited<ReturnType<typeof orcado>> | undefined>(undefined);
+  const pode = gerencia(perfil.papel);
+  useEffect(() => {
+    if (!pode) return;
+    orcado(t.empreendimento_id, t.codigo_sequencia)
+      .then(setV)
+      .catch(() => setV(null));
+  }, [t.empreendimento_id, t.codigo_sequencia, pode]);
+  if (!pode || v === undefined) return null;
+  return (
+    <section className="obra-card flex flex-wrap items-center justify-between gap-2 p-4">
+      <div>
+        <h3 className="text-base font-extrabold text-obra-grafite">Valor orçado da atividade</h3>
+        <p className="text-sm text-obra-suave">
+          {v
+            ? `${v.itens} ${v.itens === 1 ? "item" : "itens"} do orçamento vigente (${v.orcamento})`
+            : "Sem orçamento aprovado vigente com esta atividade."}
+        </p>
+      </div>
+      {v && (
+        <p className="text-lg font-extrabold tabular-nums text-obra-grafite">{reais(v.valor)}</p>
+      )}
+      <Link
+        to="/sequenciamento/$codigo"
+        params={{ codigo: t.codigo_sequencia }}
+        className="obra-link w-full text-sm"
+      >
+        Visão da atividade
       </Link>
     </section>
   );

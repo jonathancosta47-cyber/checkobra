@@ -1,6 +1,7 @@
 // Plano semanal do Last Planner (o que a equipe leva para a reunião de segunda-feira):
 // tarefas da semana, lookahead das 3 semanas seguintes, restrições pendentes, PPC e causas.
 // Só monta os dados; o desenho do PDF fica em plano-semanal-pdf.ts.
+import { posicaoNaSequencia } from "./sequenciamento";
 import { caminhoDoLocal, nomeDoCaminho, type Local } from "./empreendimentos";
 import { antecessorasDaTarefa, type Antecessora } from "./programacao-sequencia";
 import {
@@ -33,6 +34,7 @@ export function inicioDaSemanaEscolhida(escolha: EscolhaSemana, hoje: string, da
 
 export interface LinhaTarefa {
   id: string;
+  codigo: string; // atividade do sequenciamento ("" = avulsa)
   agrupador: string;
   tarefa: string;
   local: string;
@@ -95,10 +97,12 @@ export interface DadosPlano {
 const SEM_AGRUPADOR = "Sem agrupador";
 
 // Por agrupador (os sem agrupador por último), depois por início e nome.
+// ordem do sequenciamento (frente › atividade); depois agrupador, início e nome
 function porAgrupadorEInicio(a: LinhaTarefa, b: LinhaTarefa) {
   const ga = a.agrupador === SEM_AGRUPADOR ? "￿" : a.agrupador;
   const gb = b.agrupador === SEM_AGRUPADOR ? "￿" : b.agrupador;
   return (
+    posicaoNaSequencia(a.codigo) - posicaoNaSequencia(b.codigo) ||
     ga.localeCompare(gb, "pt-BR") ||
     a.inicio.localeCompare(b.inicio) ||
     a.tarefa.localeCompare(b.tarefa, "pt-BR")
@@ -116,6 +120,7 @@ export function montarPlanoSemanal(d: DadosPlano, semana: string, hoje: string):
 
   const linha = (t: Tarefa): LinhaTarefa => ({
     id: t.id,
+    codigo: t.codigo_sequencia,
     agrupador: t.agrupador.trim() || SEM_AGRUPADOR,
     tarefa: t.nome,
     local: nomeLocal(t.local_id),

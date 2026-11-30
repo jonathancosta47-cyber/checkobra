@@ -1,5 +1,6 @@
 // Ligação entre FVS e planejamento (Last Planner + sequenciamento executivo).
 // Só lógica, sem tela e sem banco.
+import { posicaoNaSequencia } from "./sequenciamento";
 import type { InspecaoResumo, Modelo } from "./fvs-db";
 
 type ModeloLigavel = Pick<Modelo, "id" | "empresa_id" | "nome" | "ativo" | "atual"> & {
@@ -81,4 +82,19 @@ export function alertaFvs(
   if (situacao === "sem_fvs" && temModelo)
     return "Tarefa concluída sem FVS. Abra a FVS para liberar o serviço.";
   return null;
+}
+
+// Atividade que posiciona um modelo (ou uma FVS) no sequenciamento: a primeira das atividades dele
+// na ordem do sequenciamento ("" = modelo sem atividade).
+export function atividadePrincipal(codigos: readonly string[] | null | undefined): string {
+  let melhor = "";
+  let pos = Number.MAX_SAFE_INTEGER;
+  for (const c of codigos ?? []) {
+    const p = posicaoNaSequencia(c);
+    if (p < pos) {
+      pos = p;
+      melhor = c;
+    }
+  }
+  return melhor;
 }

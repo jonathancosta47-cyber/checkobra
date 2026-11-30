@@ -10,7 +10,7 @@ const falhou = (error: { message: string } | null) => {
 };
 
 const COLUNAS_ORC =
-  "id, empreendimento_id, nome, versao, origem_id, status, referencia_sinapi_id, bdi_percentual, encargos, observacoes, created_at, aprovado_em";
+  "id, empreendimento_id, nome, versao, origem_id, status, referencia_sinapi_id, bdi_percentual, encargos, observacoes, created_at, aprovado_em, substituido";
 const COLUNAS_ITEM =
   "id, pai_id, ordem, numero, nivel, tipo, fonte, codigo, descricao, unidade, quantidade, custo_unitario, bdi_percentual, observacao, codigo_sequencia, agrupador";
 
@@ -136,9 +136,31 @@ export async function novaVersao(id: string): Promise<string> {
   return data as string;
 }
 
-export async function apagarOrcamento(id: string) {
-  const { error } = await supabase.from("orcamentos").delete().eq("id", id);
+export interface BloqueioOrcamento {
+  contrato_id: string;
+  numero: string;
+  status: string;
+  empreiteiro: string;
+  medicoes: number;
+  pagamentos: number;
+}
+// Contratos (com medições e pagamentos) ligados ao orçamento ou aos itens dele.
+export async function bloqueiosExclusaoOrcamento(id: string): Promise<BloqueioOrcamento[]> {
+  const { data, error } = await supabase.rpc("bloqueios_exclusao_orcamento", { p_id: id });
   falhou(error);
+  return (data as unknown as BloqueioOrcamento[]) ?? [];
+}
+// Exclui pelo banco (valida contratos, nome do vigente, versões e pesos do Last Planner).
+export async function excluirOrcamento(
+  id: string,
+  confirmacao: string | null,
+): Promise<{ era_vigente: boolean; pesos_restaurados: number }> {
+  const { data, error } = await supabase.rpc("excluir_orcamento", {
+    p_id: id,
+    ...(confirmacao !== null ? { p_confirmacao: confirmacao } : {}),
+  });
+  falhou(error);
+  return data as unknown as { era_vigente: boolean; pesos_restaurados: number };
 }
 
 // ───────────── itens ─────────────
@@ -179,6 +201,27 @@ export async function criarItens(
 export async function apagarItem(id: string) {
   const { error } = await supabase.from("orcamento_itens").delete().eq("id", id);
   falhou(error);
+}
+
+// Apaga várias linhas (as filhas vão em cascata). O banco recusa itens em contrato.
+export async function apagarItens(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await supabase
+      .from("orcamento_itens")
+      .delete()
+      .in("id", ids.slice(i, i + 200));
+    falhou(error);
+  }
+}
+
+// Grava a posição (etapa e ordem) das linhas que mudaram ao mover.
+export async function gravarPosicoes(ps: { id: string; pai_id: string | null; ordem: number }[]) {
+  const r = await Promise.all(
+    ps.map((p) =>
+      supabase.from("orcamento_itens").update({ pai_id: p.pai_id, ordem: p.ordem }).eq("id", p.id),
+    ),
+  );
+  for (const x of r) falhou(x.error);
 }
 
 // Grava número/nível calculados (só os que mudaram).
@@ -348,6 +391,7 @@ export async function vigenteDoEmpreendimento(
     .select("id, nome, versao")
     .eq("empreendimento_id", empreendimentoId)
     .eq("status", "aprovado")
+    .eq("substituido", false)
     .order("aprovado_em", { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle();

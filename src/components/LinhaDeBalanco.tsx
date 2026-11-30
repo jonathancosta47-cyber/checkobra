@@ -21,6 +21,9 @@ import {
   type ServicoLob,
 } from "@/lib/linha-de-balanco";
 import { Pilulas } from "@/components/modulos";
+import { ExcluirTarefas } from "@/components/ExcluirTarefas";
+import { usePerfil } from "@/components/PerfilContext";
+import { gerencia } from "@/lib/fvs-db";
 
 // Paleta categórica validada (8 cores, ordem fixa). Do 9º serviço em diante a cor se repete com
 // contorno tracejado (codificação secundária), nunca uma cor nova gerada.
@@ -64,12 +67,20 @@ export function LinhaDeBalanco({
   locais,
   hoje,
   avancos = [],
+  restricoes = [],
+  onExcluidas,
 }: {
   tarefas: Tarefa[];
   locais: Local[];
   hoje: string;
   avancos?: Avanco[];
+  restricoes?: readonly { tarefa_id: string }[];
+  onExcluidas?: () => Promise<void> | void;
 }) {
+  const perfil = usePerfil();
+  const [excluir, setExcluir] = useState<{ ids: string[]; titulo: string } | null>(null);
+  const [escopo, setEscopo] = useState("");
+  const [resultado, setResultado] = useState("");
   const navigate = useNavigate();
   const frentes = agrupadores(tarefas);
   const comLocal = (f: string) => tarefas.filter((t) => t.agrupador === f && t.local_id).length;
@@ -604,6 +615,76 @@ export function LinhaDeBalanco({
           faixas que se cruzam indicam conflito de frentes.
         </p>
       </div>
+      {gerencia(perfil.papel) && onExcluidas && (
+        <div className="space-y-2 border-t border-obra-borda pt-3">
+          <p className="text-sm font-extrabold text-obra-grafite">Excluir tarefas</p>
+          {resultado && (
+            <p role="status" className="obra-aviso">
+              {resultado}
+            </p>
+          )}
+          {!excluir ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="block min-w-0 flex-1">
+                <span className="obra-label">O que excluir</span>
+                <select
+                  className="field w-full text-sm"
+                  value={escopo}
+                  onChange={(e) => setEscopo(e.target.value)}
+                >
+                  <option value="">Escolha um serviço ou a frente…</option>
+                  <option value="*">
+                    {frente ? `A frente ${frente} inteira` : "Todas as tarefas da linha de balanço"}{" "}
+                    ({lob.servicos.reduce((n, sv) => n + sv.itens.length, 0)})
+                  </option>
+                  {lob.servicos.map((sv) => (
+                    <option key={sv.chave} value={sv.chave}>
+                      Serviço: {sv.nome} ({sv.itens.length})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm text-obra-nc"
+                disabled={!escopo}
+                onClick={() => {
+                  setResultado("");
+                  const svs =
+                    escopo === "*"
+                      ? lob.servicos
+                      : lob.servicos.filter((sv) => sv.chave === escopo);
+                  const ids = [...new Set(svs.flatMap((sv) => sv.itens.map((i) => i.tarefa.id)))];
+                  const titulo =
+                    escopo === "*"
+                      ? `${ids.length} tarefas ${frente ? `da frente ${frente}` : "da linha de balanço"}`
+                      : `${ids.length} ${ids.length === 1 ? "tarefa" : "tarefas"} do serviço ${svs[0]?.nome ?? ""}`;
+                  if (ids.length) setExcluir({ ids, titulo });
+                }}
+              >
+                Excluir…
+              </button>
+            </div>
+          ) : (
+            <ExcluirTarefas
+              ids={excluir.ids}
+              titulo={excluir.titulo}
+              avancos={avancos}
+              restricoes={restricoes}
+              onCancelar={() => setExcluir(null)}
+              onFeito={async (r) => {
+                setExcluir(null);
+                setEscopo("");
+                setResultado(
+                  `${r.excluidas} ${r.excluidas === 1 ? "tarefa excluída" : "tarefas excluídas"}` +
+                    (r.bloqueadas ? `, ${r.bloqueadas} bloqueadas.` : "."),
+                );
+                await onExcluidas();
+              }}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }
