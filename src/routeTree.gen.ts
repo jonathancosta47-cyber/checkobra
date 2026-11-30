@@ -20,6 +20,7 @@ import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
+import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
@@ -116,6 +117,12 @@ const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
   path: '/configuracoes/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesAssistenciaRoute =
+  ConfiguracoesAssistenciaRouteImport.update({
+    id: '/configuracoes/assistencia',
+    path: '/configuracoes/assistencia',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesEmpreiteirosRoute =
   ConfiguracoesEmpreiteirosRouteImport.update({
     id: '/configuracoes/empreiteiros',
@@ -335,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof RelatoriosRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -388,6 +396,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof RelatoriosRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -442,6 +451,7 @@ export interface FileRoutesById {
   '/relatorios': typeof RelatoriosRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
@@ -497,6 +507,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/at/$id'
     | '/at/novo'
+    | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -550,6 +561,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/at/$id'
     | '/at/novo'
+    | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -603,6 +615,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/at/$id'
     | '/at/novo'
+    | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/padrao'
@@ -657,6 +670,7 @@ export interface RootRouteChildren {
   RelatoriosRoute: typeof RelatoriosRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
+  ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
@@ -778,6 +792,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes/'
       preLoaderRoute: typeof ConfiguracoesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/assistencia': {
+      id: '/configuracoes/assistencia'
+      path: '/configuracoes/assistencia'
+      fullPath: '/configuracoes/assistencia'
+      preLoaderRoute: typeof ConfiguracoesAssistenciaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/empreiteiros': {
@@ -1073,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   RelatoriosRoute: RelatoriosRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
+  ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,

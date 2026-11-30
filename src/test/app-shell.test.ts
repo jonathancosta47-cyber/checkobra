@@ -23,6 +23,7 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/modelos/abc")).toBe("Modelo de FVS");
     expect(tituloDaRota("/configuracoes/empreiteiros")).toBe("Empreiteiros");
     expect(tituloDaRota("/configuracoes/empresa")).toBe("Empresa");
+    expect(tituloDaRota("/configuracoes/assistencia")).toBe("Assistência técnica");
     expect(tituloDaRota("/configuracoes/padrao")).toBe("Modelos padrão");
     expect(tituloDaRota("/configuracoes/importacoes")).toBe("Importações");
     expect(tituloDaRota("/configuracoes/importacoes/sinapi")).toBe("Importar base SINAPI");

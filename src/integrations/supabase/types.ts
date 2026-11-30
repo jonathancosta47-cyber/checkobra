@@ -33,6 +33,456 @@ export type Database = {
   };
   public: {
     Tables: {
+      at_chamados: {
+        Row: {
+          aberto_em: string;
+          abertura_assinatura: string | null;
+          abertura_nome: string;
+          aceite_assinatura: string | null;
+          aceite_em: string | null;
+          aceite_nome: string;
+          canal: string;
+          causa: string | null;
+          checklist: Json;
+          codigo_sequencia: string;
+          concluido_em: string | null;
+          created_at: string;
+          criado_por: string | null;
+          dados_legado: Json | null;
+          data_entrega_origem: string | null;
+          data_entrega_unidade: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          encerrado_em: string | null;
+          execucao_inicio: string | null;
+          execucao_por: string | null;
+          fvs_verificacao_id: string | null;
+          garantia: string;
+          garantia_ate: string | null;
+          garantia_prazo_anos: number | null;
+          id: string;
+          justificativa: string;
+          local_id: string;
+          numero: number;
+          origem_os_id: string | null;
+          parecer: string | null;
+          parecer_texto: string;
+          prioridade: string;
+          responsavel_id: string | null;
+          responsavel_nome: string;
+          sistema_id: string | null;
+          sistema_nome: string;
+          solicitante_documento: string;
+          solicitante_email: string;
+          solicitante_nome: string;
+          solicitante_relacao: string;
+          solicitante_telefone: string;
+          solucao: string;
+          status: string;
+          tecnico_assinatura: string | null;
+          tecnico_nome: string;
+          triagem_em: string | null;
+          updated_at: string;
+          visita_agendada_para: string | null;
+          vistoriado_em: string | null;
+        };
+        Insert: {
+          aberto_em?: string;
+          abertura_assinatura?: string | null;
+          abertura_nome?: string;
+          aceite_assinatura?: string | null;
+          aceite_em?: string | null;
+          aceite_nome?: string;
+          canal?: string;
+          causa?: string | null;
+          checklist?: Json;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          dados_legado?: Json | null;
+          data_entrega_origem?: string | null;
+          data_entrega_unidade?: string | null;
+          descricao?: string;
+          empreendimento_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrado_em?: string | null;
+          execucao_inicio?: string | null;
+          execucao_por?: string | null;
+          fvs_verificacao_id?: string | null;
+          garantia?: string;
+          garantia_ate?: string | null;
+          garantia_prazo_anos?: number | null;
+          id?: string;
+          justificativa?: string;
+          local_id: string;
+          numero?: number;
+          origem_os_id?: string | null;
+          parecer?: string | null;
+          parecer_texto?: string;
+          prioridade?: string;
+          responsavel_id?: string | null;
+          responsavel_nome?: string;
+          sistema_id?: string | null;
+          sistema_nome?: string;
+          solicitante_documento?: string;
+          solicitante_email?: string;
+          solicitante_nome?: string;
+          solicitante_relacao?: string;
+          solicitante_telefone?: string;
+          solucao?: string;
+          status?: string;
+          tecnico_assinatura?: string | null;
+          tecnico_nome?: string;
+          triagem_em?: string | null;
+          updated_at?: string;
+          visita_agendada_para?: string | null;
+          vistoriado_em?: string | null;
+        };
+        Update: {
+          aberto_em?: string;
+          abertura_assinatura?: string | null;
+          abertura_nome?: string;
+          aceite_assinatura?: string | null;
+          aceite_em?: string | null;
+          aceite_nome?: string;
+          canal?: string;
+          causa?: string | null;
+          checklist?: Json;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          dados_legado?: Json | null;
+          data_entrega_origem?: string | null;
+          data_entrega_unidade?: string | null;
+          descricao?: string;
+          empreendimento_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrado_em?: string | null;
+          execucao_inicio?: string | null;
+          execucao_por?: string | null;
+          fvs_verificacao_id?: string | null;
+          garantia?: string;
+          garantia_ate?: string | null;
+          garantia_prazo_anos?: number | null;
+          id?: string;
+          justificativa?: string;
+          local_id?: string;
+          numero?: number;
+          origem_os_id?: string | null;
+          parecer?: string | null;
+          parecer_texto?: string;
+          prioridade?: string;
+          responsavel_id?: string | null;
+          responsavel_nome?: string;
+          sistema_id?: string | null;
+          sistema_nome?: string;
+          solicitante_documento?: string;
+          solicitante_email?: string;
+          solicitante_nome?: string;
+          solicitante_relacao?: string;
+          solicitante_telefone?: string;
+          solucao?: string;
+          status?: string;
+          tecnico_assinatura?: string | null;
+          tecnico_nome?: string;
+          triagem_em?: string | null;
+          updated_at?: string;
+          visita_agendada_para?: string | null;
+          vistoriado_em?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_chamados_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_chamados_empresa_id_empreendimento_id_local_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "at_chamados_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_chamados_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "at_chamados_empresa_id_sistema_id_fkey";
+            columns: ["empresa_id", "sistema_id"];
+            isOneToOne: false;
+            referencedRelation: "at_sistemas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_chamados_fvs_verificacao_id_fkey";
+            columns: ["fvs_verificacao_id"];
+            isOneToOne: false;
+            referencedRelation: "inspecoes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_custos: {
+        Row: {
+          chamado_id: string;
+          empreiteiro: number;
+          empresa_id: string;
+          mao_de_obra: number;
+          materiais: Json;
+          material: number;
+          observacao: string;
+          updated_at: string;
+        };
+        Insert: {
+          chamado_id: string;
+          empreiteiro?: number;
+          empresa_id?: string;
+          mao_de_obra?: number;
+          materiais?: Json;
+          material?: number;
+          observacao?: string;
+          updated_at?: string;
+        };
+        Update: {
+          chamado_id?: string;
+          empreiteiro?: number;
+          empresa_id?: string;
+          mao_de_obra?: number;
+          materiais?: Json;
+          material?: number;
+          observacao?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_custos_empresa_id_chamado_id_fkey";
+            columns: ["empresa_id", "chamado_id"];
+            isOneToOne: false;
+            referencedRelation: "at_chamados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_custos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_eventos: {
+        Row: {
+          autor_id: string | null;
+          chamado_id: string;
+          comentario: string;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          status_de: string | null;
+          status_para: string | null;
+          tipo: string;
+        };
+        Insert: {
+          autor_id?: string | null;
+          chamado_id: string;
+          comentario?: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          status_de?: string | null;
+          status_para?: string | null;
+          tipo?: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          chamado_id?: string;
+          comentario?: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          status_de?: string | null;
+          status_para?: string | null;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_eventos_empresa_id_chamado_id_fkey";
+            columns: ["empresa_id", "chamado_id"];
+            isOneToOne: false;
+            referencedRelation: "at_chamados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_eventos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_fotos: {
+        Row: {
+          caminho: string;
+          chamado_id: string;
+          created_at: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          evento_id: string | null;
+          fase: string;
+          id: string;
+          legenda: string;
+        };
+        Insert: {
+          caminho: string;
+          chamado_id: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          evento_id?: string | null;
+          fase?: string;
+          id?: string;
+          legenda?: string;
+        };
+        Update: {
+          caminho?: string;
+          chamado_id?: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          evento_id?: string | null;
+          fase?: string;
+          id?: string;
+          legenda?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_fotos_empresa_id_chamado_id_fkey";
+            columns: ["empresa_id", "chamado_id"];
+            isOneToOne: false;
+            referencedRelation: "at_chamados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_fotos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "at_fotos_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "at_eventos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_sistemas: {
+        Row: {
+          ativo: boolean;
+          codigos_sequencia: string[];
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          prazo_anos: number;
+          revisado: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          codigos_sequencia?: string[];
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+          ordem?: number;
+          prazo_anos: number;
+          revisado?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          codigos_sequencia?: string[];
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          prazo_anos?: number;
+          revisado?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_sistemas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_sla: {
+        Row: {
+          atendimento_unidade: string;
+          atendimento_valor: number;
+          empresa_id: string;
+          prioridade: string;
+          solucao_unidade: string;
+          solucao_valor: number;
+          updated_at: string;
+        };
+        Insert: {
+          atendimento_unidade: string;
+          atendimento_valor: number;
+          empresa_id?: string;
+          prioridade: string;
+          solucao_unidade: string;
+          solucao_valor: number;
+          updated_at?: string;
+        };
+        Update: {
+          atendimento_unidade?: string;
+          atendimento_valor?: number;
+          empresa_id?: string;
+          prioridade?: string;
+          solucao_unidade?: string;
+          solucao_valor?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_sla_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       contrato_aditivo_itens: {
         Row: {
           aditivo_id: string;
@@ -2176,6 +2626,10 @@ export type Database = {
     Functions: {
       aceitar_convite: { Args: { p_nome_usuario?: string }; Returns: string };
       aplicar_aditivo: { Args: { p_aditivo: string }; Returns: undefined };
+      at_transicao_valida: {
+        Args: { de: string; para: string };
+        Returns: boolean;
+      };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
       criar_empreendimento: {
         Args: {
@@ -2216,7 +2670,9 @@ export type Database = {
         Args: { p_nome: string };
         Returns: boolean;
       };
+      pode_ver_arquivo_at: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_chamado: { Args: { p_chamado: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
         Returns: boolean;
