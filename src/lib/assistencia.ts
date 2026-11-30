@@ -190,9 +190,62 @@ export interface RegraSla {
   solucao_unidade: UnidadeSla;
 }
 
-// Prazo a partir de um instante: horas corridas, ou dias úteis (seg a sex, sem feriados) contados a
-// partir do dia seguinte, até o fim do dia (23:59:59 local).
-export function prazoSla(inicio: string, valor: number, unidade: UnidadeSla): Date {
+// ───────────── feriados (para os dias úteis) ─────────────
+
+const iso = (a: number, m: number, d: number) =>
+  `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+// Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher, calendário gregoriano).
+export function pascoa(ano: number) {
+  const a = ano % 19;
+  const b = Math.floor(ano / 100);
+  const c = ano % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return iso(ano, mes, dia);
+}
+
+// Feriados nacionais (Lei 662/1949 e alterações; Consciência Negra desde 2024) e a Sexta-feira
+// Santa. Pontos facultativos (Carnaval, Corpus Christi) ficam de fora: a empresa cadastra se quiser.
+export function feriadosNacionais(ano: number): { data: string; nome: string }[] {
+  const fixos: [number, number, string][] = [
+    [1, 1, "Confraternização Universal"],
+    [4, 21, "Tiradentes"],
+    [5, 1, "Dia do Trabalho"],
+    [9, 7, "Independência do Brasil"],
+    [10, 12, "Nossa Senhora Aparecida"],
+    [11, 2, "Finados"],
+    [11, 15, "Proclamação da República"],
+    ...(ano >= 2024
+      ? ([[11, 20, "Dia Nacional de Zumbi e da Consciência Negra"]] as [number, number, string][])
+      : []),
+    [12, 25, "Natal"],
+  ];
+  return [
+    ...fixos.map(([m, d, nome]) => ({ data: iso(ano, m, d), nome })),
+    { data: somarDias(pascoa(ano), -2), nome: "Sexta-feira Santa" },
+  ].sort((a, b) => a.data.localeCompare(b.data));
+}
+
+const SEM_FERIADOS: ReadonlySet<string> = new Set();
+
+// Prazo a partir de um instante: horas corridas, ou dias úteis (seg a sex, fora os feriados)
+// contados a partir do dia seguinte, até o fim do dia (23:59:59 local).
+export function prazoSla(
+  inicio: string,
+  valor: number,
+  unidade: UnidadeSla,
+  feriados: ReadonlySet<string> = SEM_FERIADOS,
+): Date {
   const d = new Date(inicio);
   if (unidade === "horas") return new Date(d.getTime() + valor * 3600_000);
   const r = new Date(d);
@@ -200,7 +253,12 @@ export function prazoSla(inicio: string, valor: number, unidade: UnidadeSla): Da
   while (faltam > 0) {
     r.setDate(r.getDate() + 1);
     const dia = r.getDay();
-    if (dia !== 0 && dia !== 6) faltam--;
+    if (
+      dia !== 0 &&
+      dia !== 6 &&
+      !feriados.has(iso(r.getFullYear(), r.getMonth() + 1, r.getDate()))
+    )
+      faltam--;
   }
   r.setHours(23, 59, 59, 999);
   return r;
@@ -229,6 +287,7 @@ export interface ChamadoSla {
 export function prazoAtual(
   c: ChamadoSla,
   regras: RegraSla[],
+  feriados: ReadonlySet<string> = SEM_FERIADOS,
 ): { tipo: "atendimento" | "solucao"; ate: Date } | null {
   if (encerrado(c.status)) return null;
   const r = regras.find((x) => x.prioridade === c.prioridade);
@@ -236,13 +295,21 @@ export function prazoAtual(
   return c.status === "aberto"
     ? {
         tipo: "atendimento",
-        ate: prazoSla(c.aberto_em, r.atendimento_valor, r.atendimento_unidade),
+        ate: prazoSla(c.aberto_em, r.atendimento_valor, r.atendimento_unidade, feriados),
       }
-    : { tipo: "solucao", ate: prazoSla(c.aberto_em, r.solucao_valor, r.solucao_unidade) };
+    : {
+        tipo: "solucao",
+        ate: prazoSla(c.aberto_em, r.solucao_valor, r.solucao_unidade, feriados),
+      };
 }
 
-export function seloSla(c: ChamadoSla, regras: RegraSla[], agora = new Date()): SeloSla | null {
-  const p = prazoAtual(c, regras);
+export function seloSla(
+  c: ChamadoSla,
+  regras: RegraSla[],
+  agora = new Date(),
+  feriados: ReadonlySet<string> = SEM_FERIADOS,
+): SeloSla | null {
+  const p = prazoAtual(c, regras, feriados);
   if (!p) return null;
   if (agora > p.ate) return "vencido";
   return mesmoDia(agora, p.ate) ? "vence_hoje" : "no_prazo";
@@ -316,6 +383,7 @@ export function filtrarChamados<T extends ChamadoLista>(
   f: FiltrosAt,
   regras: RegraSla[],
   agora = new Date(),
+  feriados: ReadonlySet<string> = SEM_FERIADOS,
 ) {
   const q = f.q ? normalizar(f.q) : "";
   return lista.filter(
@@ -326,7 +394,7 @@ export function filtrarChamados<T extends ChamadoLista>(
       (!f.prioridade || f.prioridade === "todas" || c.prioridade === f.prioridade) &&
       (!f.sistema || c.sistema_nome === f.sistema) &&
       (!f.localId || c.local_id === f.localId) &&
-      (!f.slaVencido || seloSla(c, regras, agora) === "vencido") &&
+      (!f.slaVencido || seloSla(c, regras, agora, feriados) === "vencido") &&
       (!f.minhas || c.responsavel_id === f.minhas || c.criado_por === f.minhas) &&
       (!q ||
         normalizar(
@@ -516,4 +584,55 @@ export function visitasDaSemana<
     const dia = somarDias(inicio, k);
     return { dia, visitas: visitas.filter((c) => diaLocal(c.visita_agendada_para!) === dia) };
   });
+}
+
+// ───────────── prazo e data de entrega efetivos ─────────────
+
+// Prazo do sistema neste empreendimento: o ajuste do empreendimento, se houver; senão, o da empresa.
+export function prazoDoSistema(
+  sistema: { id: string; prazo_anos: number | string } | null,
+  ajustes: { sistema_id: string; prazo_anos: number | string }[],
+): number | null {
+  if (!sistema) return null;
+  const a = ajustes.find((x) => x.sistema_id === sistema.id);
+  return Number(a ? a.prazo_anos : sistema.prazo_anos);
+}
+
+// Data de entrega para a garantia: unidade → vistoria de entrega (senão, informada); área comum →
+// data de entrega das áreas comuns do empreendimento (senão, informada).
+export function entregaParaGarantia(p: {
+  tipoLocal: string;
+  vistoria: string | null;
+  areasComuns: string | null;
+  manual: string;
+}): { data: string | null; origem: "vistoria" | "empreendimento" | "manual" | null } {
+  if (p.tipoLocal === "area_comum" && p.areasComuns)
+    return { data: p.areasComuns, origem: "empreendimento" };
+  if (p.tipoLocal !== "area_comum" && p.vistoria) return { data: p.vistoria, origem: "vistoria" };
+  return p.manual ? { data: p.manual, origem: "manual" } : { data: null, origem: null };
+}
+
+// ───────────── portal: etapas que o cliente acompanha ─────────────
+
+export function etapasDoCliente(c: {
+  status: string;
+  aberto_em: string;
+  triagem_em: string | null;
+  visita_agendada_para: string | null;
+  vistoriado_em: string | null;
+  execucao_inicio: string | null;
+  concluido_em: string | null;
+}) {
+  const lista = [
+    { rotulo: "Chamado recebido", em: c.aberto_em },
+    { rotulo: "Análise da equipe", em: c.triagem_em },
+    { rotulo: "Vistoria técnica", em: c.vistoriado_em },
+    { rotulo: "Reparo", em: c.execucao_inicio },
+    {
+      rotulo: c.status === "aguardando_aceite" ? "Aguardando seu aceite" : "Concluído",
+      em: c.concluido_em,
+    },
+  ];
+  const atual = lista.findIndex((e) => !e.em);
+  return lista.map((e, k) => ({ rotulo: e.rotulo, em: e.em, feita: !!e.em, atual: k === atual }));
 }

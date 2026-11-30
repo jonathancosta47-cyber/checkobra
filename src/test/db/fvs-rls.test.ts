@@ -137,7 +137,7 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
           "fvs_fotos",
           "convites",
           "empreendimento_membros",
-          "ordens_servico",
+          "at_chamados",
           "delivery_inspections",
           "empreiteiros",
         ]) {
@@ -278,7 +278,7 @@ describe("isolamento: a empresa A não vê dados da empresa B", () => {
         "modelos_fvs",
         "modelo_itens",
         "inspecoes",
-        "ordens_servico",
+        "at_chamados",
         "delivery_inspections",
         "empreiteiros",
       ]) {

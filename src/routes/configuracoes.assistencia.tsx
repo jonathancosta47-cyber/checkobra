@@ -11,9 +11,18 @@ import {
   salvarSistema,
   salvarSla,
   usarSistemasSugeridos,
+  apagarFeriado,
+  lerEntregaAreasComuns,
+  listarFeriadosDaEmpresa,
+  listarPrazosDoEmpreendimento,
+  salvarEntregaAreasComuns,
+  salvarFeriado,
+  salvarPrazoDoEmpreendimento,
+  type Feriado,
   type SistemaAt,
 } from "@/lib/assistencia-store";
 import {
+  feriadosNacionais,
   PRIORIDADES,
   ROTULO_PRIORIDADE,
   rotuloPrazo,
@@ -23,6 +32,8 @@ import {
 } from "@/lib/assistencia";
 import { ATIVIDADES, nomeFrente, rotuloAtividade } from "@/lib/sequenciamento-padrao";
 import { lerNumero } from "@/lib/importar-cronograma";
+import { dataBr, hojeLocal } from "@/lib/last-planner";
+import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 
 export const Route = createFileRoute("/configuracoes/assistencia")({
   head: () => ({ meta: [{ title: "Assistência técnica — Configurações — CheckObra" }] }),
@@ -36,6 +47,8 @@ function Page() {
         <SoGerencia texto="Só admin e engenheiro configuram a assistência técnica.">
           <Sistemas />
           <Sla />
+          <Feriados />
+          <DoEmpreendimento />
         </SoGerencia>
       </div>
     </Pagina>
@@ -460,6 +473,237 @@ function Sla() {
       >
         Salvar SLA
       </button>
+    </section>
+  );
+}
+
+// ───────────── feriados (SLA em dias úteis) ─────────────
+
+function Feriados() {
+  const perfil = usePerfil();
+  const ano = new Date().getFullYear();
+  const [lista, setLista] = useState<Feriado[] | null>(null);
+  const [novo, setNovo] = useState({ data: "", nome: "" });
+  const [msg, setMsg] = useState("");
+  const carregar = useCallback(
+    () =>
+      listarFeriadosDaEmpresa()
+        .then(setLista)
+        .catch(() => setMsg("Não foi possível carregar os feriados.")),
+    [],
+  );
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+  const nacionais = feriadosNacionais(ano);
+  return (
+    <section className="obra-card space-y-3 p-4" aria-labelledby="t-feriados">
+      <div>
+        <h2 id="t-feriados" className="text-lg font-extrabold text-obra-grafite">
+          Feriados
+        </h2>
+        <p className="text-sm text-obra-suave">
+          Não contam como dia útil no SLA. Os nacionais já entram sozinhos; cadastre os municipais,
+          os estaduais e os da empresa (e, se quiser, Carnaval e Corpus Christi).
+        </p>
+      </div>
+      <details className="rounded-2xl bg-obra-fundo p-3 text-sm">
+        <summary className="min-h-11 cursor-pointer font-bold text-obra-grafite">
+          Nacionais de {ano} ({nacionais.length})
+        </summary>
+        <ul className="mt-2 space-y-1 text-obra-grafite">
+          {nacionais.map((f) => (
+            <li key={f.data}>
+              {dataBr(f.data)} · {f.nome}
+            </li>
+          ))}
+        </ul>
+      </details>
+      {lista && lista.length > 0 && (
+        <ul className="divide-y divide-obra-borda rounded-2xl border border-obra-borda">
+          {lista.map((f) => (
+            <li key={f.data} className="flex min-h-12 items-center gap-2 px-3 py-1 text-sm">
+              <span className="w-24 shrink-0 font-bold tabular-nums text-obra-grafite">
+                {dataBr(f.data)}
+              </span>
+              <span className="min-w-0 flex-1 text-obra-grafite">{f.nome}</span>
+              <button
+                type="button"
+                className="obra-icone-btn"
+                aria-label={`Apagar o feriado ${f.nome}`}
+                onClick={async () => {
+                  try {
+                    await apagarFeriado(f.data);
+                    await carregar();
+                  } catch {
+                    setMsg("Não foi possível apagar.");
+                  }
+                }}
+              >
+                <Trash2 className="h-5 w-5" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid grid-cols-[9.5rem_1fr] gap-2">
+        <label className="block">
+          <span className="obra-label">Data</span>
+          <input
+            type="date"
+            className="obra-input"
+            value={novo.data}
+            onChange={(e) => setNovo({ ...novo, data: e.target.value })}
+          />
+        </label>
+        <label className="block">
+          <span className="obra-label">Nome</span>
+          <input
+            className="obra-input"
+            value={novo.nome}
+            placeholder="Ex.: aniversário da cidade"
+            onChange={(e) => setNovo({ ...novo, nome: e.target.value })}
+          />
+        </label>
+      </div>
+      <button
+        type="button"
+        className="obra-btn-claro w-full"
+        disabled={!novo.data || !novo.nome.trim()}
+        onClick={async () => {
+          setMsg("");
+          try {
+            await salvarFeriado(novo, perfil.empresaId);
+            setNovo({ data: "", nome: "" });
+            await carregar();
+          } catch {
+            setMsg("Não foi possível salvar o feriado.");
+          }
+        }}
+      >
+        <Plus className="h-5 w-5" aria-hidden /> Adicionar feriado
+      </button>
+      {msg && <p className="obra-aviso">{msg}</p>}
+    </section>
+  );
+}
+
+// ───────────── empreendimento atual: entrega das áreas comuns e prazos próprios ─────────────
+
+function DoEmpreendimento() {
+  const { atual } = useEmpreendimentos();
+  const [entrega, setEntrega] = useState("");
+  const [sistemas, setSistemas] = useState<SistemaAt[]>([]);
+  const [ajustes, setAjustes] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    if (!atual) return;
+    setMsg("");
+    Promise.all([
+      lerEntregaAreasComuns(atual.id),
+      listarSistemas(),
+      listarPrazosDoEmpreendimento(atual.id),
+    ])
+      .then(([e, s, a]) => {
+        setEntrega(e ?? "");
+        setSistemas(s.filter((x) => x.ativo));
+        setAjustes(
+          Object.fromEntries(a.map((x) => [x.sistema_id, String(x.prazo_anos).replace(".", ",")])),
+        );
+      })
+      .catch(() => setMsg("Não foi possível carregar os dados do empreendimento."));
+  }, [atual]);
+  if (!atual) return null;
+  return (
+    <section className="obra-card space-y-3 p-4" aria-labelledby="t-emp">
+      <div>
+        <h2 id="t-emp" className="text-lg font-extrabold text-obra-grafite">
+          {atual.nome}
+        </h2>
+        <p className="text-sm text-obra-suave">
+          Vale só para este empreendimento (troque no topo da tela).
+        </p>
+      </div>
+      <label className="block">
+        <span className="obra-label">Entrega das áreas comuns</span>
+        <input
+          type="date"
+          className="obra-input"
+          value={entrega}
+          max={hojeLocal()}
+          onChange={(e) => setEntrega(e.target.value)}
+        />
+        <span className="mt-1 block text-xs text-obra-suave">
+          Usada na garantia dos chamados de áreas comuns. O aceite desses chamados é do síndico ou
+          da administradora.
+        </span>
+      </label>
+      {sistemas.length > 0 && (
+        <div className="space-y-2">
+          <p className="obra-label">
+            Prazo de garantia próprio deste empreendimento (em branco = o da empresa)
+          </p>
+          <ul className="space-y-2">
+            {sistemas.map((s) => (
+              <li key={s.id} className="grid grid-cols-[1fr_6rem] items-center gap-2">
+                <span className="text-sm text-obra-grafite">
+                  {s.nome}
+                  <span className="block text-xs text-obra-suave">
+                    Empresa: {String(s.prazo_anos).replace(".", ",")}{" "}
+                    {Number(s.prazo_anos) === 1 ? "ano" : "anos"}
+                  </span>
+                </span>
+                <label className="block">
+                  <span className="sr-only">{`Prazo de ${s.nome} neste empreendimento (anos)`}</span>
+                  <input
+                    className="obra-input text-right tabular-nums"
+                    inputMode="decimal"
+                    placeholder="—"
+                    value={ajustes[s.id] ?? ""}
+                    onChange={(e) => setAjustes({ ...ajustes, [s.id]: e.target.value })}
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button
+        type="button"
+        className="obra-btn w-full"
+        disabled={ocupado}
+        onClick={async () => {
+          setOcupado(true);
+          setMsg("");
+          try {
+            await salvarEntregaAreasComuns(atual.id, entrega || null);
+            for (const s of sistemas) {
+              const txt = (ajustes[s.id] ?? "").trim();
+              const n = txt ? lerNumero(txt) : null;
+              if (txt && (n === null || Number.isNaN(n) || n <= 0 || n > 30))
+                throw new Error(`Prazo inválido em ${s.nome}`);
+              await salvarPrazoDoEmpreendimento(
+                atual.id,
+                s.id,
+                n === null ? null : Math.round(n * 10) / 10,
+              );
+            }
+            setMsg("Salvo.");
+          } catch (e) {
+            setMsg(
+              e instanceof Error && e.message.startsWith("Prazo inválido")
+                ? `${e.message} (de 0,1 a 30 anos).`
+                : "Não foi possível salvar.",
+            );
+          } finally {
+            setOcupado(false);
+          }
+        }}
+      >
+        Salvar dados do empreendimento
+      </button>
+      {msg && <p className="obra-aviso">{msg}</p>}
     </section>
   );
 }

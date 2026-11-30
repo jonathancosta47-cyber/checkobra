@@ -28,7 +28,12 @@ const horas = (de: string, ate: string) =>
   (new Date(ate).getTime() - new Date(de).getTime()) / 3600_000;
 const media = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
-export function indicadores(chamados: ChamadoPainel[], regras: RegraSla[], agora = new Date()) {
+export function indicadores(
+  chamados: ChamadoPainel[],
+  regras: RegraSla[],
+  agora = new Date(),
+  feriados: ReadonlySet<string> = new Set(),
+) {
   const mes = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
   const mesLocal = (iso: string) => {
     const d = new Date(iso);
@@ -40,7 +45,7 @@ export function indicadores(chamados: ChamadoPainel[], regras: RegraSla[], agora
   );
   return {
     abertos: chamados.filter((c) => !encerrado(c.status)).length,
-    slaVencido: chamados.filter((c) => seloSla(c, regras, agora) === "vencido").length,
+    slaVencido: chamados.filter((c) => seloSla(c, regras, agora, feriados) === "vencido").length,
     concluidosNoMes: chamados.filter(
       (c) => c.status === "concluido" && c.concluido_em && mesLocal(c.concluido_em) === mes,
     ).length,

@@ -27,6 +27,8 @@ import { OrderCheckIcon } from "@/components/OrderCheckIcon";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import { caminhoDoLocal, nomeDoCaminho, type Local } from "@/lib/empreendimentos";
 import { listarEmpreiteiros } from "@/lib/configuracoes-store";
+import { listarContratos, type ContratoResumo } from "@/lib/contratos-store";
+import { Copy, Link2, RefreshCw, Share2 } from "lucide-react";
 import { gerencia } from "@/lib/fvs-db";
 import type { Json } from "@/integrations/supabase/types";
 import {
@@ -41,6 +43,14 @@ import {
   listarEventos,
   listarFotos,
   listarPessoas,
+  feriadosParaSla,
+  linkDoCliente,
+  renovarLinkDoCliente,
+  lerCobranca,
+  proporCobranca,
+  atualizarCobranca,
+  apagarCobranca,
+  type Cobranca,
   listarSistemas,
   rastreabilidade,
   salvarCustos,
@@ -154,6 +164,7 @@ function TelaChamado({ id }: { id: string }) {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [fotos, setFotos] = useState<FotoAt[]>([]);
   const [regras, setRegras] = useState<RegraSla[]>([]);
+  const [feriados, setFeriados] = useState<Set<string>>(new Set());
   const [sistemas, setSistemas] = useState<SistemaAt[]>([]);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -192,6 +203,9 @@ function TelaChamado({ id }: { id: string }) {
     lerSla()
       .then((r) => setRegras(r.regras))
       .catch(() => undefined);
+    feriadosParaSla()
+      .then(setFeriados)
+      .catch(() => undefined);
     listarSistemas()
       .then(setSistemas)
       .catch(() => undefined);
@@ -219,6 +233,7 @@ function TelaChamado({ id }: { id: string }) {
     );
 
   const nomeLocal = locais.length ? nomeDoCaminho(caminhoDoLocal(locais, c.local_id)) : "…";
+  const areaComum = locais.find((l) => l.id === c.local_id)?.tipo === "area_comum";
   const nomeEmp = (empreendimentos ?? []).find((e) => e.id === c.empreendimento_id)?.nome ?? "";
   const nomePessoa = (uid: string | null) => pessoas.find((p) => p.id === uid)?.nome ?? "";
   const responsavel = nomePessoa(c.responsavel_id) || c.responsavel_nome;
@@ -249,7 +264,13 @@ function TelaChamado({ id }: { id: string }) {
 
   return (
     <div className="space-y-4">
-      <Cabecalho c={c} nomeLocal={nomeLocal} responsavel={responsavel} regras={regras} />
+      <Cabecalho
+        c={c}
+        nomeLocal={nomeLocal}
+        responsavel={responsavel}
+        regras={regras}
+        feriados={feriados}
+      />
 
       {erro && (
         <p role="alert" className="obra-alerta-erro">
@@ -264,6 +285,7 @@ function TelaChamado({ id }: { id: string }) {
 
       {!fechado && podeEditar && (
         <ProximosPassos
+          areaComum={areaComum}
           c={c}
           atividades={atividadesDoSistema}
           pessoas={pessoas}
@@ -335,11 +357,25 @@ function TelaChamado({ id }: { id: string }) {
       <LinhaDoTempo
         eventos={eventos}
         nomePessoa={nomePessoa}
-        onComentar={async (t) => {
-          await comentar(c.id, t);
+        onComentar={async (t, publico) => {
+          await comentar(c.id, t, { publico });
           await recarregarEventos();
         }}
       />
+
+      {podeEditar && (
+        <LinkCliente
+          c={c}
+          onRenovado={(novo) => {
+            setC(novo);
+            setAviso("Novo link criado. O link anterior não funciona mais.");
+          }}
+        />
+      )}
+
+      {podeGerir &&
+        (c.parecer === "procedente" || c.parecer === "parcial") &&
+        c.causa === "execucao" && <CobrancaEmpreiteiro c={c} />}
 
       <section className="obra-card space-y-3 p-4" aria-labelledby="t-pdf">
         <h2 id="t-pdf" className="font-extrabold text-obra-grafite">
@@ -415,14 +451,16 @@ function Cabecalho({
   nomeLocal,
   responsavel,
   regras,
+  feriados,
 }: {
   c: Chamado;
   nomeLocal: string;
   responsavel: string;
   regras: RegraSla[];
+  feriados: ReadonlySet<string>;
 }) {
-  const selo = seloSla(c, regras);
-  const prazo = prazoAtual(c, regras);
+  const selo = seloSla(c, regras, new Date(), feriados);
+  const prazo = prazoAtual(c, regras, feriados);
   return (
     <section className="obra-card space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -526,6 +564,7 @@ function Garantia({ c }: { c: Chamado }) {
 
 function ProximosPassos({
   c,
+  areaComum,
   atividades,
   pessoas,
   empreiteiros,
@@ -533,6 +572,7 @@ function ProximosPassos({
   onComentar,
 }: {
   c: Chamado;
+  areaComum: boolean;
   atividades: string[];
   pessoas: Pessoa[];
   empreiteiros: { id: string; nome: string }[];
@@ -580,6 +620,7 @@ function ProximosPassos({
       ) : (
         <FormPasso
           c={c}
+          areaComum={areaComum}
           atividades={atividades}
           para={passo}
           pessoas={pessoas}
@@ -600,6 +641,7 @@ function ProximosPassos({
 
 function FormPasso({
   c,
+  areaComum,
   atividades,
   para,
   pessoas,
@@ -608,6 +650,7 @@ function FormPasso({
   onSalvar,
 }: {
   c: Chamado;
+  areaComum: boolean;
   atividades: string[];
   para: StatusAt;
   pessoas: Pessoa[];
@@ -907,7 +950,7 @@ function FormPasso({
       {para === "concluido" && (
         <>
           <Assinatura
-            rotulo="Cliente (aceite) *"
+            rotulo={areaComum ? "Síndico ou administradora (aceite) *" : "Cliente (aceite) *"}
             nome={v.aceite_nome}
             img={v.aceite_assinatura}
             onNome={(x) => mudar("aceite_nome", x)}
@@ -1443,9 +1486,10 @@ function LinhaDoTempo({
 }: {
   eventos: Evento[];
   nomePessoa: (id: string | null) => string;
-  onComentar: (t: string) => Promise<void>;
+  onComentar: (t: string, publico: boolean) => Promise<void>;
 }) {
   const [texto, setTexto] = useState("");
+  const [publico, setPublico] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   return (
     <section className="obra-card space-y-3 p-4" aria-labelledby="t-tempo">
@@ -1476,6 +1520,11 @@ function LinhaDoTempo({
                   <span className="whitespace-pre-wrap">{e.comentario}</span>
                 </p>
               )}
+              {e.tipo !== "status" && e.publico && (
+                <span className="mt-0.5 inline-block rounded-full bg-obra-bege px-2 py-0.5 text-[11px] font-bold text-obra-laranja-texto">
+                  Visível ao cliente
+                </span>
+              )}
               {e.tipo === "status" && e.comentario && (
                 <p className="text-sm text-obra-grafite">{e.comentario}</p>
               )}
@@ -1492,6 +1541,15 @@ function LinhaDoTempo({
           placeholder="Ex.: cliente ligou para remarcar"
         />
       </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm text-obra-grafite">
+        <input
+          type="checkbox"
+          className="h-5 w-5"
+          checked={publico}
+          onChange={(e) => setPublico(e.target.checked)}
+        />
+        Visível ao cliente no link de acompanhamento
+      </label>
       <button
         type="button"
         className="obra-btn-claro w-full"
@@ -1499,8 +1557,9 @@ function LinhaDoTempo({
         onClick={async () => {
           setOcupado(true);
           try {
-            await onComentar(texto.trim());
+            await onComentar(texto.trim(), publico);
             setTexto("");
+            setPublico(false);
           } finally {
             setOcupado(false);
           }
@@ -1607,6 +1666,309 @@ function EditarDados({
           Salvar
         </button>
       </div>
+    </section>
+  );
+}
+
+// ───────────── link do cliente (só acompanhamento) ─────────────
+
+function LinkCliente({ c, onRenovado }: { c: Chamado; onRenovado: (c: Chamado) => void }) {
+  const [msg, setMsg] = useState("");
+  const link = linkDoCliente(c.token_publico);
+  const texto = `Acompanhe o seu chamado ${numeroAt(c.numero)} de assistência técnica: ${link}`;
+  return (
+    <section className="obra-card space-y-3 p-4" aria-labelledby="t-link">
+      <h2 id="t-link" className="flex items-center gap-2 font-extrabold text-obra-grafite">
+        <Link2 className="h-5 w-5" aria-hidden /> Link de acompanhamento do cliente
+      </h2>
+      <p className="text-sm text-obra-suave">
+        O cliente vê o andamento, as datas e os comentários marcados como visíveis, sem login. Não
+        mostra custos, contatos nem comentários internos.
+      </p>
+      <p className="break-all rounded-2xl bg-obra-fundo p-3 text-xs text-obra-grafite">{link}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="obra-btn text-sm"
+          onClick={async () => {
+            setMsg("");
+            try {
+              if (navigator.share)
+                await navigator.share({ title: numeroAt(c.numero), text: texto });
+              else {
+                await navigator.clipboard.writeText(texto);
+                setMsg("Mensagem com o link copiada.");
+              }
+            } catch {
+              /* o usuário fechou o compartilhamento */
+            }
+          }}
+        >
+          <Share2 className="h-4 w-4" aria-hidden /> Enviar ao cliente
+        </button>
+        <button
+          type="button"
+          className="obra-btn-claro text-sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setMsg("Link copiado.");
+            } catch {
+              setMsg("Não foi possível copiar. Selecione o link acima.");
+            }
+          }}
+        >
+          <Copy className="h-4 w-4" aria-hidden /> Copiar link
+        </button>
+      </div>
+      <button
+        type="button"
+        className="obra-btn-claro w-full text-sm"
+        onClick={async () => {
+          if (
+            !window.confirm("Criar um novo link? O link já enviado ao cliente deixa de funcionar.")
+          )
+            return;
+          try {
+            onRenovado(await renovarLinkDoCliente(c.id));
+          } catch {
+            setMsg("Não foi possível criar um novo link.");
+          }
+        }}
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden /> Trocar o link (invalida o anterior)
+      </button>
+      {msg && (
+        <p role="status" className="text-sm text-obra-grafite">
+          {msg}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ───────────── cobrança do reparo ao empreiteiro (só admin e engenheiro) ─────────────
+
+const ROTULO_COBRANCA: Record<string, string> = {
+  proposta: "Proposta (aguardando aprovação)",
+  aprovada: "Aprovada: será descontada na próxima medição do contrato",
+  descontada: "Descontada na medição",
+  cancelada: "Cancelada",
+};
+
+function CobrancaEmpreiteiro({ c }: { c: Chamado }) {
+  const [cob, setCob] = useState<Cobranca | null | undefined>(undefined);
+  const [contratos, setContratos] = useState<ContratoResumo[]>([]);
+  const [contratoId, setContratoId] = useState("");
+  const [valor, setValor] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const recarregar = useCallback(() => lerCobranca(c.id).then(setCob), [c.id]);
+  useEffect(() => {
+    recarregar().catch(() => setCob(null));
+    listarContratos(c.empreendimento_id)
+      .then((l) => {
+        const validos = l.filter((x) => x.status === "vigente" || x.status === "encerrado");
+        const doEmpreiteiro = c.empreiteiro_id
+          ? validos.filter((x) => x.empreiteiro_id === c.empreiteiro_id)
+          : [];
+        const lista = doEmpreiteiro.length ? doEmpreiteiro : validos;
+        setContratos(lista);
+        if (lista.length === 1) setContratoId(lista[0]!.id);
+      })
+      .catch(() => undefined);
+    lerCustos(c.id)
+      .then((k) => {
+        if (!k) return;
+        const total = centavos(k.material) + centavos(k.mao_de_obra) + centavos(k.empreiteiro);
+        if (total > 0n) setValor((Number(total) / 100).toFixed(2).replace(".", ","));
+      })
+      .catch(() => undefined);
+    setDescricao(c.sistema_nome ? `reparo de ${c.sistema_nome.toLowerCase()}` : "reparo");
+  }, [c.id, c.empreendimento_id, c.empreiteiro_id, c.sistema_nome, recarregar]);
+
+  const acao = async (fn: () => Promise<unknown>, ok: string) => {
+    setOcupado(true);
+    setMsg("");
+    try {
+      await fn();
+      await recarregar();
+      setMsg(ok);
+    } catch (e) {
+      setMsg(
+        e instanceof Error && /Só|precisa|Valor|não muda|Use/i.test(e.message)
+          ? e.message
+          : "Não foi possível salvar.",
+      );
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const n = lerNumero(valor);
+  const contrato = contratos.find((x) => x.id === (cob?.contrato_id ?? contratoId));
+
+  return (
+    <section className="obra-card space-y-3 p-4" aria-labelledby="t-cobranca">
+      <h2 id="t-cobranca" className="font-extrabold text-obra-grafite">
+        Cobrança do reparo ao empreiteiro
+      </h2>
+      <p className="text-sm text-obra-suave">
+        Chamado procedente por falha de execução: o custo do reparo pode ser descontado na próxima
+        medição do contrato do empreiteiro, depois de aprovado.
+      </p>
+      {cob === undefined ? (
+        <p className="text-sm text-obra-suave">Carregando…</p>
+      ) : cob === null ? (
+        contratos.length === 0 ? (
+          <p className="text-sm text-obra-grafite">
+            Nenhum contrato vigente ou encerrado neste empreendimento para descontar.
+          </p>
+        ) : (
+          <>
+            <label className="block">
+              <span className="obra-label">Contrato</span>
+              <select
+                className="field w-full"
+                value={contratoId}
+                onChange={(e) => setContratoId(e.target.value)}
+              >
+                <option value="">Escolha…</option>
+                {contratos.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.numero} · {x.empreiteiro}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="grid grid-cols-[8rem_1fr] gap-2">
+              <label className="block">
+                <span className="obra-label">Valor (R$)</span>
+                <input
+                  className="obra-input text-right tabular-nums"
+                  inputMode="decimal"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                />
+              </label>
+              <label className="block">
+                <span className="obra-label">Descrição no boletim</span>
+                <input
+                  className="obra-input"
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="obra-btn w-full"
+              disabled={ocupado || !contratoId || n === null || !(n > 0)}
+              onClick={() =>
+                void acao(
+                  () =>
+                    proporCobranca({
+                      empreendimento_id: c.empreendimento_id,
+                      chamado_id: c.id,
+                      contrato_id: contratoId,
+                      valor: Number(centavos(n!)) / 100,
+                      descricao: descricao.trim(),
+                    }),
+                  "Cobrança proposta. Falta aprovar.",
+                )
+              }
+            >
+              Propor cobrança
+            </button>
+          </>
+        )
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-obra-grafite">
+            <strong>{reais(centavos(cob.valor))}</strong> ·{" "}
+            {contrato ? `${contrato.numero} · ${contrato.empreiteiro}` : "contrato"}
+            {cob.descricao ? ` · ${cob.descricao}` : ""}
+          </p>
+          <p
+            className={`text-sm font-bold ${cob.status === "cancelada" ? "text-obra-suave" : "text-obra-laranja-texto"}`}
+          >
+            {ROTULO_COBRANCA[cob.status]}
+          </p>
+          {cob.status === "descontada" && cob.medicao_id && (
+            <Link
+              to="/orcamento/medicoes/$id"
+              params={{ id: cob.medicao_id }}
+              className="obra-link text-sm"
+            >
+              Abrir o boletim de medição
+            </Link>
+          )}
+          {cob.status === "proposta" && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="obra-btn text-sm"
+                disabled={ocupado}
+                onClick={() =>
+                  void acao(
+                    () => atualizarCobranca(cob.id, { status: "aprovada" }),
+                    "Cobrança aprovada.",
+                  )
+                }
+              >
+                Aprovar
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm text-obra-nc"
+                disabled={ocupado}
+                onClick={() =>
+                  window.confirm("Apagar a proposta de cobrança?") &&
+                  void acao(() => apagarCobranca(cob.id), "Proposta apagada.")
+                }
+              >
+                Apagar
+              </button>
+            </div>
+          )}
+          {cob.status === "aprovada" && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
+                disabled={ocupado}
+                onClick={() =>
+                  void acao(
+                    () => atualizarCobranca(cob.id, { status: "proposta" }),
+                    "Voltou para proposta.",
+                  )
+                }
+              >
+                Voltar a proposta
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm text-obra-nc"
+                disabled={ocupado}
+                onClick={() =>
+                  window.confirm("Cancelar a cobrança? Não dá para desfazer.") &&
+                  void acao(
+                    () => atualizarCobranca(cob.id, { status: "cancelada" }),
+                    "Cobrança cancelada.",
+                  )
+                }
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {msg && (
+        <p role="status" className="text-sm text-obra-grafite">
+          {msg}
+        </p>
+      )}
     </section>
   );
 }

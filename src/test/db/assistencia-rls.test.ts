@@ -17,6 +17,7 @@ const INSP2_A = "66666666-6666-4666-8666-666666666666";
 const OS_COM_LOCAL = "0a000000-0000-4000-8000-0000000000a1";
 const OS_SEM_LOCAL = "0a000000-0000-4000-8000-0000000000a2";
 const COPIA = "20261204000200";
+const APAGA_OS = "20261205000200";
 
 const um = async <T>(tx: Transaction | PGlite, sql: string, params: unknown[] = []) =>
   (await tx.query<T>(sql, params)).rows[0]!;
@@ -92,7 +93,8 @@ beforeAll(async () => {
     `insert into ordens_servico (id, empresa_id, empreendimento_id, numero, status, dados) values ($1, $2, $3, 0, 'aberta', '{}')`,
     [OS_SEM_LOCAL, EMPRESA_A, emp],
   );
-  await aplicarMigrations(db, { desde: COPIA });
+  // até antes de apagar ordens_servico (a trava dessa migration é testada abaixo)
+  await aplicarMigrations(db, { desde: COPIA, ate: APAGA_OS });
 }, 60_000);
 
 describe("cópia das OS antigas", () => {
@@ -378,5 +380,30 @@ describe("permissões", () => {
         count(tx, "select 1 from storage.objects where bucket_id = 'at-fotos'"),
       ),
     ).toBe(0);
+  });
+});
+
+describe("fim das OS antigas", () => {
+  it("não apaga nada se houver OS sem cópia; com todas copiadas, apaga a tabela", async () => {
+    const sql = readFileSync(
+      path.join(
+        process.cwd(),
+        "supabase",
+        "migrations",
+        "20261205000200_apagar_ordens_servico.sql",
+      ),
+      "utf8",
+    );
+    // a OS sem local não foi copiada: a trava impede apagar
+    expect(await pgErrorCode(db.exec(sql))).not.toBeNull();
+    expect(await count(db, "select 1 from ordens_servico")).toBe(2);
+    await db.query("delete from ordens_servico where id = $1", [OS_SEM_LOCAL]);
+    await db.exec(sql);
+    const t = await um<{ t: string | null }>(
+      db,
+      "select to_regclass('public.ordens_servico')::text as t",
+    );
+    expect(t.t).toBeNull();
+    expect(await count(db, "select 1 from at_chamados where origem_os_id is not null")).toBe(1);
   });
 });

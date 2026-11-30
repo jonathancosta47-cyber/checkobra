@@ -296,3 +296,88 @@ describe("PDFs da AT", () => {
     expect(nomeArquivoAt("conclusao", 12)).toBe("termo-aceite-AT-0012.pdf");
   });
 });
+
+describe("feriados, prazo por empreendimento e entrega das áreas comuns", () => {
+  it("Páscoa e feriados nacionais (Consciência Negra desde 2024)", async () => {
+    const { pascoa, feriadosNacionais } = await import("@/lib/assistencia");
+    expect(pascoa(2024)).toBe("2024-03-31");
+    expect(pascoa(2025)).toBe("2025-04-20");
+    expect(pascoa(2026)).toBe("2026-04-05");
+    const f26 = feriadosNacionais(2026);
+    expect(f26.find((f) => f.nome === "Sexta-feira Santa")!.data).toBe("2026-04-03");
+    expect(f26.map((f) => f.data)).toContain("2026-11-20");
+    expect(feriadosNacionais(2023).map((f) => f.data)).not.toContain("2023-11-20");
+    expect(f26).toHaveLength(10);
+  });
+  it("dias úteis pulam os feriados", () => {
+    // qui 19/11/2026 + 1 dia útil: sex 20/11 é feriado → seg 23/11
+    const sem = prazoSla("2026-11-19T10:00:00", 1, "dias_uteis");
+    const com = prazoSla("2026-11-19T10:00:00", 1, "dias_uteis", new Set(["2026-11-20"]));
+    expect(sem.getDate()).toBe(20);
+    expect(com.getDate()).toBe(23);
+    const c = {
+      status: "aberto" as const,
+      prioridade: "normal" as const,
+      aberto_em: "2026-11-18T10:00:00",
+      triagem_em: null,
+    };
+    // normal: 2 dias úteis → sem feriado vence sex 20; com feriado, seg 23
+    expect(seloSla(c, SLA_SUGERIDO, new Date("2026-11-21T10:00:00"))).toBe("vencido");
+    expect(seloSla(c, SLA_SUGERIDO, new Date("2026-11-21T10:00:00"), new Set(["2026-11-20"]))).toBe(
+      "no_prazo",
+    );
+  });
+  it("prazo do empreendimento sobrepõe o da empresa; entrega por tipo de local", async () => {
+    const { prazoDoSistema, entregaParaGarantia } = await import("@/lib/assistencia");
+    const s = { id: "s1", prazo_anos: 5 };
+    expect(prazoDoSistema(s, [])).toBe(5);
+    expect(prazoDoSistema(s, [{ sistema_id: "s1", prazo_anos: "10.0" }])).toBe(10);
+    expect(prazoDoSistema(null, [])).toBeNull();
+    const base = { vistoria: "2023-06-15", areasComuns: "2023-01-10", manual: "" };
+    expect(entregaParaGarantia({ ...base, tipoLocal: "unidade" })).toEqual({
+      data: "2023-06-15",
+      origem: "vistoria",
+    });
+    expect(entregaParaGarantia({ ...base, tipoLocal: "area_comum" })).toEqual({
+      data: "2023-01-10",
+      origem: "empreendimento",
+    });
+    expect(
+      entregaParaGarantia({
+        tipoLocal: "area_comum",
+        vistoria: null,
+        areasComuns: null,
+        manual: "2022-12-01",
+      }),
+    ).toEqual({
+      data: "2022-12-01",
+      origem: "manual",
+    });
+    expect(
+      entregaParaGarantia({ tipoLocal: "unidade", vistoria: null, areasComuns: null, manual: "" })
+        .data,
+    ).toBeNull();
+  });
+});
+
+describe("portal do cliente", () => {
+  it("etapas feitas, a atual e as próximas", async () => {
+    const { etapasDoCliente } = await import("@/lib/assistencia");
+    const e = etapasDoCliente({
+      status: "aguardando_aceite",
+      aberto_em: "2026-11-20T10:00:00Z",
+      triagem_em: "2026-11-21T10:00:00Z",
+      visita_agendada_para: null,
+      vistoriado_em: "2026-11-22T10:00:00Z",
+      execucao_inicio: "2026-11-24T10:00:00Z",
+      concluido_em: null,
+    });
+    expect(e.map((x) => [x.rotulo, x.feita, x.atual])).toEqual([
+      ["Chamado recebido", true, false],
+      ["Análise da equipe", true, false],
+      ["Vistoria técnica", true, false],
+      ["Reparo", true, false],
+      ["Aguardando seu aceite", false, true],
+    ]);
+  });
+});

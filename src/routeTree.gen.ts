@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
+import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
 import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
@@ -95,6 +96,11 @@ const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
 const RelatoriosRoute = RelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcompanharTokenRoute = AcompanharTokenRouteImport.update({
+  id: '/acompanhar/$token',
+  path: '/acompanhar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AtIndexRoute = AtIndexRouteImport.update({
@@ -340,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/acompanhar/$token': typeof AcompanharTokenRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -394,6 +401,7 @@ export interface FileRoutesByTo {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/acompanhar/$token': typeof AcompanharTokenRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -449,6 +457,7 @@ export interface FileRoutesById {
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
+  '/acompanhar/$token': typeof AcompanharTokenRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -505,6 +514,7 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/acompanhar/$token'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -559,6 +569,7 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/acompanhar/$token'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -613,6 +624,7 @@ export interface FileRouteTypes {
     | '/nova'
     | '/redefinir-senha'
     | '/relatorios'
+    | '/acompanhar/$token'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -668,6 +680,7 @@ export interface RootRouteChildren {
   NovaRoute: typeof NovaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
+  AcompanharTokenRoute: typeof AcompanharTokenRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
@@ -764,6 +777,13 @@ declare module '@tanstack/react-router' {
       path: '/relatorios'
       fullPath: '/relatorios'
       preLoaderRoute: typeof RelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhar/$token': {
+      id: '/acompanhar/$token'
+      path: '/acompanhar/$token'
+      fullPath: '/acompanhar/$token'
+      preLoaderRoute: typeof AcompanharTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/at/': {
@@ -1092,6 +1112,7 @@ const rootRouteChildren: RootRouteChildren = {
   NovaRoute: NovaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
+  AcompanharTokenRoute: AcompanharTokenRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,

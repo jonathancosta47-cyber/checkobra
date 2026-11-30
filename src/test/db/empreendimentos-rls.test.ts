@@ -166,12 +166,18 @@ describe("inspetor só vê empreendimentos liberados", () => {
     ).toBe("23503");
   });
 
-  it("inspetor não cria OS nem FVS em empreendimento não liberado", async () => {
+  it("inspetor não cria chamado de AT nem FVS em empreendimento não liberado", async () => {
+    const localA2 = (
+      await one<{ id: string }>(db, "select id from locais where empreendimento_id = $1 limit 1", [
+        empA2,
+      ])
+    ).id;
     expect(
       await pgErrorCode(
         asUser(db, INSP_A, (tx) =>
-          tx.query("insert into ordens_servico (empreendimento_id, numero) values ($1, 0)", [
+          tx.query("insert into at_chamados (empreendimento_id, local_id) values ($1, $2)", [
             empA2,
+            localA2,
           ]),
         ),
       ),
@@ -278,21 +284,26 @@ describe("assistente: criar_empreendimento gera a estrutura", () => {
   });
 });
 
-describe("ordens de serviço no banco", () => {
-  it("numeradas por empresa, invisíveis para outra empresa e presas ao empreendimento", async () => {
+describe("chamados de AT no banco", () => {
+  it("numerados por empresa, invisíveis para outra empresa e presos ao empreendimento", async () => {
+    const localA = (
+      await one<{ id: string }>(db, "select id from locais where empreendimento_id = $1 limit 1", [
+        empA,
+      ])
+    ).id;
     const os = await asUser(db, ADMIN_A, (tx) =>
       one<{ id: string; numero: number; empresa_id: string }>(
         tx,
-        "insert into ordens_servico (empreendimento_id, numero, dados) values ($1, 0, $2) returning id, numero, empresa_id",
-        [empA, JSON.stringify({ client: { name: "Cliente" } })],
+        "insert into at_chamados (empreendimento_id, local_id, solicitante_nome) values ($1, $2, 'Cliente') returning id, numero, empresa_id",
+        [empA, localA],
       ),
     );
     expect(os.numero).toBe(1);
     expect(os.empresa_id).toBe(EMPRESA_A);
     await asUser(db, ADMIN_B, async (tx) => {
-      expect(await count(tx, "select 1 from ordens_servico")).toBe(0);
+      expect(await count(tx, "select 1 from at_chamados")).toBe(0);
       expect(
-        (await tx.query("update ordens_servico set status = 'concluida' where id = $1", [os.id]))
+        (await tx.query("update at_chamados set descricao = 'x' where id = $1", [os.id]))
           .affectedRows,
       ).toBe(0);
     });
@@ -305,10 +316,10 @@ describe("ordens de serviço no banco", () => {
     expect(
       await pgErrorCode(
         asUser(db, ADMIN_A, (tx) =>
-          tx.query(
-            "insert into ordens_servico (empreendimento_id, local_id, numero) values ($1, $2, 0)",
-            [empA, localB],
-          ),
+          tx.query("insert into at_chamados (empreendimento_id, local_id) values ($1, $2)", [
+            empA,
+            localB,
+          ]),
         ),
       ),
     ).toBe("23503");

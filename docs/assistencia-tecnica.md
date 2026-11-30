@@ -120,28 +120,18 @@ descontada | cancelada, medicao_id)`.
   ajuda no parecer "falta de manutenção" (que pode levar a improcedente) e aparece no laudo.
 - **PDF do manual** da unidade, com os prazos de garantia da empresa.
 
-## 3. Dúvidas para você decidir
+## 3. Decisões (todas as recomendações aprovadas)
 
-1. **Portal:**
-   - O cliente pode **abrir** chamados sozinho, ou só **acompanhar** os que a equipe abre?
-   - Exigir CPF ou telefone para abrir?
-2. **Comentários:** o que o cliente vê na linha do tempo? Proposta: só as mudanças de status e os
-   comentários marcados como públicos.
-3. **Notificações:**
-   - Quais canais (e-mail, WhatsApp, os dois)?
-   - A empresa já tem conta no WhatsApp Business ou um provedor de e-mail?
-4. **Cobrança do empreiteiro:**
-   - Desconto automático na próxima medição, ou só depois de aprovação?
-   - Cobrar também a mão de obra própria e o material?
-5. **SLA e feriados:** cadastrar feriados (nacionais, municipais ou da empresa) para os dias úteis?
-6. **Prazos de garantia:**
-   - Os prazos são por empresa (como hoje), ou cada empreendimento pode ter os seus (contratos
-     diferentes)?
-   - Os prazos contam da entrega da unidade ou do habite-se?
-7. **Área comum:**
-   - A entrega da área comum é uma data única por empreendimento (cadastrar no empreendimento)?
-   - Quem recebe o aceite: o síndico?
-8. **OS antigas:** a tabela `ordens_servico` ficou como histórico. Podemos apagá-la depois de
-   conferir a cópia, ou manter para sempre?
-9. **Inspetor:** pode abrir chamados e comentar (como hoje), ou só ver os chamados em que é o
-   responsável?
+| #   | Decisão                                                                                                                                                                                                                   | Situação                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 1   | Portal **só para acompanhar**: link secreto por chamado (`/acompanhar/<token>`, sem login), que a equipe envia e pode trocar (o anterior deixa de valer). Abertura pelo cliente fica para uma 2ª etapa, exigindo telefone | Feito (migration `20261205000100_at_evolucao`)                              |
+| 2   | Cliente vê as mudanças de status e só os comentários marcados como **visíveis ao cliente**                                                                                                                                | Feito (`at_eventos.publico`)                                                |
+| 3   | Notificações: começar por **e-mail**, WhatsApp depois                                                                                                                                                                     | Pendente: precisa do domínio ativo e de uma conta no serviço de envio       |
+| 4   | Cobrança do empreiteiro: **proposta → aprovada → descontada** na medição em rascunho do mesmo contrato, com o valor escolhido em cada caso (sugere o custo total do chamado)                                              | Feito (`at_cobrancas`, `descontar_cobranca`, `remover_cobranca_da_medicao`) |
+| 5   | SLA sem feriados: os **nacionais** (com a Sexta-feira Santa) são calculados; a empresa cadastra os municipais, estaduais e próprios                                                                                       | Feito (`at_feriados`)                                                       |
+| 6   | Prazos de garantia **por empresa**, com ajuste opcional **por empreendimento**; contam da **entrega da unidade**                                                                                                          | Feito (`at_prazos_empreendimento`)                                          |
+| 7   | Área comum: **data de entrega no empreendimento**; aceite do **síndico ou da administradora**                                                                                                                             | Feito (`empreendimentos.entrega_areas_comuns`)                              |
+| 8   | OS antigas: conferida a cópia, a tabela `ordens_servico` foi apagada (com trava: não apaga se houver OS sem cópia)                                                                                                        | Feito (migration `20261205000200_apagar_ordens_servico`)                    |
+| 9   | Inspetor: **como está** (abre chamados, comenta e envia fotos; avança as etapas dos que abriu ou em que é o responsável)                                                                                                  | Mantido                                                                     |
+
+Ainda em aberto: a abertura de chamados pelo próprio cliente (item 1, 2ª etapa) e as notificações (item 3).
