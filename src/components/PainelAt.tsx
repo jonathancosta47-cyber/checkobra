@@ -25,9 +25,11 @@ import { rotuloAtividade } from "@/lib/sequenciamento-padrao";
 export function PainelAt({
   chamados,
   regras,
+  feriados,
 }: {
   chamados: ChamadoComLocal[];
   regras: RegraSla[];
+  feriados: ReadonlySet<string>;
   emp: Empreendimento;
 }) {
   const perfil = usePerfil();
@@ -45,7 +47,7 @@ export function PainelAt({
   }, [chamados, podeVerCustos]);
 
   const agora = useMemo(() => new Date(), []);
-  const ind = indicadores(chamados, regras, agora);
+  const ind = indicadores(chamados, regras, agora, feriados);
   const sistemas = paretoPorSistema(chamados);
   const causas = paretoPorCausa(chamados);
   const unidades = porUnidade(chamados).slice(0, 8);

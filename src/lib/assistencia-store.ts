@@ -8,6 +8,7 @@ import { caminhoDoLocal, nomeDoCaminho } from "./empreendimentos";
 import {
   SISTEMAS_SUGERIDOS,
   SLA_SUGERIDO,
+  feriadosNacionais,
   type FaseFoto,
   type Prioridade,
   type RegraSla,
@@ -228,25 +229,29 @@ export async function listarPessoas(): Promise<Pessoa[]> {
 
 export type Evento = Pick<
   Tabelas["at_eventos"]["Row"],
-  "id" | "autor_id" | "tipo" | "status_de" | "status_para" | "comentario" | "created_at"
+  "id" | "autor_id" | "tipo" | "status_de" | "status_para" | "comentario" | "created_at" | "publico"
 >;
 export async function listarEventos(chamadoId: string): Promise<Evento[]> {
   const { data, error } = await supabase
     .from("at_eventos")
-    .select("id, autor_id, tipo, status_de, status_para, comentario, created_at")
+    .select("id, autor_id, tipo, status_de, status_para, comentario, created_at, publico")
     .eq("chamado_id", chamadoId)
     .order("created_at");
   falhou(error);
   return data ?? [];
 }
+// publico = o cliente vê pelo link de acompanhamento
 export async function comentar(
   chamadoId: string,
   comentario: string,
-  tipo: "comentario" | "edicao" = "comentario",
+  {
+    tipo = "comentario",
+    publico = false,
+  }: { tipo?: "comentario" | "edicao"; publico?: boolean } = {},
 ) {
   const { error } = await supabase
     .from("at_eventos")
-    .insert({ chamado_id: chamadoId, comentario, tipo });
+    .insert({ chamado_id: chamadoId, comentario, tipo, publico });
   falhou(error);
 }
 
@@ -430,4 +435,223 @@ export async function rastreabilidade(
       empreiteiro: r.empreiteiro_id ? (nomes.get(r.empreiteiro_id) ?? null) : null,
     })),
   };
+}
+
+// ───────────── link do cliente (portal: só acompanhamento) ─────────────
+
+export const linkDoCliente = (token: string) =>
+  `${typeof window !== "undefined" ? window.location.origin : ""}/acompanhar/${token}`;
+
+// Novo link: o anterior deixa de funcionar.
+export async function renovarLinkDoCliente(chamadoId: string) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return atualizarChamado(chamadoId, { token_publico: token });
+}
+
+export interface ChamadoPublico {
+  numero: number;
+  status: StatusAt;
+  empresa: string;
+  empreendimento: string;
+  local: string;
+  sistema: string;
+  descricao: string;
+  garantia: string;
+  garantia_ate: string | null;
+  aberto_em: string;
+  triagem_em: string | null;
+  visita_agendada_para: string | null;
+  vistoriado_em: string | null;
+  parecer: string | null;
+  execucao_inicio: string | null;
+  concluido_em: string | null;
+  encerrado_em: string | null;
+  justificativa: string;
+  solucao: string;
+  eventos: {
+    tipo: string;
+    status_de: string | null;
+    status_para: string | null;
+    comentario: string;
+    em: string;
+  }[];
+}
+
+// Funciona sem login: o banco só devolve o que o cliente pode ver.
+export async function chamadoPublico(token: string): Promise<ChamadoPublico | null> {
+  const { data, error } = await supabase.rpc("chamado_publico", { p_token: token });
+  falhou(error);
+  return (data as unknown as ChamadoPublico | null) ?? null;
+}
+
+// ───────────── feriados (SLA em dias úteis) ─────────────
+
+export interface Feriado {
+  data: string;
+  nome: string;
+}
+export async function listarFeriadosDaEmpresa(): Promise<Feriado[]> {
+  const { data, error } = await supabase.from("at_feriados").select("data, nome").order("data");
+  falhou(error);
+  return data ?? [];
+}
+export async function salvarFeriado(f: Feriado, empresaId: string) {
+  const { error } = await supabase
+    .from("at_feriados")
+    .upsert(
+      { ...f, nome: f.nome.trim(), empresa_id: empresaId },
+      { onConflict: "empresa_id,data" },
+    );
+  falhou(error);
+}
+export async function apagarFeriado(data: string) {
+  const { error } = await supabase.from("at_feriados").delete().eq("data", data);
+  falhou(error);
+}
+// Nacionais (do ano anterior ao seguinte) + os da empresa.
+export async function feriadosParaSla(): Promise<Set<string>> {
+  const ano = new Date().getFullYear();
+  const nacionais = [ano - 1, ano, ano + 1].flatMap((a) => feriadosNacionais(a).map((f) => f.data));
+  const daEmpresa = await listarFeriadosDaEmpresa().catch(() => []);
+  return new Set([...nacionais, ...daEmpresa.map((f) => f.data)]);
+}
+
+// ───────────── prazo por empreendimento e entrega das áreas comuns ─────────────
+
+export interface AjustePrazo {
+  sistema_id: string;
+  prazo_anos: number;
+}
+export async function listarPrazosDoEmpreendimento(
+  empreendimentoId: string,
+): Promise<AjustePrazo[]> {
+  const { data, error } = await supabase
+    .from("at_prazos_empreendimento")
+    .select("sistema_id, prazo_anos")
+    .eq("empreendimento_id", empreendimentoId);
+  falhou(error);
+  return data ?? [];
+}
+// prazo null = volta a usar o prazo da empresa
+export async function salvarPrazoDoEmpreendimento(
+  empreendimentoId: string,
+  sistemaId: string,
+  prazo: number | null,
+) {
+  const { error } =
+    prazo === null
+      ? await supabase
+          .from("at_prazos_empreendimento")
+          .delete()
+          .eq("empreendimento_id", empreendimentoId)
+          .eq("sistema_id", sistemaId)
+      : await supabase
+          .from("at_prazos_empreendimento")
+          .upsert(
+            { empreendimento_id: empreendimentoId, sistema_id: sistemaId, prazo_anos: prazo },
+            { onConflict: "empreendimento_id,sistema_id" },
+          );
+  falhou(error);
+}
+
+export async function lerEntregaAreasComuns(empreendimentoId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("empreendimentos")
+    .select("entrega_areas_comuns")
+    .eq("id", empreendimentoId)
+    .maybeSingle();
+  falhou(error);
+  return data?.entrega_areas_comuns ?? null;
+}
+export async function salvarEntregaAreasComuns(empreendimentoId: string, data: string | null) {
+  const { error } = await supabase
+    .from("empreendimentos")
+    .update({ entrega_areas_comuns: data })
+    .eq("id", empreendimentoId);
+  falhou(error);
+}
+
+// ───────────── cobrança do reparo ao empreiteiro ─────────────
+
+export type Cobranca = Pick<
+  Tabelas["at_cobrancas"]["Row"],
+  | "id"
+  | "chamado_id"
+  | "contrato_id"
+  | "valor"
+  | "descricao"
+  | "status"
+  | "medicao_id"
+  | "aprovada_em"
+>;
+const COLUNAS_COBRANCA =
+  "id, chamado_id, contrato_id, valor, descricao, status, medicao_id, aprovada_em";
+
+export async function lerCobranca(chamadoId: string): Promise<Cobranca | null> {
+  const { data, error } = await supabase
+    .from("at_cobrancas")
+    .select(COLUNAS_COBRANCA)
+    .eq("chamado_id", chamadoId)
+    .maybeSingle();
+  falhou(error);
+  return data;
+}
+
+export async function proporCobranca(c: {
+  empreendimento_id: string;
+  chamado_id: string;
+  contrato_id: string;
+  valor: number;
+  descricao: string;
+}) {
+  const { error } = await supabase.from("at_cobrancas").insert(c);
+  falhou(error);
+}
+
+export async function atualizarCobranca(
+  id: string,
+  campos: Partial<Pick<Cobranca, "status" | "valor" | "descricao">>,
+) {
+  const { error } = await supabase.from("at_cobrancas").update(campos).eq("id", id);
+  falhou(error);
+}
+
+export async function apagarCobranca(id: string) {
+  const { error } = await supabase.from("at_cobrancas").delete().eq("id", id);
+  falhou(error);
+}
+
+export interface CobrancaDoContrato extends Cobranca {
+  chamadoNumero: number;
+}
+// Aprovadas (para descontar) e as já descontadas nesta medição.
+export async function cobrancasDoContrato(
+  contratoId: string,
+  medicaoId: string,
+): Promise<CobrancaDoContrato[]> {
+  const { data, error } = await supabase
+    .from("at_cobrancas")
+    .select(`${COLUNAS_COBRANCA}, at_chamados(numero)`)
+    .eq("contrato_id", contratoId)
+    .in("status", ["aprovada", "descontada"]);
+  falhou(error);
+  return (data ?? [])
+    .filter((c) => c.status === "aprovada" || c.medicao_id === medicaoId)
+    .map((c) => {
+      const { at_chamados, ...resto } = c as typeof c & { at_chamados: { numero: number } | null };
+      return { ...resto, chamadoNumero: at_chamados?.numero ?? 0 };
+    });
+}
+
+export async function descontarCobranca(cobrancaId: string, medicaoId: string) {
+  const { error } = await supabase.rpc("descontar_cobranca", {
+    p_cobranca: cobrancaId,
+    p_medicao: medicaoId,
+  });
+  falhou(error);
+}
+export async function removerCobrancaDaMedicao(cobrancaId: string) {
+  const { error } = await supabase.rpc("remover_cobranca_da_medicao", { p_cobranca: cobrancaId });
+  falhou(error);
 }

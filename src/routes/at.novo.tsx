@@ -18,6 +18,9 @@ import {
   chamadosDaUnidade,
   criarChamado,
   entregaDaUnidade,
+  lerEntregaAreasComuns,
+  listarPrazosDoEmpreendimento,
+  type AjustePrazo,
   enviarFotoAt,
   listarSistemas,
   type ChamadoResumo,
@@ -26,6 +29,8 @@ import {
 import {
   anterioresDaUnidade,
   calcularGarantia,
+  entregaParaGarantia,
+  prazoDoSistema,
   numeroAt,
   PRIORIDADES,
   ROTULO_CANAL,
@@ -75,6 +80,8 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
   const [local, setLocal] = useState<Local | null>(null);
   const [anteriores, setAnteriores] = useState<ChamadoResumo[]>([]);
   const [entregaVistoria, setEntregaVistoria] = useState<string | null>(null);
+  const [entregaAreasComuns, setEntregaAreasComuns] = useState<string | null>(null);
+  const [ajustes, setAjustes] = useState<AjustePrazo[]>([]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [f, setF] = useState({
@@ -96,10 +103,17 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
     setF((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
-    Promise.all([listarLocais([emp.id]), listarSistemas()])
-      .then(([l, s]) => {
+    Promise.all([
+      listarLocais([emp.id]),
+      listarSistemas(),
+      listarPrazosDoEmpreendimento(emp.id).catch(() => []),
+      lerEntregaAreasComuns(emp.id).catch(() => null),
+    ])
+      .then(([l, s, a, ac]) => {
         setLocais(l);
         setSistemas(s.filter((x) => x.ativo));
+        setAjustes(a);
+        setEntregaAreasComuns(ac);
       })
       .catch(() => setErro("Não foi possível carregar as unidades e os sistemas."));
   }, [emp.id]);
@@ -119,12 +133,16 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
   }, [local]);
 
   const sistema = sistemas.find((s) => s.id === f.sistema_id) ?? null;
-  const entrega = entregaVistoria ?? (f.entrega_manual || null);
-  const garantia = calcularGarantia(
-    entrega,
-    sistema ? Number(sistema.prazo_anos) : null,
-    hojeLocal(),
-  );
+  const prazo = prazoDoSistema(sistema, ajustes);
+  const ajustado = !!sistema && ajustes.some((a) => a.sistema_id === sistema.id);
+  const ent = entregaParaGarantia({
+    tipoLocal: local?.tipo ?? "unidade",
+    vistoria: entregaVistoria,
+    areasComuns: entregaAreasComuns,
+    manual: f.entrega_manual,
+  });
+  const entrega = ent.data;
+  const garantia = calcularGarantia(entrega, prazo, hojeLocal());
   const reinc = useMemo(
     () =>
       local
@@ -156,8 +174,9 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
         sistema_id: sistema?.id ?? null,
         sistema_nome: sistema?.nome ?? "",
         data_entrega_unidade: entrega,
-        data_entrega_origem: entregaVistoria ? "vistoria" : entrega ? "manual" : null,
-        garantia_prazo_anos: sistema ? Number(sistema.prazo_anos) : null,
+        // a data do empreendimento (áreas comuns) conta como informada
+        data_entrega_origem: ent.origem === "vistoria" ? "vistoria" : entrega ? "manual" : null,
+        garantia_prazo_anos: prazo,
         garantia_ate: garantia.ate,
         garantia: garantia.situacao,
         abertura_assinatura: assinatura,
@@ -418,13 +437,21 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
         <h2 id="t-gar" className="font-extrabold text-obra-grafite">
           Garantia
         </h2>
-        {entregaVistoria ? (
+        {ent.origem === "vistoria" || ent.origem === "empreendimento" ? (
           <p className="text-sm text-obra-grafite">
-            Entrega da unidade: <strong>{dataBr(entregaVistoria)}</strong> (da vistoria de entrega)
+            {ent.origem === "vistoria" ? "Entrega da unidade" : "Entrega das áreas comuns"}:{" "}
+            <strong>{dataBr(entrega)}</strong>{" "}
+            {ent.origem === "vistoria"
+              ? "(da vistoria de entrega)"
+              : "(do cadastro do empreendimento)"}
           </p>
         ) : (
           <label className="block">
-            <span className="obra-label">Data de entrega da unidade</span>
+            <span className="obra-label">
+              {local.tipo === "area_comum"
+                ? "Data de entrega das áreas comuns"
+                : "Data de entrega da unidade"}
+            </span>
             <input
               type="date"
               className="obra-input"
@@ -435,7 +462,7 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
             <span className="mt-1 block text-xs text-obra-suave">
               {local.tipo === "unidade"
                 ? "Não há vistoria de entrega com data para esta unidade."
-                : "Área comum: informe a data de entrega do empreendimento."}
+                : "Cadastre a entrega das áreas comuns em Configurações › Assistência técnica para não precisar digitar."}
             </span>
           </label>
         )}
@@ -452,7 +479,8 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
           )}
           {garantia.texto}
           {sistema &&
-            ` · ${sistema.nome}: ${String(sistema.prazo_anos).replace(".", ",")} ${Number(sistema.prazo_anos) === 1 ? "ano" : "anos"}`}
+            prazo !== null &&
+            ` · ${sistema.nome}: ${String(prazo).replace(".", ",")} ${prazo === 1 ? "ano" : "anos"}${ajustado ? " (prazo deste empreendimento)" : ""}`}
         </p>
       </section>
 

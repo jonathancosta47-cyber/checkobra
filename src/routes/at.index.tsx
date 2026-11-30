@@ -19,6 +19,7 @@ import {
   lerSla,
   listarChamadosComLocal,
   listarPessoas,
+  feriadosParaSla,
   type ChamadoComLocal,
   type Pessoa,
 } from "@/lib/assistencia-store";
@@ -85,6 +86,7 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
   const [aba, setAba] = useState<Aba>("lista");
   const [chamados, setChamados] = useState<ChamadoComLocal[] | null>(null);
   const [regras, setRegras] = useState<RegraSla[]>([]);
+  const [feriados, setFeriados] = useState<Set<string>>(new Set());
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [erro, setErro] = useState("");
 
@@ -95,6 +97,9 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
         setChamados(cs);
       })
       .catch(() => setErro("Não foi possível carregar os chamados. Verifique a internet."));
+    feriadosParaSla()
+      .then(setFeriados)
+      .catch(() => undefined);
     listarPessoas()
       .then(setPessoas)
       .catch(() => undefined);
@@ -125,10 +130,12 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
         </p>
       )}
       {chamados && aba === "lista" && (
-        <Lista chamados={chamados} regras={regras} usuario={perfil.id} />
+        <Lista chamados={chamados} regras={regras} feriados={feriados} usuario={perfil.id} />
       )}
       {chamados && aba === "agenda" && <Agenda chamados={chamados} pessoas={pessoas} />}
-      {chamados && aba === "painel" && <PainelAt chamados={chamados} regras={regras} emp={emp} />}
+      {chamados && aba === "painel" && (
+        <PainelAt chamados={chamados} regras={regras} feriados={feriados} emp={emp} />
+      )}
     </>
   );
 }
@@ -136,10 +143,12 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
 function Lista({
   chamados,
   regras,
+  feriados,
   usuario,
 }: {
   chamados: ChamadoComLocal[];
   regras: RegraSla[];
+  feriados: ReadonlySet<string>;
   usuario: string;
 }) {
   const [q, setQ] = useState("");
@@ -155,6 +164,7 @@ function Lista({
     { q, status, prioridade, sistema, localId, slaVencido, minhas: minhas ? usuario : null },
     regras,
     agora,
+    feriados,
   );
   const sistemas = [...new Set(chamados.map((c) => c.sistema_nome).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
@@ -278,7 +288,7 @@ function Lista({
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {lista.map((c) => {
-            const selo = seloSla(c, regras, agora);
+            const selo = seloSla(c, regras, agora, feriados);
             const reinc = (reincidentes.get(`${c.local_id}|${c.sistema_nome}`) ?? 0) > 1;
             const dias = diasEmAberto(c, agora);
             return (

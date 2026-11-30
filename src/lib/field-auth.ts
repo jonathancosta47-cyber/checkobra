@@ -5,8 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Páginas que abrem sem login.
 export const PUBLIC_PATHS = ["/login", "/redefinir-senha", "/entregas/senha"];
-export const isPublicPath = (path: string) =>
-  PUBLIC_PATHS.includes(path.replace(/\/+$/, "") || "/");
+// Acompanhamento do chamado de AT pelo cliente: /acompanhar/<token> (o banco só devolve o resumo).
+const PUBLIC_PREFIXES = ["/acompanhar/"];
+export const isPublicPath = (path: string) => {
+  const p = path.replace(/\/+$/, "") || "/";
+  return (
+    PUBLIC_PATHS.includes(p) || PUBLIC_PREFIXES.some((x) => p.startsWith(x) && p.length > x.length)
+  );
+};
 
 export interface FieldSession {
   userId: string;

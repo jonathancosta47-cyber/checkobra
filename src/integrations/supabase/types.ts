@@ -83,6 +83,7 @@ export type Database = {
           status: string;
           tecnico_assinatura: string | null;
           tecnico_nome: string;
+          token_publico: string;
           triagem_em: string | null;
           updated_at: string;
           visita_agendada_para: string | null;
@@ -137,6 +138,7 @@ export type Database = {
           status?: string;
           tecnico_assinatura?: string | null;
           tecnico_nome?: string;
+          token_publico?: string;
           triagem_em?: string | null;
           updated_at?: string;
           visita_agendada_para?: string | null;
@@ -191,6 +193,7 @@ export type Database = {
           status?: string;
           tecnico_assinatura?: string | null;
           tecnico_nome?: string;
+          token_publico?: string;
           triagem_em?: string | null;
           updated_at?: string;
           visita_agendada_para?: string | null;
@@ -238,6 +241,93 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "inspecoes";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_cobrancas: {
+        Row: {
+          aprovada_em: string | null;
+          aprovada_por: string | null;
+          chamado_id: string;
+          contrato_id: string;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          medicao_id: string | null;
+          status: string;
+          updated_at: string;
+          valor: number;
+        };
+        Insert: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          chamado_id: string;
+          contrato_id: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          medicao_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          valor: number;
+        };
+        Update: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          chamado_id?: string;
+          contrato_id?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          medicao_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          valor?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_cobrancas_empresa_id_chamado_id_fkey";
+            columns: ["empresa_id", "chamado_id"];
+            isOneToOne: false;
+            referencedRelation: "at_chamados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_cobrancas_empresa_id_contrato_id_fkey";
+            columns: ["empresa_id", "contrato_id"];
+            isOneToOne: false;
+            referencedRelation: "contratos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_cobrancas_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_cobrancas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "at_cobrancas_empresa_id_medicao_id_fkey";
+            columns: ["empresa_id", "medicao_id"];
+            isOneToOne: false;
+            referencedRelation: "medicoes";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -297,6 +387,7 @@ export type Database = {
           created_at: string;
           empresa_id: string;
           id: string;
+          publico: boolean;
           status_de: string | null;
           status_para: string | null;
           tipo: string;
@@ -308,6 +399,7 @@ export type Database = {
           created_at?: string;
           empresa_id?: string;
           id?: string;
+          publico?: boolean;
           status_de?: string | null;
           status_para?: string | null;
           tipo?: string;
@@ -319,6 +411,7 @@ export type Database = {
           created_at?: string;
           empresa_id?: string;
           id?: string;
+          publico?: boolean;
           status_de?: string | null;
           status_para?: string | null;
           tipo?: string;
@@ -333,6 +426,32 @@ export type Database = {
           },
           {
             foreignKeyName: "at_eventos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_feriados: {
+        Row: {
+          data: string;
+          empresa_id: string;
+          nome: string;
+        };
+        Insert: {
+          data: string;
+          empresa_id?: string;
+          nome: string;
+        };
+        Update: {
+          data?: string;
+          empresa_id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_feriados_empresa_id_fkey";
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
@@ -395,6 +514,49 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "at_eventos";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      at_prazos_empreendimento: {
+        Row: {
+          empreendimento_id: string;
+          empresa_id: string;
+          prazo_anos: number;
+          sistema_id: string;
+        };
+        Insert: {
+          empreendimento_id: string;
+          empresa_id?: string;
+          prazo_anos: number;
+          sistema_id: string;
+        };
+        Update: {
+          empreendimento_id?: string;
+          empresa_id?: string;
+          prazo_anos?: number;
+          sistema_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "at_prazos_empreendimento_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "at_prazos_empreendimento_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "at_prazos_empreendimento_empresa_id_sistema_id_fkey";
+            columns: ["empresa_id", "sistema_id"];
+            isOneToOne: false;
+            referencedRelation: "at_sistemas";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -884,6 +1046,7 @@ export type Database = {
           created_at: string;
           empresa_id: string;
           endereco: string;
+          entrega_areas_comuns: string | null;
           foto_path: string | null;
           id: string;
           nome: string;
@@ -895,6 +1058,7 @@ export type Database = {
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
+          entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
           nome: string;
@@ -906,6 +1070,7 @@ export type Database = {
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
+          entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
           nome?: string;
@@ -2181,67 +2346,6 @@ export type Database = {
           },
         ];
       };
-      ordens_servico: {
-        Row: {
-          created_at: string;
-          criado_por: string | null;
-          dados: Json;
-          empreendimento_id: string;
-          empresa_id: string;
-          id: string;
-          local_id: string | null;
-          numero: number;
-          status: Database["public"]["Enums"]["status_os"];
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          criado_por?: string | null;
-          dados?: Json;
-          empreendimento_id: string;
-          empresa_id?: string;
-          id?: string;
-          local_id?: string | null;
-          numero: number;
-          status?: Database["public"]["Enums"]["status_os"];
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          criado_por?: string | null;
-          dados?: Json;
-          empreendimento_id?: string;
-          empresa_id?: string;
-          id?: string;
-          local_id?: string | null;
-          numero?: number;
-          status?: Database["public"]["Enums"]["status_os"];
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "ordens_servico_empresa_id_empreendimento_id_fkey";
-            columns: ["empresa_id", "empreendimento_id"];
-            isOneToOne: false;
-            referencedRelation: "empreendimentos";
-            referencedColumns: ["empresa_id", "id"];
-          },
-          {
-            foreignKeyName: "ordens_servico_empresa_id_empreendimento_id_local_id_fkey";
-            columns: ["empresa_id", "empreendimento_id", "local_id"];
-            isOneToOne: false;
-            referencedRelation: "locais";
-            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
-          },
-          {
-            foreignKeyName: "ordens_servico_empresa_id_fkey";
-            columns: ["empresa_id"];
-            isOneToOne: false;
-            referencedRelation: "empresas";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       pagamentos: {
         Row: {
           comprovante_caminho: string | null;
@@ -2631,6 +2735,7 @@ export type Database = {
         Returns: boolean;
       };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
+      chamado_publico: { Args: { p_token: string }; Returns: Json };
       criar_empreendimento: {
         Args: {
           p_areas_comuns?: string[];
@@ -2646,6 +2751,10 @@ export type Database = {
         Args: { p_nome: string; p_nome_usuario?: string };
         Returns: string;
       };
+      descontar_cobranca: {
+        Args: { p_cobranca: string; p_medicao: string };
+        Returns: undefined;
+      };
       duplicar_modelo: {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
@@ -2660,7 +2769,9 @@ export type Database = {
         Returns: Database["public"]["Enums"]["papel_usuario"];
       };
       minha_empresa_id: { Args: never; Returns: string };
+      nome_do_local: { Args: { p_local: string }; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
+      novo_token_publico: { Args: never; Returns: string };
       pode_editar_arquivo_medicao: {
         Args: { p_nome: string };
         Returns: boolean;
@@ -2680,6 +2791,10 @@ export type Database = {
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
       registrar_pdf_fvs: {
         Args: { p_inspecao: string; p_path: string };
+        Returns: undefined;
+      };
+      remover_cobranca_da_medicao: {
+        Args: { p_cobranca: string };
         Returns: undefined;
       };
       retido_do_contrato: { Args: { p_contrato: string }; Returns: number };
@@ -2706,7 +2821,6 @@ export type Database = {
       status_inspecao: "rascunho" | "concluida" | "cancelada";
       status_nc: "aberta" | "em_correcao" | "resolvida" | "verificada";
       status_obra: "ativa" | "pausada" | "concluida";
-      status_os: "aberta" | "em_andamento" | "concluida";
       tipo_local: "torre" | "pavimento" | "unidade" | "area_comum";
     };
     CompositeTypes: {
@@ -2837,7 +2951,6 @@ export const Constants = {
       status_inspecao: ["rascunho", "concluida", "cancelada"],
       status_nc: ["aberta", "em_correcao", "resolvida", "verificada"],
       status_obra: ["ativa", "pausada", "concluida"],
-      status_os: ["aberta", "em_andamento", "concluida"],
       tipo_local: ["torre", "pavimento", "unidade", "area_comum"],
     },
   },

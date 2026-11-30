@@ -1,4 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  cobrancasDoContrato,
+  descontarCobranca,
+  removerCobrancaDaMedicao,
+  type CobrancaDoContrato,
+} from "@/lib/assistencia-store";
+import { numeroAt } from "@/lib/assistencia";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -49,7 +56,7 @@ import type { Avanco, Tarefa } from "@/lib/last-planner";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { numeroFvs } from "@/lib/fvs-db";
-import { percentual, quantidade, reais } from "@/lib/moeda";
+import { centavos, percentual, quantidade, reais } from "@/lib/moeda";
 import { baixarArquivo } from "@/lib/pdf";
 
 export const Route = createFileRoute("/orcamento/medicoes/$id")({
@@ -388,6 +395,13 @@ function Boletim({ id }: { id: string }) {
             />
           </div>
         )}
+
+        <CobrancasAt
+          contratoId={m.contrato_id}
+          medicaoId={m.id}
+          rascunho={rascunho}
+          onMudou={recarregar}
+        />
 
         <div className="flex flex-wrap gap-2">
           {rascunho && (
@@ -956,5 +970,100 @@ function Anexos({
         </ul>
       )}
     </section>
+  );
+}
+
+// Cobranças de reparo (AT) aprovadas para este contrato: descontar nesta medição (rascunho) ou
+// remover. O banco soma/subtrai nos descontos e escreve "AT #n: ..." no motivo.
+function CobrancasAt({
+  contratoId,
+  medicaoId,
+  rascunho,
+  onMudou,
+}: {
+  contratoId: string;
+  medicaoId: string;
+  rascunho: boolean;
+  onMudou: () => Promise<void>;
+}) {
+  const [lista, setLista] = useState<CobrancaDoContrato[]>([]);
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const carregar = useCallback(
+    () =>
+      cobrancasDoContrato(contratoId, medicaoId)
+        .then(setLista)
+        .catch(() => setLista([])),
+    [contratoId, medicaoId],
+  );
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+  const visiveis = rascunho ? lista : lista.filter((c) => c.status === "descontada");
+  if (!visiveis.length) return null;
+  const acao = async (fn: () => Promise<void>) => {
+    setOcupado(true);
+    setMsg("");
+    try {
+      await fn();
+      await Promise.all([carregar(), onMudou()]);
+    } catch {
+      setMsg("Não foi possível atualizar o desconto.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <div
+      className="space-y-2 rounded-2xl border border-obra-borda p-3"
+      aria-label="Cobranças de assistência técnica"
+    >
+      <p className="text-sm font-extrabold text-obra-grafite">
+        Cobranças de reparo (assistência técnica)
+      </p>
+      <ul className="space-y-2">
+        {visiveis.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="min-w-0">
+              <Link to="/at/$id" params={{ id: c.chamado_id }} className="obra-link font-bold">
+                {numeroAt(c.chamadoNumero)}
+              </Link>{" "}
+              · {reais(centavos(c.valor))}
+              {c.descricao ? ` · ${c.descricao}` : ""}
+              <span className="block text-xs text-obra-suave">
+                {c.status === "descontada"
+                  ? "Descontada nesta medição"
+                  : "Aprovada, ainda não descontada"}
+              </span>
+            </span>
+            {rascunho &&
+              (c.status === "aprovada" ? (
+                <button
+                  type="button"
+                  className="obra-btn text-sm"
+                  disabled={ocupado}
+                  onClick={() => void acao(() => descontarCobranca(c.id, medicaoId))}
+                >
+                  Descontar nesta medição
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="obra-btn-claro text-sm"
+                  disabled={ocupado}
+                  onClick={() => void acao(() => removerCobrancaDaMedicao(c.id))}
+                >
+                  Remover
+                </button>
+              ))}
+          </li>
+        ))}
+      </ul>
+      {msg && (
+        <p role="alert" className="text-sm text-obra-nc">
+          {msg}
+        </p>
+      )}
+    </div>
   );
 }
