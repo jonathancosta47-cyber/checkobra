@@ -645,6 +645,61 @@ export type Database = {
           },
         ];
       };
+      composicao_itens_empresa: {
+        Row: {
+          coeficiente: number;
+          composicao_id: string;
+          empresa_id: string;
+          id: string;
+          ordem: number;
+          origem: string;
+          proprio_id: string | null;
+          sinapi_codigo: string;
+        };
+        Insert: {
+          coeficiente: number;
+          composicao_id: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          origem: string;
+          proprio_id?: string | null;
+          sinapi_codigo?: string;
+        };
+        Update: {
+          coeficiente?: number;
+          composicao_id?: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          origem?: string;
+          proprio_id?: string | null;
+          sinapi_codigo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_composicao_id_fkey";
+            columns: ["empresa_id", "composicao_id"];
+            isOneToOne: false;
+            referencedRelation: "insumos_empresa";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "composicao_itens_empresa_empresa_id_proprio_id_fkey";
+            columns: ["empresa_id", "proprio_id"];
+            isOneToOne: false;
+            referencedRelation: "insumos_empresa";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       contrato_aditivo_itens: {
         Row: {
           aditivo_id: string;
@@ -1415,49 +1470,64 @@ export type Database = {
       };
       insumos_empresa: {
         Row: {
+          ativo: boolean;
+          categoria: string;
           classe: string;
           codigo: string;
           created_at: string;
           criado_por: string | null;
+          data_preco: string | null;
           descricao: string;
           empresa_id: string;
           fonte: string;
+          grupo: string;
           id: string;
           importacao_id: string | null;
           observacao: string;
           preco: number | null;
+          referencia_sinapi_id: string | null;
           tipo: string;
           unidade: string;
           updated_at: string;
         };
         Insert: {
+          ativo?: boolean;
+          categoria?: string;
           classe?: string;
           codigo: string;
           created_at?: string;
           criado_por?: string | null;
+          data_preco?: string | null;
           descricao: string;
           empresa_id?: string;
           fonte?: string;
+          grupo?: string;
           id?: string;
           importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
+          referencia_sinapi_id?: string | null;
           tipo?: string;
           unidade?: string;
           updated_at?: string;
         };
         Update: {
+          ativo?: boolean;
+          categoria?: string;
           classe?: string;
           codigo?: string;
           created_at?: string;
           criado_por?: string | null;
+          data_preco?: string | null;
           descricao?: string;
           empresa_id?: string;
           fonte?: string;
+          grupo?: string;
           id?: string;
           importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
+          referencia_sinapi_id?: string | null;
           tipo?: string;
           unidade?: string;
           updated_at?: string;
@@ -1476,6 +1546,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "importacoes";
             referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "insumos_empresa_referencia_sinapi_id_fkey";
+            columns: ["referencia_sinapi_id"];
+            isOneToOne: false;
+            referencedRelation: "sinapi_referencias";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -2903,6 +2980,7 @@ export type Database = {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };
         Returns: boolean;
       };
+      usos_do_insumo: { Args: { p_id: string }; Returns: Json };
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
     Enums: {

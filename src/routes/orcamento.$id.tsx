@@ -18,6 +18,12 @@ import { SoGerencia } from "@/components/AcessoConfig";
 import { usePerfil } from "@/components/PerfilContext";
 import { ExcluirOrcamento } from "@/components/ExcluirOrcamento";
 import {
+  custosDasComposicoes,
+  listarInsumos,
+  listarItensDasComposicoes,
+} from "@/lib/insumos-store";
+import { ROTULO_CATEGORIA_INSUMO } from "@/lib/composicoes";
+import {
   aplicarPosicoes,
   comFilhos,
   descendentesDe,
@@ -64,7 +70,6 @@ import {
 } from "@/lib/orcamento-store";
 import {
   buscarSinapi,
-  listarInsumosEmpresa,
   listarReferencias,
   type ItemBusca,
   type Referencia,
@@ -861,17 +866,46 @@ function AdicionarItem({
     setErro("");
     try {
       if (origem === "sinapi" && referenciaId) setRes(await buscarSinapi(referenciaId, termo));
-      else if (origem === "empresa")
+      else if (origem === "empresa") {
+        // insumos e composições próprias ativos; composição com o custo calculado pelos itens
+        const [lista, itens] = await Promise.all([listarInsumos(), listarItensDasComposicoes()]);
+        const t = termo.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const achados = lista
+          .filter((i) => i.ativo)
+          .filter(
+            (i) =>
+              !t ||
+              `${i.codigo} ${i.descricao}`
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "")
+                .toLowerCase()
+                .includes(t),
+          )
+          .slice(0, 30);
+        const custos = achados.some((i) => i.tipo === "composicao")
+          ? await custosDasComposicoes(lista, itens)
+          : new Map();
         setRes(
-          (await listarInsumosEmpresa(termo, 30)).map((i) => ({
+          achados.map((i) => ({
             tipo: i.tipo,
             codigo: i.codigo,
             descricao: i.descricao,
             unidade: i.unidade,
-            classe: i.fonte,
-            custo: i.preco,
+            classe:
+              i.tipo === "composicao"
+                ? `Composição própria${i.grupo ? ` · ${i.grupo}` : ""}`
+                : `Insumo próprio · ${ROTULO_CATEGORIA_INSUMO[i.categoria]}`,
+            custo:
+              i.tipo === "composicao"
+                ? custos.has(i.id)
+                  ? Number(custos.get(i.id)!.custo.total) / 100
+                  : null
+                : i.preco === null
+                  ? null
+                  : Number(i.preco),
           })),
         );
+      }
     } catch {
       setErro("Não foi possível buscar.");
     }

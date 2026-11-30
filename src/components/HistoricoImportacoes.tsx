@@ -207,7 +207,12 @@ function Abrir({ i }: { i: ItemHistorico }) {
         {conteudo}
       </Link>
     );
-  if (i.tipo === "insumos") return null; // a tela de insumos chega na parte 3
+  if (i.tipo === "insumos")
+    return (
+      <Link to="/configuracoes/insumos" className={cls}>
+        {conteudo}
+      </Link>
+    );
   return (
     <Link to="/configuracoes/sinapi" className={cls}>
       {conteudo}

@@ -141,6 +141,14 @@ function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Link to="/configuracoes/importacoes/orcamento" className="obra-btn-claro text-sm">
+          <FileUp className="h-4 w-4" aria-hidden /> Importar planilha
+        </Link>
+        <Link to="/configuracoes/insumos" className="obra-btn-claro text-sm">
+          Insumos e composições
+        </Link>
+      </div>
       {lista.length > 1 && (
         <section className="space-y-2" aria-label="Orçamentos e versões">
           <h2 className="text-sm font-extrabold text-obra-grafite">

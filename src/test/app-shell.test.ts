@@ -28,6 +28,7 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/configuracoes/importacoes")).toBe("Importações");
     expect(tituloDaRota("/configuracoes/importacoes/sinapi")).toBe("Importar base SINAPI");
     expect(tituloDaRota("/configuracoes/sinapi")).toBe("Base SINAPI");
+    expect(tituloDaRota("/configuracoes/insumos")).toBe("Insumos e composições");
     expect(tituloDaRota("/orcamento")).toBe("Orçamento e Medições");
     expect(tituloDaRota("/orcamento/novo")).toBe("Novo orçamento");
     expect(tituloDaRota("/orcamento/contratos/novo")).toBe("Novo contrato");

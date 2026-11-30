@@ -24,6 +24,7 @@ import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.i
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
+import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes.insumos'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
 import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
@@ -138,6 +139,11 @@ const ConfiguracoesEmpreiteirosRoute =
 const ConfiguracoesEmpresaRoute = ConfiguracoesEmpresaRouteImport.update({
   id: '/configuracoes/empresa',
   path: '/configuracoes/empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesInsumosRoute = ConfiguracoesInsumosRouteImport.update({
+  id: '/configuracoes/insumos',
+  path: '/configuracoes/insumos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesPadraoRoute = ConfiguracoesPadraoRouteImport.update({
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -407,6 +414,7 @@ export interface FileRoutesByTo {
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
+  '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -520,6 +529,7 @@ export interface FileRouteTypes {
     | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
+    | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
@@ -575,6 +585,7 @@ export interface FileRouteTypes {
     | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
+    | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
@@ -630,6 +641,7 @@ export interface FileRouteTypes {
     | '/configuracoes/assistencia'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
+    | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sinapi'
     | '/empreendimentos/novo'
@@ -686,6 +698,7 @@ export interface RootRouteChildren {
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
+  ConfiguracoesInsumosRoute: typeof ConfiguracoesInsumosRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
@@ -833,6 +846,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/empresa'
       fullPath: '/configuracoes/empresa'
       preLoaderRoute: typeof ConfiguracoesEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/insumos': {
+      id: '/configuracoes/insumos'
+      path: '/configuracoes/insumos'
+      fullPath: '/configuracoes/insumos'
+      preLoaderRoute: typeof ConfiguracoesInsumosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/padrao': {
@@ -1118,6 +1138,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
+  ConfiguracoesInsumosRoute: ConfiguracoesInsumosRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,

@@ -8,6 +8,7 @@ import {
   FileUp,
   Globe,
   HardHat,
+  Package,
   Headset,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +27,7 @@ type Opcao = {
     | "/configuracoes/empreiteiros"
     | "/configuracoes/importacoes"
     | "/configuracoes/sinapi"
+    | "/configuracoes/insumos"
     | "/configuracoes/assistencia"
     | "/relatorios"
     | "/configuracoes/padrao";
@@ -51,6 +53,12 @@ const OPCOES: Opcao[] = [
     titulo: "Assistência técnica",
     desc: "Sistemas, prazos de garantia e SLA dos chamados",
     Icone: Headset,
+  },
+  {
+    to: "/configuracoes/insumos",
+    titulo: "Insumos e composições",
+    desc: "Insumos próprios, composições com custo calculado e importação de listas",
+    Icone: Package,
   },
   {
     to: "/configuracoes/sinapi",
