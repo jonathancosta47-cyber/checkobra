@@ -2278,6 +2278,7 @@ export type Database = {
           origem_id: string | null;
           referencia_sinapi_id: string | null;
           status: string;
+          substituido: boolean;
           updated_at: string;
           versao: number;
         };
@@ -2295,6 +2296,7 @@ export type Database = {
           origem_id?: string | null;
           referencia_sinapi_id?: string | null;
           status?: string;
+          substituido?: boolean;
           updated_at?: string;
           versao?: number;
         };
@@ -2312,6 +2314,7 @@ export type Database = {
           origem_id?: string | null;
           referencia_sinapi_id?: string | null;
           status?: string;
+          substituido?: boolean;
           updated_at?: string;
           versao?: number;
         };
@@ -2734,6 +2737,7 @@ export type Database = {
         Args: { de: string; para: string };
         Returns: boolean;
       };
+      bloqueios_exclusao_orcamento: { Args: { p_id: string }; Returns: Json };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
       chamado_publico: { Args: { p_token: string }; Returns: Json };
       criar_empreendimento: {
@@ -2758,6 +2762,10 @@ export type Database = {
       duplicar_modelo: {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
+      };
+      excluir_orcamento: {
+        Args: { p_confirmacao?: string; p_id: string };
+        Returns: Json;
       };
       liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
       medido_aprovado_antes: {

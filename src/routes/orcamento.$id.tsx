@@ -16,6 +16,7 @@ import {
 import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
 import { usePerfil } from "@/components/PerfilContext";
+import { ExcluirOrcamento } from "@/components/ExcluirOrcamento";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { PlanilhaOrcamento } from "@/components/PlanilhaOrcamento";
 import { ResumoOrcamento } from "@/components/ResumoOrcamento";
@@ -35,7 +36,6 @@ import {
 } from "@/lib/orcamento";
 import {
   apagarItem,
-  apagarOrcamento,
   aprovarOrcamento,
   atualizarOrcamento,
   custosNaReferencia,
@@ -513,25 +513,21 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               (os itens são copiados).
             </p>
           )}
-          {editavel && (
-            <button
-              type="button"
-              className="obra-link flex items-center gap-1 text-sm text-obra-nc"
-              onClick={() => {
-                if (!window.confirm(`Apagar o orçamento ${rotuloVersao(orc)} inteiro?`)) return;
-                void executar(
-                  "Apagando…",
-                  async () => {
-                    await apagarOrcamento(orc.id);
-                    void navigate({ to: "/orcamento" });
-                  },
-                  "Não foi possível apagar o orçamento.",
-                );
-              }}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden /> Apagar este orçamento
-            </button>
-          )}
+          <ExcluirOrcamento
+            orc={orc}
+            vigente={orc.id === vigenteId}
+            qtdItens={itens.length}
+            onExcluido={(r) =>
+              void navigate({
+                to: "/orcamento",
+                search: {
+                  aviso: r.era_vigente
+                    ? `Orçamento ${rotuloVersao(orc)} excluído. Não há orçamento vigente agora: aprove outro quando quiser.`
+                    : `Orçamento ${rotuloVersao(orc)} excluído.`,
+                },
+              })
+            }
+          />
         </>
       )}
 
