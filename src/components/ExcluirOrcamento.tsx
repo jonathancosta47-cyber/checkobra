@@ -9,7 +9,7 @@ import {
 import { ROTULO_STATUS_CONTRATO } from "@/lib/contratos";
 
 // "Excluir orçamento" (só admin e engenheiro; o banco confere tudo em excluir_orcamento):
-// contratos ligados impedem e são listados; vigente exige digitar o nome.
+// contratos ligados impedem e são listados; o vigente avisa que nenhum outro vira vigente.
 export function ExcluirOrcamento({
   orc,
   vigente,
@@ -23,7 +23,6 @@ export function ExcluirOrcamento({
 }) {
   const [aberto, setAberto] = useState(false);
   const [bloqueios, setBloqueios] = useState<BloqueioOrcamento[] | null>(null);
-  const [nome, setNome] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
@@ -120,19 +119,6 @@ export function ExcluirOrcamento({
               </li>
             )}
           </ul>
-          {vigente && (
-            <label className="block">
-              <span className="obra-label">
-                Para confirmar, digite o nome do orçamento: {orc.nome}
-              </span>
-              <input
-                className="obra-input"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-          )}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="obra-btn-claro" onClick={() => setAberto(false)}>
               Cancelar
@@ -140,21 +126,17 @@ export function ExcluirOrcamento({
             <button
               type="button"
               className="obra-btn bg-obra-nc text-white"
-              disabled={
-                ocupado || (vigente && nome.trim().toLowerCase() !== orc.nome.trim().toLowerCase())
-              }
+              disabled={ocupado}
               onClick={async () => {
                 setOcupado(true);
                 setErro("");
                 try {
-                  onExcluido(await excluirOrcamento(orc.id, vigente ? nome : null));
+                  onExcluido(await excluirOrcamento(orc.id, null));
                 } catch (e) {
                   setErro(
                     e instanceof Error && /contratos ligados/i.test(e.message)
                       ? "Um contrato foi ligado a este orçamento agora há pouco. Abra de novo para ver."
-                      : e instanceof Error && /digite o nome/i.test(e.message)
-                        ? "O nome digitado não confere."
-                        : "Não foi possível excluir. Verifique a internet.",
+                      : "Não foi possível excluir. Verifique a internet.",
                   );
                   setOcupado(false);
                 }
