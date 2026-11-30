@@ -13,6 +13,7 @@ import { BuscaCard, Etiqueta, Pagina, Pilulas, Progresso, Vazio } from "@/compon
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { usePerfil } from "@/components/PerfilContext";
 import { SeloSla } from "@/components/SeloSla";
+import { PainelAt } from "@/components/PainelAt";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import {
   lerSla,
@@ -60,7 +61,7 @@ function Page() {
   );
 }
 
-type Aba = "lista" | "agenda";
+type Aba = "lista" | "agenda" | "painel";
 const STATUS_FILTRO: { v: NonNullable<FiltrosAt["status"]>; l: string }[] = [
   { v: "abertos", l: "Em aberto" },
   { v: "todos", l: "Todos" },
@@ -107,6 +108,7 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
           opcoes={[
             { v: "lista" as const, l: "Chamados" },
             { v: "agenda" as const, l: "Agenda" },
+            { v: "painel" as const, l: "Painel" },
           ]}
           valor={aba}
           onChange={setAba}
@@ -126,6 +128,7 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
         <Lista chamados={chamados} regras={regras} usuario={perfil.id} />
       )}
       {chamados && aba === "agenda" && <Agenda chamados={chamados} pessoas={pessoas} />}
+      {chamados && aba === "painel" && <PainelAt chamados={chamados} regras={regras} emp={emp} />}
     </>
   );
 }
