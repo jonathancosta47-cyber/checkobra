@@ -6,6 +6,7 @@ import { MODELO_ORCAMENTO_CSV } from "@/lib/importar-orcamento";
 // Tela de importação de planilha orçamentária de ponta a ponta, sem banco.
 const criarOrcamento = vi.fn();
 const criarItens = vi.fn();
+const registrarImportacao = vi.fn(async () => "imp-1");
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (o: object) => o,
@@ -22,6 +23,9 @@ vi.mock("@/lib/sinapi-store", () => ({
   listarReferencias: async () => [
     { id: "ref", mes_referencia: "2026-01-01", uf: "SP", desonerado: false },
   ],
+}));
+vi.mock("@/lib/importacao-store", () => ({
+  registrarImportacao: (...a: unknown[]) => registrarImportacao(...(a as [])),
 }));
 vi.mock("@/lib/orcamento-store", () => ({
   // o SINAPI tem a alvenaria por 75,89 (igual) e a argamassa por 500,00 (diferente)
@@ -85,6 +89,14 @@ describe("tela de importação de planilha orçamentária", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Importar como orçamento novo" }));
     await screen.findByText("Orçamento importado (rascunho)");
+    // a importação entra no Histórico, ligada ao orçamento criado
+    expect(registrarImportacao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo: "orcamento",
+        formato: "csv",
+        totais: expect.objectContaining({ linhas: 5 }),
+      }),
+    );
     expect(criarOrcamento).toHaveBeenCalledWith({
       empreendimentoId: "e",
       nome: "orcamento",

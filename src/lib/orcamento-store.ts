@@ -203,6 +203,27 @@ export async function apagarItem(id: string) {
   falhou(error);
 }
 
+// Apaga várias linhas (as filhas vão em cascata). O banco recusa itens em contrato.
+export async function apagarItens(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await supabase
+      .from("orcamento_itens")
+      .delete()
+      .in("id", ids.slice(i, i + 200));
+    falhou(error);
+  }
+}
+
+// Grava a posição (etapa e ordem) das linhas que mudaram ao mover.
+export async function gravarPosicoes(ps: { id: string; pai_id: string | null; ordem: number }[]) {
+  const r = await Promise.all(
+    ps.map((p) =>
+      supabase.from("orcamento_itens").update({ pai_id: p.pai_id, ordem: p.ordem }).eq("id", p.id),
+    ),
+  );
+  for (const x of r) falhou(x.error);
+}
+
 // Grava número/nível calculados (só os que mudaram).
 export async function gravarNumeracao(mudancas: { id: string; numero: string; nivel: number }[]) {
   const r = await Promise.all(

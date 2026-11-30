@@ -1239,6 +1239,67 @@ export type Database = {
           },
         ];
       };
+      importacoes: {
+        Row: {
+          arquivo: string;
+          created_at: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          formato: string;
+          id: string;
+          importado_por: string | null;
+          orcamento_id: string | null;
+          tipo: string;
+          totais: Json;
+        };
+        Insert: {
+          arquivo?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          formato?: string;
+          id?: string;
+          importado_por?: string | null;
+          orcamento_id?: string | null;
+          tipo: string;
+          totais?: Json;
+        };
+        Update: {
+          arquivo?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          formato?: string;
+          id?: string;
+          importado_por?: string | null;
+          orcamento_id?: string | null;
+          tipo?: string;
+          totais?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "importacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "importacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "importacoes_empresa_id_orcamento_id_fkey";
+            columns: ["empresa_id", "orcamento_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       inspecoes: {
         Row: {
           assinaturas: Json;
@@ -1362,6 +1423,7 @@ export type Database = {
           empresa_id: string;
           fonte: string;
           id: string;
+          importacao_id: string | null;
           observacao: string;
           preco: number | null;
           tipo: string;
@@ -1377,6 +1439,7 @@ export type Database = {
           empresa_id?: string;
           fonte?: string;
           id?: string;
+          importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
           tipo?: string;
@@ -1392,6 +1455,7 @@ export type Database = {
           empresa_id?: string;
           fonte?: string;
           id?: string;
+          importacao_id?: string | null;
           observacao?: string;
           preco?: number | null;
           tipo?: string;
@@ -1405,6 +1469,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "empresas";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "insumos_empresa_importacao_fk";
+            columns: ["empresa_id", "importacao_id"];
+            isOneToOne: false;
+            referencedRelation: "importacoes";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -2763,9 +2834,18 @@ export type Database = {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
       };
+      excluir_importacao_insumos: {
+        Args: { p_importacao: string };
+        Returns: Json;
+      };
       excluir_orcamento: {
         Args: { p_confirmacao?: string; p_id: string };
         Returns: Json;
+      };
+      excluir_referencia_sinapi: { Args: { p_ref: string }; Returns: undefined };
+      insumo_em_uso: {
+        Args: { p_codigo: string; p_empresa: string };
+        Returns: boolean;
       };
       liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
       medido_aprovado_antes: {
@@ -2780,6 +2860,8 @@ export type Database = {
       nome_do_local: { Args: { p_local: string }; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
       novo_token_publico: { Args: never; Returns: string };
+      orcamento_item_em_contrato: { Args: { p_item: string }; Returns: string };
+      orcamentos_da_referencia: { Args: { p_ref: string }; Returns: Json };
       pode_editar_arquivo_medicao: {
         Args: { p_nome: string };
         Returns: boolean;

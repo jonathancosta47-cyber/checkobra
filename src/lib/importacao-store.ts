@@ -127,3 +127,135 @@ export async function desfazerImportacao(importacaoId: string): Promise<number> 
   falhou(e2);
   return (data ?? []).length;
 }
+
+// ───────────── histórico geral (orçamento, insumos, cronograma e SINAPI) ─────────────
+
+export type TipoImportacao = "orcamento" | "insumos" | "cronograma" | "sinapi";
+export interface ItemHistorico {
+  id: string;
+  tipo: TipoImportacao;
+  data: string;
+  arquivo: string;
+  quem: string | null; // id do usuário
+  empreendimentoId: string | null;
+  totais: string; // resumo em texto
+  alvoId: string | null; // orçamento gerado (orçamento) ou empreendimento (cronograma)
+}
+
+export async function registrarImportacao(r: {
+  tipo: "orcamento" | "insumos";
+  arquivo: string;
+  formato: "xlsx" | "csv" | "xml";
+  totais: Record<string, number | string>;
+  empreendimentoId?: string | null;
+  orcamentoId?: string | null;
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from("importacoes")
+    .insert({
+      tipo: r.tipo,
+      arquivo: r.arquivo.slice(0, 200),
+      formato: r.formato,
+      totais: r.totais,
+      empreendimento_id: r.empreendimentoId ?? null,
+      orcamento_id: r.orcamentoId ?? null,
+    })
+    .select("id")
+    .single();
+  falhou(error);
+  return data!.id;
+}
+
+const resumoTotais = (t: Record<string, unknown>) =>
+  Object.entries(t)
+    .map(([k, v]) => `${typeof v === "number" ? v.toLocaleString("pt-BR") : String(v)} ${k}`)
+    .join(" · ");
+
+// Tudo o que o usuário pode ver, mais recente primeiro (o SINAPI é público para leitura).
+export async function listarHistorico(): Promise<ItemHistorico[]> {
+  const [a, b, c] = await Promise.all([
+    supabase
+      .from("importacoes")
+      .select(
+        "id, tipo, arquivo, totais, importado_por, empreendimento_id, orcamento_id, created_at",
+      ),
+    supabase
+      .from("lp_importacoes")
+      .select("id, arquivo, total, importadas, criado_por, empreendimento_id, created_at"),
+    supabase
+      .from("sinapi_referencias")
+      .select(
+        "id, mes_referencia, uf, desonerado, arquivo, importado_por, importado_em, total_insumos, total_composicoes",
+      ),
+  ]);
+  falhou(a.error);
+  falhou(b.error);
+  falhou(c.error);
+  return [
+    ...(a.data ?? []).map((r) => ({
+      id: r.id,
+      tipo: r.tipo as TipoImportacao,
+      data: r.created_at,
+      arquivo: r.arquivo,
+      quem: r.importado_por,
+      empreendimentoId: r.empreendimento_id,
+      totais: resumoTotais((r.totais ?? {}) as Record<string, unknown>),
+      alvoId: r.orcamento_id,
+    })),
+    ...(b.data ?? []).map((r) => ({
+      id: r.id,
+      tipo: "cronograma" as const,
+      data: r.created_at,
+      arquivo: r.arquivo,
+      quem: r.criado_por,
+      empreendimentoId: r.empreendimento_id,
+      totais: `${r.importadas.toLocaleString("pt-BR")} tarefas de ${r.total.toLocaleString("pt-BR")} linhas`,
+      alvoId: r.empreendimento_id,
+    })),
+    ...(c.data ?? []).map((r) => ({
+      id: r.id,
+      tipo: "sinapi" as const,
+      data: r.importado_em,
+      arquivo:
+        r.arquivo ||
+        `SINAPI ${r.uf} ${r.mes_referencia.slice(5, 7)}/${r.mes_referencia.slice(0, 4)} ${r.desonerado ? "desonerado" : "não desonerado"}`,
+      quem: r.importado_por,
+      empreendimentoId: null,
+      totais: `${r.total_insumos.toLocaleString("pt-BR")} insumos · ${r.total_composicoes.toLocaleString("pt-BR")} composições`,
+      alvoId: null,
+    })),
+  ].sort((x, y) => y.data.localeCompare(x.data));
+}
+
+export async function apagarRegistroImportacao(id: string) {
+  const { error } = await supabase.from("importacoes").delete().eq("id", id);
+  falhou(error);
+}
+
+export async function excluirImportacaoInsumos(
+  id: string,
+): Promise<{ apagados: number; mantidos: { codigo: string; descricao: string }[] }> {
+  const { data, error } = await supabase.rpc("excluir_importacao_insumos", { p_importacao: id });
+  falhou(error);
+  return data as unknown as { apagados: number; mantidos: { codigo: string; descricao: string }[] };
+}
+
+export async function orcamentosDaReferencia(
+  id: string,
+): Promise<{ empresa: string; empreendimento: string; orcamento: string; versao: number }[]> {
+  const { data, error } = await supabase.rpc("orcamentos_da_referencia", { p_ref: id });
+  falhou(error);
+  return (
+    (data as unknown as {
+      empresa: string;
+      empreendimento: string;
+      orcamento: string;
+      versao: number;
+    }[]) ?? []
+  );
+}
+
+export async function excluirReferenciaSinapi(id: string) {
+  const { error } = await supabase.rpc("excluir_referencia_sinapi", { p_ref: id });
+  falhou(error);
+}
