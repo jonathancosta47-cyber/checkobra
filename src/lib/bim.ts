@@ -42,14 +42,36 @@ export function formatarTamanho(bytes: number) {
   return `${mb.toLocaleString("pt-BR", { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
 }
 
+// O IFC é compactado antes de enviar (cai para 10–25%): o limite do plano vale para o compactado.
+// Acima deste múltiplo do limite, nem compactado costuma caber.
+export const FATOR_COMPACTACAO_MAXIMO = 6;
+export const maiorIfcAceito = (limite: number) => limite * FATOR_COMPACTACAO_MAXIMO;
+
 export function validarArquivoIfc(nome: string, tamanho: number, limite: number): string | null {
   if (!/\.ifc$/i.test(nome.trim()))
     return "Escolha um arquivo .ifc (IFC exportado do Revit, ArchiCAD, Tekla…). Arquivos .ifczip não são aceitos: descompacte antes.";
   if (tamanho <= 0) return "O arquivo está vazio.";
-  if (tamanho > limite)
-    return `O arquivo tem ${formatarTamanho(tamanho)} e o limite de envio é ${formatarTamanho(limite)}.`;
+  if (tamanho > maiorIfcAceito(limite))
+    return `O arquivo tem ${formatarTamanho(tamanho)}. Mesmo compactado ele não deve caber no limite de ${formatarTamanho(limite)} por arquivo do plano: o maior IFC aceito é de cerca de ${formatarTamanho(maiorIfcAceito(limite))}.`;
   return null;
 }
+
+// Depois de compactar: confere o tamanho real que vai para o Supabase.
+export function validarCompactado(
+  tamanhoOriginal: number,
+  tamanhoCompactado: number,
+  limite: number,
+): string | null {
+  if (tamanhoCompactado <= limite) return null;
+  return `Compactado, o IFC ficou com ${formatarTamanho(tamanhoCompactado)} (de ${formatarTamanho(tamanhoOriginal)}) e o limite do plano é ${formatarTamanho(limite)} por arquivo.`;
+}
+
+// Converter IFCs muito grandes pesa na memória do navegador.
+export const LIMITE_MEMORIA_CONVERSAO = 400 * 1024 * 1024;
+export const avisoConversaoPesada = (tamanho: number) =>
+  tamanho >= LIMITE_MEMORIA_CONVERSAO
+    ? "Arquivo grande: a conversão usa bastante memória. Faça o envio num computador (8 GB de RAM ou mais), não no celular."
+    : null;
 
 // Cabeçalho STEP: começa com ISO-10303-21 e traz FILE_SCHEMA(('IFC4')).
 export const pareceIfc = (inicio: string) => inicio.trimStart().startsWith("ISO-10303-21");
@@ -121,9 +143,16 @@ export function agruparRevisoes<T extends ModeloResumo>(modelos: T[]) {
 // ───────────── envio ─────────────
 
 export type FaseEnvio =
-  "validando" | "enviando_ifc" | "convertendo" | "enviando_frag" | "pronto" | "erro";
+  | "validando"
+  | "compactando"
+  | "enviando_ifc"
+  | "convertendo"
+  | "enviando_frag"
+  | "pronto"
+  | "erro";
 export const ROTULO_FASE: Record<FaseEnvio, string> = {
   validando: "Conferindo o arquivo",
+  compactando: "Compactando o IFC",
   enviando_ifc: "Enviando o IFC",
   convertendo: "Convertendo para visualização",
   enviando_frag: "Enviando o modelo convertido",
@@ -133,7 +162,8 @@ export const ROTULO_FASE: Record<FaseEnvio, string> = {
 // peso de cada fase no progresso total (soma 100)
 const PESO: Record<FaseEnvio, [number, number]> = {
   validando: [0, 2],
-  enviando_ifc: [2, 45],
+  compactando: [2, 8],
+  enviando_ifc: [8, 45],
   convertendo: [45, 90],
   enviando_frag: [90, 100],
   pronto: [100, 100],
@@ -156,7 +186,7 @@ export const caminhoArquivo = (
   empresaId: string,
   empreendimentoId: string,
   modeloId: string,
-  ext: "ifc" | "frag",
+  ext: "ifc" | "ifc.gz" | "frag",
 ) => `${empresaId}/${empreendimentoId}/${modeloId}/modelo.${ext}`;
 
 // ───────────── categorias IFC ─────────────

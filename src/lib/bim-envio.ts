@@ -1,6 +1,6 @@
 // Conversão (IFC → Fragments, num Web Worker) e envio do .frag de um modelo; usado no envio novo
 // e no "Tentar de novo". Em erro, grava a mensagem no modelo (status "erro").
-import type { FaseEnvio } from "./bim";
+import { formatarTamanho, limiteEnvioBytes, type FaseEnvio } from "./bim";
 import {
   atualizarModelo,
   baixarArquivo,
@@ -13,6 +13,7 @@ import {
 import { listarLocais } from "./empreendimentos-store";
 import { normalizarNome, sugerirCasamento } from "./bim-estrutura";
 import type { PavimentoLido } from "./bim-conversao";
+import { descompactar, estaCompactado } from "./bim-compactacao";
 
 export interface Progresso {
   fase: FaseEnvio;
@@ -31,7 +32,9 @@ export async function converterEEnviar(
     if (!bytes) {
       if (!m.arquivo_ifc_path) throw new Error("O IFC original não foi enviado.");
       onProgresso({ fase: "convertendo", fracao: 0, mensagem: "Baixando o IFC enviado…" });
-      bytes = (await baixarArquivo(m.arquivo_ifc_path)).buffer as ArrayBuffer;
+      const baixado = await baixarArquivo(m.arquivo_ifc_path);
+      bytes = (estaCompactado(m.arquivo_ifc_path) ? await descompactar(baixado) : baixado)
+        .buffer as ArrayBuffer;
     }
     await atualizarModelo(m.id, { status: "convertendo", mensagem_erro: "" });
     const { converterIfc } = await import("@/lib/bim-conversao");
@@ -40,6 +43,11 @@ export async function converterEEnviar(
     );
     const { frag, pavimentos } = await promessa;
     onProgresso({ fase: "enviando_frag", fracao: 0 });
+    const limite = limiteEnvioBytes(import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined);
+    if (frag.byteLength > limite)
+      throw new Error(
+        `O modelo convertido ficou com ${formatarTamanho(frag.byteLength)} e passa do limite de ${formatarTamanho(limite)} por arquivo do plano.`,
+      );
     const caminho = await enviarArquivo(
       m,
       "frag",

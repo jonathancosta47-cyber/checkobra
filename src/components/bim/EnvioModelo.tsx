@@ -14,11 +14,15 @@ import {
   progressoTotal,
   ROTULO_FASE,
   validarArquivoIfc,
+  validarCompactado,
+  avisoConversaoPesada,
+  maiorIfcAceito,
   type Disciplina,
   type FaseEnvio,
 } from "@/lib/bim";
 import { atualizarModelo, criarModelo, enviarArquivo, type ModeloBim } from "@/lib/bim-store";
 import { converterEEnviar, type Progresso } from "@/lib/bim-envio";
+import { compactar } from "@/lib/bim-compactacao";
 
 const LIMITE = limiteEnvioBytes(import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined);
 
@@ -83,9 +87,14 @@ export function EnvioModelo({
       setModelo(m);
       let atual = m;
       if (!m.arquivo_ifc_path) {
-        setProg({ fase: "enviando_ifc", fracao: 0 });
-        const caminho = await enviarArquivo(m, "ifc", arquivo, (f) =>
-          setProg({ fase: "enviando_ifc", fracao: f }),
+        setProg({ fase: "compactando", fracao: 0 });
+        const gz = await compactar(arquivo);
+        const problema = validarCompactado(arquivo.size, gz.size, LIMITE);
+        if (problema) throw new Error(problema);
+        const reducao = `${formatarTamanho(arquivo.size)} → ${formatarTamanho(gz.size)}`;
+        setProg({ fase: "enviando_ifc", fracao: 0, mensagem: `IFC compactado: ${reducao}` });
+        const caminho = await enviarArquivo(m, "ifc.gz", gz, (f) =>
+          setProg({ fase: "enviando_ifc", fracao: f, mensagem: `IFC compactado: ${reducao}` }),
         );
         atual = await atualizarModelo(m.id, {
           arquivo_ifc_path: caminho,
@@ -133,9 +142,14 @@ export function EnvioModelo({
         {arquivo ? `${arquivo.name} · ${formatarTamanho(arquivo.size)}` : "Escolher arquivo .ifc"}
       </button>
       <p className="text-xs text-obra-suave">
-        Limite de envio: {formatarTamanho(LIMITE)} por arquivo (plano do Supabase).
+        O IFC é compactado antes de enviar: cabem arquivos de até cerca de{" "}
+        {formatarTamanho(maiorIfcAceito(LIMITE))} (limite do plano: {formatarTamanho(LIMITE)} por
+        arquivo, já compactado).
         {schema && ` Schema detectado: ${schema}.`}
       </p>
+      {arquivo && avisoConversaoPesada(arquivo.size) && (
+        <p className="obra-aviso text-sm">{avisoConversaoPesada(arquivo.size)}</p>
+      )}
       {!revisaoDe && (
         <>
           <label className="obra-label">

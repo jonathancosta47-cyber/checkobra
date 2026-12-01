@@ -52,9 +52,16 @@ AGPL).
 
 ## Limite de tamanho
 
-O bucket não tem limite próprio: vale o limite global de arquivo do projeto Supabase (50 MB no plano
-gratuito; no Pro pode ser aumentado em Storage › Settings). O app mostra o limite e recusa arquivos
-maiores; se o plano for aumentado, defina `VITE_BIM_LIMITE_MB` na Vercel com o novo valor (em MB).
+O IFC original é compactado no navegador antes de enviar (gzip nativo, `CompressionStream`, sem
+dependência) e guardado como `modelo.ifc.gz`; o "Baixar IFC" e o "Tentar de novo" descompactam. IFC é
+texto e cai para 10–25% do tamanho (modelos de teste: 19% e 24%), então o limite do plano passa a
+valer para o compactado: no plano gratuito do Supabase (50 MB por arquivo) cabem IFCs de até cerca de
+250–300 MB. O app recusa antes de enviar o que passaria de 6× o limite e confere o tamanho real depois
+de compactar. O `.frag` (o que o visualizador abre) não é compactado e costuma ter 10% do IFC.
+
+O bucket não tem limite próprio: vale o limite global do projeto (no plano Pro pode ser aumentado em
+Storage › Settings; depois defina `VITE_BIM_LIMITE_MB` na Vercel com o novo valor, em MB). Converter
+IFCs acima de ~400 MB pesa na memória do navegador: o app avisa para usar um computador.
 
 ## Medidas (modelos públicos de teste da That Open)
 
