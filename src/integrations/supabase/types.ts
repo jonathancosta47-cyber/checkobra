@@ -645,6 +645,57 @@ export type Database = {
           },
         ];
       };
+      clima_cache: {
+        Row: {
+          chave: string;
+          dados: Json;
+          data: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          latitude: number;
+          longitude: number;
+          obtido_em: string;
+          tipo: string;
+        };
+        Insert: {
+          chave: string;
+          dados: Json;
+          data?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          latitude: number;
+          longitude: number;
+          obtido_em?: string;
+          tipo: string;
+        };
+        Update: {
+          chave?: string;
+          dados?: Json;
+          data?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          latitude?: number;
+          longitude?: number;
+          obtido_em?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clima_cache_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "clima_cache_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       composicao_itens_empresa: {
         Row: {
           coeficiente: number;
@@ -1098,38 +1149,50 @@ export type Database = {
       empreendimentos: {
         Row: {
           area_construida: number | null;
+          cidade: string;
           created_at: string;
           empresa_id: string;
           endereco: string;
           entrega_areas_comuns: string | null;
           foto_path: string | null;
           id: string;
+          latitude: number | null;
+          longitude: number | null;
           nome: string;
           status: Database["public"]["Enums"]["status_obra"];
+          uf: string;
           updated_at: string;
         };
         Insert: {
           area_construida?: number | null;
+          cidade?: string;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
           entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
           nome: string;
           status?: Database["public"]["Enums"]["status_obra"];
+          uf?: string;
           updated_at?: string;
         };
         Update: {
           area_construida?: number | null;
+          cidade?: string;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
           entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
           nome?: string;
           status?: Database["public"]["Enums"]["status_obra"];
+          uf?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -2627,6 +2690,545 @@ export type Database = {
           },
         ];
       };
+      rdo_assinaturas: {
+        Row: {
+          assinado_em: string;
+          assinatura: string;
+          cargo: string;
+          diario_id: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          papel: string;
+        };
+        Insert: {
+          assinado_em?: string;
+          assinatura: string;
+          cargo?: string;
+          diario_id: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+          papel: string;
+        };
+        Update: {
+          assinado_em?: string;
+          assinatura?: string;
+          cargo?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          papel?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_assinaturas_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_assinaturas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_atividades: {
+        Row: {
+          avanco_no_dia: number | null;
+          codigo_sequencia: string;
+          descricao: string;
+          diario_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          executou: boolean;
+          id: string;
+          local_id: string | null;
+          observacao: string;
+          ordem: number;
+          tarefa_id: string | null;
+        };
+        Insert: {
+          avanco_no_dia?: number | null;
+          codigo_sequencia?: string;
+          descricao: string;
+          diario_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          executou?: boolean;
+          id?: string;
+          local_id?: string | null;
+          observacao?: string;
+          ordem?: number;
+          tarefa_id?: string | null;
+        };
+        Update: {
+          avanco_no_dia?: number | null;
+          codigo_sequencia?: string;
+          descricao?: string;
+          diario_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          executou?: boolean;
+          id?: string;
+          local_id?: string | null;
+          observacao?: string;
+          ordem?: number;
+          tarefa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_atividades_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_atividades_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_atividades_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rdo_atividades_local_id_fkey";
+            columns: ["local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rdo_atividades_tarefa_id_fkey";
+            columns: ["tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_configuracoes: {
+        Row: {
+          chuva_impraticavel_mm: number;
+          empresa_id: string;
+          frentes_externas: string[];
+          tempestade_impraticavel: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          chuva_impraticavel_mm?: number;
+          empresa_id?: string;
+          frentes_externas?: string[];
+          tempestade_impraticavel?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          chuva_impraticavel_mm?: number;
+          empresa_id?: string;
+          frentes_externas?: string[];
+          tempestade_impraticavel?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_configuracoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_diarios: {
+        Row: {
+          clima: Json;
+          comentario_fiscal: string;
+          created_at: string;
+          criado_por: string | null;
+          data: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          fechado_em: string | null;
+          fechado_por: string | null;
+          horario_fim: string | null;
+          horario_inicio: string | null;
+          id: string;
+          justificativa_sem_efetivo: string;
+          numero: number;
+          observacoes_gerais: string;
+          status: string;
+          temp_max: number | null;
+          temp_min: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          clima?: Json;
+          comentario_fiscal?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          data: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          fechado_em?: string | null;
+          fechado_por?: string | null;
+          horario_fim?: string | null;
+          horario_inicio?: string | null;
+          id?: string;
+          justificativa_sem_efetivo?: string;
+          numero?: number;
+          observacoes_gerais?: string;
+          status?: string;
+          temp_max?: number | null;
+          temp_min?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          clima?: Json;
+          comentario_fiscal?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          data?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          fechado_em?: string | null;
+          fechado_por?: string | null;
+          horario_fim?: string | null;
+          horario_inicio?: string | null;
+          id?: string;
+          justificativa_sem_efetivo?: string;
+          numero?: number;
+          observacoes_gerais?: string;
+          status?: string;
+          temp_max?: number | null;
+          temp_min?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_diarios_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_diarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_efetivo: {
+        Row: {
+          diario_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          funcao: string;
+          horas: number | null;
+          id: string;
+          origem: string;
+          quantidade: number;
+        };
+        Insert: {
+          diario_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          funcao: string;
+          horas?: number | null;
+          id?: string;
+          origem?: string;
+          quantidade: number;
+        };
+        Update: {
+          diario_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          funcao?: string;
+          horas?: number | null;
+          id?: string;
+          origem?: string;
+          quantidade?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_efetivo_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_efetivo_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_efetivo_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_equipamentos: {
+        Row: {
+          descricao: string;
+          diario_id: string;
+          empresa_id: string;
+          id: string;
+          quantidade: number;
+          situacao: string;
+        };
+        Insert: {
+          descricao: string;
+          diario_id: string;
+          empresa_id?: string;
+          id?: string;
+          quantidade?: number;
+          situacao?: string;
+        };
+        Update: {
+          descricao?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          id?: string;
+          quantidade?: number;
+          situacao?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_equipamentos_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_equipamentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_fotos: {
+        Row: {
+          atividade_id: string | null;
+          caminho: string;
+          created_at: string;
+          diario_id: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          legenda: string;
+          local_id: string | null;
+        };
+        Insert: {
+          atividade_id?: string | null;
+          caminho: string;
+          created_at?: string;
+          diario_id: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          legenda?: string;
+          local_id?: string | null;
+        };
+        Update: {
+          atividade_id?: string | null;
+          caminho?: string;
+          created_at?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          legenda?: string;
+          local_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_fotos_atividade_id_fkey";
+            columns: ["atividade_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_atividades";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rdo_fotos_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_fotos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rdo_fotos_local_id_fkey";
+            columns: ["local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_materiais: {
+        Row: {
+          descricao: string;
+          diario_id: string;
+          empresa_id: string;
+          fornecedor: string;
+          id: string;
+          nota_fiscal: string;
+          quantidade: number | null;
+          unidade: string;
+        };
+        Insert: {
+          descricao: string;
+          diario_id: string;
+          empresa_id?: string;
+          fornecedor?: string;
+          id?: string;
+          nota_fiscal?: string;
+          quantidade?: number | null;
+          unidade?: string;
+        };
+        Update: {
+          descricao?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          fornecedor?: string;
+          id?: string;
+          nota_fiscal?: string;
+          quantidade?: number | null;
+          unidade?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_materiais_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_materiais_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_ocorrencias: {
+        Row: {
+          descricao: string;
+          diario_id: string;
+          empresa_id: string;
+          horario: string | null;
+          id: string;
+          impacto: string;
+          tipo: string;
+        };
+        Insert: {
+          descricao: string;
+          diario_id: string;
+          empresa_id?: string;
+          horario?: string | null;
+          id?: string;
+          impacto?: string;
+          tipo: string;
+        };
+        Update: {
+          descricao?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          horario?: string | null;
+          id?: string;
+          impacto?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_ocorrencias_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_ocorrencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rdo_reaberturas: {
+        Row: {
+          created_at: string;
+          diario_id: string;
+          empresa_id: string;
+          id: string;
+          motivo: string;
+          reaberto_por: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          diario_id: string;
+          empresa_id?: string;
+          id?: string;
+          motivo: string;
+          reaberto_por?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          diario_id?: string;
+          empresa_id?: string;
+          id?: string;
+          motivo?: string;
+          reaberto_por?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_reaberturas_empresa_id_diario_id_fkey";
+            columns: ["empresa_id", "diario_id"];
+            isOneToOne: false;
+            referencedRelation: "rdo_diarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "rdo_reaberturas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       respostas: {
         Row: {
           created_at: string;
@@ -3045,12 +3647,18 @@ export type Database = {
       };
       pode_ver_arquivo_at: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_arquivo_rdo: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_chamado: { Args: { p_chamado: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
         Returns: boolean;
       };
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
+      pode_ver_rdo: { Args: { p_diario: string }; Returns: boolean };
+      reabrir_rdo: {
+        Args: { p_diario: string; p_motivo: string };
+        Returns: undefined;
+      };
       registrar_pdf_fvs: {
         Args: { p_inspecao: string; p_path: string };
         Returns: undefined;

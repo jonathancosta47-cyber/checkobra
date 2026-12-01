@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, ChevronRight, FileBarChart, Plus } from "lucide-react";
+import { Building2, ChevronRight, FileBarChart, NotebookPen, Plus } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
 import { Etiqueta, Pagina, Progresso } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import { listarDiarios } from "@/lib/diario-store";
+import { dataBr, hojeLocal } from "@/lib/last-planner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,6 +63,7 @@ function Inicio() {
             <Plus className="h-5 w-5" aria-hidden /> Novo empreendimento
           </Link>
         )}
+        <RdoDeHoje />
         {erro && (
           <div className="obra-card space-y-2 p-4">
             <p role="alert" className="obra-alerta-erro">
@@ -164,5 +167,40 @@ function Inicio() {
         </Link>
       </div>
     </Pagina>
+  );
+}
+
+// Atalho "RDO de hoje" do empreendimento atual, com a situação do dia.
+function RdoDeHoje() {
+  const { atual } = useEmpreendimentos();
+  const hoje = hojeLocal();
+  const [status, setStatus] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!atual) return;
+    listarDiarios(atual.id, hoje, hoje)
+      .then((l) => setStatus(l[0]?.status ?? null))
+      .catch(() => setStatus(undefined));
+  }, [atual, hoje]);
+  if (!atual) return null;
+  return (
+    <Link to="/diario/hoje" className="obra-card flex min-h-16 items-center gap-3 p-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <NotebookPen className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-extrabold text-obra-grafite">RDO de hoje · {dataBr(hoje)}</span>
+        <span className="block truncate text-sm text-obra-suave">
+          {atual.nome} ·{" "}
+          {status === "fechado"
+            ? "Fechado"
+            : status === "rascunho"
+              ? "Em rascunho"
+              : status === null
+                ? "Não preenchido"
+                : "…"}
+        </span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+    </Link>
   );
 }

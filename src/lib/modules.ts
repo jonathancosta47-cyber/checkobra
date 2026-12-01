@@ -65,6 +65,16 @@ export const CONTRATO = {
   novoRotulo: "Novo contrato",
 } as const;
 export const emContratos = (pathname: string) => pathname.startsWith("/orcamento/contratos");
+// Diário de Obra (RDO): o + dentro do Diário abre o RDO de hoje ("hoje" vira a data na tela).
+export const DIARIO = {
+  lista: "/diario",
+  novo: "/diario/hoje",
+  novoRotulo: "RDO de hoje",
+} as const;
+export const emDiario = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === DIARIO.lista || p.startsWith(DIARIO.lista + "/");
+};
 export const emOrcamento = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === ORCAMENTO.lista || p.startsWith(ORCAMENTO.lista + "/");
@@ -125,6 +135,7 @@ export const destinoDoMais = (pathname: string) => {
   const m = moduloDaRota(pathname);
   if (m) return MODULOS[m].novo;
   if (emPlanejamento(pathname)) return PLANEJAMENTO.novo;
+  if (emDiario(pathname)) return DIARIO.novo;
   if (emContratos(pathname)) return CONTRATO.novo;
   return emOrcamento(pathname) ? ORCAMENTO.novo : null;
 };

@@ -4,6 +4,7 @@ import {
   Building2,
   Calculator,
   CalendarRange,
+  NotebookPen,
   Camera,
   ChevronRight,
   FileBarChart,
@@ -22,6 +23,7 @@ import {
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { listarChamadosComLocal } from "@/lib/assistencia-store";
+import { LocalizacaoEmpreendimento } from "@/components/LocalizacaoEmpreendimento";
 import { listDeliveries } from "@/lib/delivery-store";
 import { listarInspecoes } from "@/lib/fvs-store";
 import { gerencia } from "@/lib/fvs-db";
@@ -196,6 +198,8 @@ function Painel() {
           </p>
         )}
 
+        <LocalizacaoEmpreendimento empreendimentoId={emp.id} podeEditar={podeGerenciar} />
+
         <section aria-label="Módulos">
           <ul className="grid gap-3 sm:grid-cols-2">
             {(["at", "vistorias", "fvs"] as const).map((m) => {
@@ -229,6 +233,23 @@ function Painel() {
                 </li>
               );
             })}
+            <li>
+              <Link
+                to="/diario"
+                className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                  <NotebookPen className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold text-obra-grafite">Diário de obra</span>
+                  <span className="block text-sm font-bold text-obra-suave">
+                    RDO do dia, clima, efetivo e previsão
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+              </Link>
+            </li>
             <li>
               <Link
                 to="/planejamento"

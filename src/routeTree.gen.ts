@@ -17,17 +17,22 @@ import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
+import { Route as ApiClimaRouteImport } from './routes/api.clima'
 import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
+import { Route as ConfiguracoesDiarioRouteImport } from './routes/configuracoes.diario'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
 import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes.insumos'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
 import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
+import { Route as DiarioIndexRouteImport } from './routes/diario.index'
+import { Route as DiarioDataRouteImport } from './routes/diario.$data'
+import { Route as DiarioHojeRouteImport } from './routes/diario.hoje'
 import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
 import { Route as EntregasIndexRouteImport } from './routes/entregas.index'
 import { Route as EntregasIdRouteImport } from './routes/entregas.$id'
@@ -106,6 +111,11 @@ const AcompanharTokenRoute = AcompanharTokenRouteImport.update({
   path: '/acompanhar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiClimaRoute = ApiClimaRouteImport.update({
+  id: '/api/clima',
+  path: '/api/clima',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AtIndexRoute = AtIndexRouteImport.update({
   id: '/at/',
   path: '/at/',
@@ -132,6 +142,11 @@ const ConfiguracoesAssistenciaRoute =
     path: '/configuracoes/assistencia',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesDiarioRoute = ConfiguracoesDiarioRouteImport.update({
+  id: '/configuracoes/diario',
+  path: '/configuracoes/diario',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesEmpreiteirosRoute =
   ConfiguracoesEmpreiteirosRouteImport.update({
     id: '/configuracoes/empreiteiros',
@@ -162,6 +177,21 @@ const ConfiguracoesSequenciamentoRoute =
 const ConfiguracoesSinapiRoute = ConfiguracoesSinapiRouteImport.update({
   id: '/configuracoes/sinapi',
   path: '/configuracoes/sinapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioIndexRoute = DiarioIndexRouteImport.update({
+  id: '/diario/',
+  path: '/diario/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioDataRoute = DiarioDataRouteImport.update({
+  id: '/diario/$data',
+  path: '/diario/$data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioHojeRoute = DiarioHojeRouteImport.update({
+  id: '/diario/hoje',
+  path: '/diario/hoje',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmpreendimentosNovoRoute = EmpreendimentosNovoRouteImport.update({
@@ -366,15 +396,19 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -396,6 +430,7 @@ export interface FileRoutesByFullPath {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
+  '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
@@ -424,15 +459,19 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -454,6 +493,7 @@ export interface FileRoutesByTo {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at': typeof AtIndexRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
+  '/diario': typeof DiarioIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
   '/orcamento': typeof OrcamentoIndexRoute
@@ -483,15 +523,19 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -513,6 +557,7 @@ export interface FileRoutesById {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
+  '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
@@ -543,15 +588,19 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -573,6 +622,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at/'
     | '/configuracoes/'
+    | '/diario/'
     | '/entregas/'
     | '/fvs/'
     | '/orcamento/'
@@ -601,15 +651,19 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -631,6 +685,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at'
     | '/configuracoes'
+    | '/diario'
     | '/entregas'
     | '/fvs'
     | '/orcamento'
@@ -659,15 +714,19 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -689,6 +748,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at/'
     | '/configuracoes/'
+    | '/diario/'
     | '/entregas/'
     | '/fvs/'
     | '/orcamento/'
@@ -718,15 +778,19 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
   AcompanharTokenRoute: typeof AcompanharTokenRoute
+  ApiClimaRoute: typeof ApiClimaRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
+  ConfiguracoesDiarioRoute: typeof ConfiguracoesDiarioRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesInsumosRoute: typeof ConfiguracoesInsumosRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
   ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
+  DiarioDataRoute: typeof DiarioDataRoute
+  DiarioHojeRoute: typeof DiarioHojeRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
   EntregasIdRoute: typeof EntregasIdRoute
   EntregasNovaRoute: typeof EntregasNovaRoute
@@ -748,6 +812,7 @@ export interface RootRouteChildren {
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   AtIndexRoute: typeof AtIndexRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
+  DiarioIndexRoute: typeof DiarioIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
   OrcamentoIndexRoute: typeof OrcamentoIndexRoute
@@ -826,6 +891,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcompanharTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/clima': {
+      id: '/api/clima'
+      path: '/api/clima'
+      fullPath: '/api/clima'
+      preLoaderRoute: typeof ApiClimaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/at/': {
       id: '/at/'
       path: '/at'
@@ -859,6 +931,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/assistencia'
       fullPath: '/configuracoes/assistencia'
       preLoaderRoute: typeof ConfiguracoesAssistenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/diario': {
+      id: '/configuracoes/diario'
+      path: '/configuracoes/diario'
+      fullPath: '/configuracoes/diario'
+      preLoaderRoute: typeof ConfiguracoesDiarioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/empreiteiros': {
@@ -901,6 +980,27 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/sinapi'
       fullPath: '/configuracoes/sinapi'
       preLoaderRoute: typeof ConfiguracoesSinapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/': {
+      id: '/diario/'
+      path: '/diario'
+      fullPath: '/diario/'
+      preLoaderRoute: typeof DiarioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/$data': {
+      id: '/diario/$data'
+      path: '/diario/$data'
+      fullPath: '/diario/$data'
+      preLoaderRoute: typeof DiarioDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/hoje': {
+      id: '/diario/hoje'
+      path: '/diario/hoje'
+      fullPath: '/diario/hoje'
+      preLoaderRoute: typeof DiarioHojeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/empreendimentos/novo': {
@@ -1174,15 +1274,19 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
   AcompanharTokenRoute: AcompanharTokenRoute,
+  ApiClimaRoute: ApiClimaRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
+  ConfiguracoesDiarioRoute: ConfiguracoesDiarioRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesInsumosRoute: ConfiguracoesInsumosRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
   ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
+  DiarioDataRoute: DiarioDataRoute,
+  DiarioHojeRoute: DiarioHojeRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
   EntregasIdRoute: EntregasIdRoute,
   EntregasNovaRoute: EntregasNovaRoute,
@@ -1204,6 +1308,7 @@ const rootRouteChildren: RootRouteChildren = {
   VistoriasNovaRoute: VistoriasNovaRoute,
   AtIndexRoute: AtIndexRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
+  DiarioIndexRoute: DiarioIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
   OrcamentoIndexRoute: OrcamentoIndexRoute,

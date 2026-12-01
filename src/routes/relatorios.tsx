@@ -1,3 +1,5 @@
+import { MaoDeObraRelatorio } from "@/components/MaoDeObraRelatorio";
+import { hojeLocal } from "@/lib/last-planner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FileDown } from "lucide-react";
@@ -123,6 +125,9 @@ function ListaRelatorios({ emp }: { emp: Empreendimento }) {
           </button>
         )}
       </section>
+      <div className="mt-4">
+        <MaoDeObraRelatorio empreendimentoId={emp.id} de={de} ate={ate} hoje={hojeLocal()} />
+      </div>
 
       {erroOS && (modulo === "todos" || modulo === "at") && (
         <p role="alert" className="obra-alerta-erro mt-4">

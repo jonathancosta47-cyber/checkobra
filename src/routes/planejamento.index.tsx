@@ -1,4 +1,5 @@
 import { caminhoDoLocal, nomeDoCaminho } from "@/lib/empreendimentos";
+import { ClimaNoPlanejar } from "@/components/ClimaNoPlanejar";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { CalendarRange, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
@@ -122,6 +123,11 @@ function Planejador({ emp }: { emp: Empreendimento }) {
         )
       ) : (
         <div className="mt-4">
+          {aba === "painel" && (
+            <div className="mb-4">
+              <ClimaNoPlanejar empreendimentoId={emp.id} tarefas={dados.tarefas} hoje={hoje} />
+            </div>
+          )}
           {aba === "painel" && (
             <PainelLastPlanner
               tarefas={dados.tarefas}
