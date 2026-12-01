@@ -240,6 +240,49 @@ export class Visualizador {
     await this.fragments.core.update(true);
   }
 
+  // ───────────── cores (Colorir por) ─────────────
+
+  // Nome + tipo (para o mapa categoria → atividade) e GlobalId dos elementos, em lotes.
+  async nomesEGuids(modeloId: string, ids: number[]) {
+    const m = this.fragments.list.get(modeloId);
+    if (!m || !ids.length) return { nomes: [] as string[], guids: [] as string[] };
+    const nomes: string[] = [];
+    for (let i = 0; i < ids.length; i += 2000) {
+      const lote = (await m.getItemsData(ids.slice(i, i + 2000), {
+        attributesDefault: false,
+        attributes: ["Name", "ObjectType"],
+        relationsDefault: { attributes: false, relations: false },
+      })) as DadosItem[];
+      for (const d of lote) {
+        const v = (k: string) => {
+          const a = d[k];
+          return a && !Array.isArray(a) ? String(a.value ?? "") : "";
+        };
+        nomes.push(`${v("Name")} ${v("ObjectType")}`.trim());
+      }
+    }
+    const guids = (await m.getGuidsByLocalIds(ids)).map((g) => g ?? "");
+    return { nomes, guids };
+  }
+
+  async colorir(modeloId: string, grupos: Map<string, number[]>, fantasma: number[] = []) {
+    const m = this.fragments.list.get(modeloId);
+    if (!m) return;
+    await m.resetColor(undefined);
+    await m.resetOpacity(undefined);
+    for (const [cor, ids] of grupos) if (ids.length) await m.setColor(ids, new THREE.Color(cor));
+    if (fantasma.length) await m.setOpacity(fantasma, 0.12);
+    await this.fragments.core.update(true);
+  }
+
+  async limparCores() {
+    for (const [, m] of this.fragments.list) {
+      await m.resetColor(undefined);
+      await m.resetOpacity(undefined);
+    }
+    await this.fragments.core.update(true);
+  }
+
   // ───────────── ferramentas ─────────────
 
   usarFerramenta(f: Ferramenta) {

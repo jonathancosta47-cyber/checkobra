@@ -30,6 +30,8 @@ import {
 } from "@/lib/bim";
 import type { InfoModelo, Selecao, Visualizador, Vista } from "@/lib/bim-visualizador";
 import { baixarArquivo as baixarBlob } from "@/lib/pdf";
+import { hojeLocal } from "@/lib/last-planner";
+import { ColorirPor } from "@/components/bim/ColorirPor";
 
 interface Carga {
   fase: "baixando" | "abrindo" | "pronto" | "erro";
@@ -317,6 +319,11 @@ export default function VisualizadorBim({
               </label>
             )}
           </div>
+        )}
+
+        {/* colorir por (Last Planner 4D, FVS, AT, orçamento) */}
+        {prontos.length > 0 && ferramenta !== "medir" && (
+          <ColorirPor viz={v} modelos={prontos} infos={infos} hoje={hojeLocal()} />
         )}
 
         {/* medida */}
