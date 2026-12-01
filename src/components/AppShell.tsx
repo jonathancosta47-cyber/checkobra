@@ -56,6 +56,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
+  ["/bim/", "Modelo 3D"],
+  ["/bim", "Modelos 3D"],
   ["/diario/", "Diário de obra"],
   ["/diario", "Diário de obra"],
   ["/orcamento/novo", "Novo orçamento"],
@@ -72,6 +74,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/assistencia", "Assistência técnica"],
   ["/configuracoes/diario", "Diário de obra"],
   ["/configuracoes/causas", "Causas de atraso"],
+  ["/configuracoes/bim", "BIM"],
   ["/configuracoes/padrao", "Modelos padrão"],
   ["/configuracoes/importacoes/cronograma", "Importar cronograma"],
   ["/configuracoes/importacoes/sinapi", "Importar base SINAPI"],
@@ -86,7 +89,11 @@ const TITULOS: [prefixo: string, titulo: string][] = [
 ];
 // Rotas /empreendimentos/<id>/estrutura e /empreendimentos/<id>
 const TITULO_EMPREENDIMENTO = (p: string) =>
-  p.endsWith("/estrutura") ? "Estrutura" : "Empreendimento";
+  p.endsWith("/estrutura")
+    ? "Estrutura"
+    : p.endsWith("/modelos")
+      ? "Modelos BIM"
+      : "Empreendimento";
 export function tituloDaRota(pathname: string) {
   const p = pathname.replace(/\/+$/, "") || "/";
   const hit = TITULOS.find(([pre]) =>

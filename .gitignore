@@ -36,3 +36,6 @@ supabase/.temp/
 .env
 .env.*
 !.env.example
+
+# web-ifc (copiado de node_modules no predev/prebuild)
+public/web-ifc/

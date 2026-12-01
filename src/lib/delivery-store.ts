@@ -43,7 +43,7 @@ export async function saveDelivery(d: Delivery, vinculo: VinculoVistoria) {
   const { error } = await supabase.from("delivery_inspections").upsert(
     {
       id: d.id,
-      data: d as unknown as Json,
+      data: d as unknown as NonNullable<Json>,
       empreendimento_id: vinculo.empreendimentoId,
       local_id: vinculo.localId,
       updated_at: new Date().toISOString(),

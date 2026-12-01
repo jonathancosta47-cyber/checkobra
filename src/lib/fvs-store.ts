@@ -273,7 +273,7 @@ export async function reabrirInspecao(id: string) {
 export async function salvarAssinaturas(id: string, assinaturas: Assinatura[]) {
   const { data, error } = await supabase
     .from("inspecoes")
-    .update({ assinaturas: assinaturas as unknown as Json })
+    .update({ assinaturas: assinaturas as unknown as NonNullable<Json> })
     .eq("id", id)
     .select("id");
   falhou(error);

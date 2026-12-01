@@ -1,0 +1,211 @@
+// Enviar IFC (admin/engenheiro): valida o arquivo, cria a revisão, envia o .ifc (retomável),
+// converte em Fragments num Web Worker e envia o .frag. Se a conversão falhar, guarda o erro
+// e permite tentar de novo (com o arquivo ainda aberto ou baixando o IFC já enviado).
+import { useRef, useState } from "react";
+import { FileUp, X } from "lucide-react";
+import { usePerfil } from "@/components/PerfilContext";
+import {
+  DISCIPLINAS,
+  formatarTamanho,
+  lerSchemaIfc,
+  limiteEnvioBytes,
+  nomeSugerido,
+  pareceIfc,
+  progressoTotal,
+  ROTULO_FASE,
+  validarArquivoIfc,
+  type Disciplina,
+  type FaseEnvio,
+} from "@/lib/bim";
+import { atualizarModelo, criarModelo, enviarArquivo, type ModeloBim } from "@/lib/bim-store";
+import { converterEEnviar, type Progresso } from "@/lib/bim-envio";
+
+const LIMITE = limiteEnvioBytes(import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined);
+
+export function EnvioModelo({
+  empreendimentoId,
+  revisaoDe,
+  onFim,
+  onCancelar,
+}: {
+  empreendimentoId: string;
+  revisaoDe?: { grupoId: string; nome: string; disciplina: string; proxima: string };
+  onFim: () => void;
+  onCancelar: () => void;
+}) {
+  const perfil = usePerfil();
+  const entrada = useRef<HTMLInputElement>(null);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [schema, setSchema] = useState<string | null>(null);
+  const [nome, setNome] = useState(revisaoDe?.nome ?? "");
+  const [disciplina, setDisciplina] = useState<Disciplina>(
+    (revisaoDe?.disciplina as Disciplina) ?? "arquitetura",
+  );
+  const [revisao, setRevisao] = useState(revisaoDe?.proxima ?? "R00");
+  const [erro, setErro] = useState("");
+  const [prog, setProg] = useState<Progresso | null>(null);
+  const [modelo, setModelo] = useState<ModeloBim | null>(null);
+  const ocupado = !!prog && prog.fase !== "erro" && prog.fase !== "pronto";
+
+  const escolher = async (f: File | undefined) => {
+    setErro("");
+    setArquivo(null);
+    if (!f) return;
+    const p = validarArquivoIfc(f.name, f.size, LIMITE);
+    if (p) return setErro(p);
+    const inicio = await f.slice(0, 4096).text();
+    if (!pareceIfc(inicio))
+      return setErro("O arquivo não parece um IFC válido (cabeçalho ISO-10303-21 ausente).");
+    setSchema(lerSchemaIfc(inicio));
+    setArquivo(f);
+    if (!revisaoDe && !nome.trim()) setNome(nomeSugerido(f.name));
+  };
+
+  const enviar = async () => {
+    if (!arquivo) return;
+    if (!nome.trim()) return setErro("Dê um nome ao modelo.");
+    if (!revisao.trim()) return setErro("Informe a revisão.");
+    setErro("");
+    try {
+      setProg({ fase: "validando", fracao: 1 });
+      const bytes = await arquivo.arrayBuffer();
+      const m =
+        modelo ??
+        (await criarModelo({
+          empreendimentoId,
+          nome,
+          disciplina,
+          revisao,
+          tamanho: arquivo.size,
+          enviadoPor: perfil.id,
+          ...(revisaoDe ? { grupoId: revisaoDe.grupoId } : {}),
+        }));
+      setModelo(m);
+      let atual = m;
+      if (!m.arquivo_ifc_path) {
+        setProg({ fase: "enviando_ifc", fracao: 0 });
+        const caminho = await enviarArquivo(m, "ifc", arquivo, (f) =>
+          setProg({ fase: "enviando_ifc", fracao: f }),
+        );
+        atual = await atualizarModelo(m.id, {
+          arquivo_ifc_path: caminho,
+          schema_ifc: (schema as "IFC2X3" | "IFC4" | "IFC4X3" | null) ?? null,
+          status: "convertendo",
+        });
+        setModelo(atual);
+      }
+      await converterEEnviar(atual, bytes, setProg);
+      onFim();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setProg({ fase: "erro", fracao: 0, mensagem: msg });
+      if (/duplicate|unique/i.test(msg)) setErro("Já existe essa revisão para este modelo.");
+    }
+  };
+
+  const total = prog ? progressoTotal(prog.fase, prog.fracao) : 0;
+  return (
+    <section className="obra-card space-y-3 p-4" aria-label="Enviar IFC">
+      <div className="flex items-center justify-between">
+        <h2 className="font-extrabold text-obra-grafite">
+          {revisaoDe ? `Nova revisão — ${revisaoDe.nome}` : "Enviar modelo IFC"}
+        </h2>
+        {!ocupado && (
+          <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onCancelar}>
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        )}
+      </div>
+      <input
+        ref={entrada}
+        type="file"
+        accept=".ifc"
+        className="hidden"
+        onChange={(e) => void escolher(e.target.files?.[0])}
+      />
+      <button
+        type="button"
+        className="obra-btn-claro w-full"
+        disabled={ocupado || !!modelo}
+        onClick={() => entrada.current?.click()}
+      >
+        <FileUp className="h-5 w-5" aria-hidden />
+        {arquivo ? `${arquivo.name} · ${formatarTamanho(arquivo.size)}` : "Escolher arquivo .ifc"}
+      </button>
+      <p className="text-xs text-obra-suave">
+        Limite de envio: {formatarTamanho(LIMITE)} por arquivo (plano do Supabase).
+        {schema && ` Schema detectado: ${schema}.`}
+      </p>
+      {!revisaoDe && (
+        <>
+          <label className="obra-label">
+            Nome
+            <input
+              className="obra-input mt-1"
+              value={nome}
+              disabled={ocupado || !!modelo}
+              onChange={(e) => setNome(e.target.value)}
+            />
+          </label>
+          <label className="obra-label">
+            Disciplina
+            <select
+              className="obra-input mt-1"
+              value={disciplina}
+              disabled={ocupado || !!modelo}
+              onChange={(e) => setDisciplina(e.target.value as Disciplina)}
+            >
+              {DISCIPLINAS.map((d) => (
+                <option key={d.v} value={d.v}>
+                  {d.l}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      <label className="obra-label">
+        Revisão
+        <input
+          className="obra-input mt-1"
+          value={revisao}
+          disabled={ocupado || !!modelo}
+          onChange={(e) => setRevisao(e.target.value)}
+        />
+      </label>
+      {prog && (
+        <div className="space-y-1" role="status">
+          <div className="flex justify-between text-sm font-bold text-obra-grafite">
+            <span>{prog.fase === "erro" ? "Falhou" : ROTULO_FASE[prog.fase]}</span>
+            {prog.fase !== "erro" && <span className="tabular-nums">{total}%</span>}
+          </div>
+          <div className="h-3 overflow-hidden rounded-full bg-obra-fundo">
+            <div
+              className={`h-full rounded-full transition-all ${prog.fase === "erro" ? "bg-obra-nc" : "bg-obra-laranja"}`}
+              style={{ width: `${prog.fase === "erro" ? 100 : total}%` }}
+            />
+          </div>
+          {prog.mensagem && (
+            <p className={`text-xs ${prog.fase === "erro" ? "text-obra-nc" : "text-obra-suave"}`}>
+              {prog.mensagem}
+            </p>
+          )}
+          {ocupado && <p className="text-xs text-obra-suave">Não feche esta tela até terminar.</p>}
+        </div>
+      )}
+      {erro && (
+        <p role="alert" className="obra-alerta-erro">
+          {erro}
+        </p>
+      )}
+      <button
+        type="button"
+        className="obra-btn w-full"
+        disabled={!arquivo || ocupado}
+        onClick={() => void enviar()}
+      >
+        {prog?.fase === "erro" ? "Tentar de novo" : ocupado ? "Enviando…" : "Enviar e converter"}
+      </button>
+    </section>
+  );
+}

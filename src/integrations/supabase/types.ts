@@ -43,7 +43,7 @@ export type Database = {
           aceite_nome: string;
           canal: string;
           causa: string | null;
-          checklist: Json;
+          checklist: NonNullable<Json>;
           codigo_sequencia: string;
           concluido_em: string | null;
           created_at: string;
@@ -89,6 +89,7 @@ export type Database = {
           visita_agendada_para: string | null;
           vistoriado_em: string | null;
         };
+        ComputedFields: never;
         Insert: {
           aberto_em?: string;
           abertura_assinatura?: string | null;
@@ -98,7 +99,7 @@ export type Database = {
           aceite_nome?: string;
           canal?: string;
           causa?: string | null;
-          checklist?: Json;
+          checklist?: NonNullable<Json>;
           codigo_sequencia?: string;
           concluido_em?: string | null;
           created_at?: string;
@@ -153,7 +154,7 @@ export type Database = {
           aceite_nome?: string;
           canal?: string;
           causa?: string | null;
-          checklist?: Json;
+          checklist?: NonNullable<Json>;
           codigo_sequencia?: string;
           concluido_em?: string | null;
           created_at?: string;
@@ -261,6 +262,7 @@ export type Database = {
           updated_at: string;
           valor: number;
         };
+        ComputedFields: never;
         Insert: {
           aprovada_em?: string | null;
           aprovada_por?: string | null;
@@ -337,17 +339,18 @@ export type Database = {
           empreiteiro: number;
           empresa_id: string;
           mao_de_obra: number;
-          materiais: Json;
+          materiais: NonNullable<Json>;
           material: number;
           observacao: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           chamado_id: string;
           empreiteiro?: number;
           empresa_id?: string;
           mao_de_obra?: number;
-          materiais?: Json;
+          materiais?: NonNullable<Json>;
           material?: number;
           observacao?: string;
           updated_at?: string;
@@ -357,7 +360,7 @@ export type Database = {
           empreiteiro?: number;
           empresa_id?: string;
           mao_de_obra?: number;
-          materiais?: Json;
+          materiais?: NonNullable<Json>;
           material?: number;
           observacao?: string;
           updated_at?: string;
@@ -392,6 +395,7 @@ export type Database = {
           status_para: string | null;
           tipo: string;
         };
+        ComputedFields: never;
         Insert: {
           autor_id?: string | null;
           chamado_id: string;
@@ -439,6 +443,7 @@ export type Database = {
           empresa_id: string;
           nome: string;
         };
+        ComputedFields: never;
         Insert: {
           data: string;
           empresa_id?: string;
@@ -471,6 +476,7 @@ export type Database = {
           id: string;
           legenda: string;
         };
+        ComputedFields: never;
         Insert: {
           caminho: string;
           chamado_id: string;
@@ -524,6 +530,7 @@ export type Database = {
           prazo_anos: number;
           sistema_id: string;
         };
+        ComputedFields: never;
         Insert: {
           empreendimento_id: string;
           empresa_id?: string;
@@ -573,6 +580,7 @@ export type Database = {
           revisado: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           codigos_sequencia?: string[];
@@ -617,6 +625,7 @@ export type Database = {
           solucao_valor: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           atendimento_unidade: string;
           atendimento_valor: number;
@@ -645,10 +654,233 @@ export type Database = {
           },
         ];
       };
+      bim_mapa_categorias: {
+        Row: {
+          atividade_codigo: string;
+          categoria_ifc: string;
+          empresa_id: string;
+          id: string;
+          ordem: number;
+          palavras: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atividade_codigo: string;
+          categoria_ifc: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          palavras?: string;
+          updated_at?: string;
+        };
+        Update: {
+          atividade_codigo?: string;
+          categoria_ifc?: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          palavras?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_mapa_categorias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bim_modelos: {
+        Row: {
+          arquivo_frag_path: string | null;
+          arquivo_ifc_path: string | null;
+          created_at: string;
+          disciplina: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          grupo_id: string;
+          id: string;
+          mensagem_erro: string;
+          nome: string;
+          revisao: string;
+          schema_ifc: string | null;
+          status: string;
+          tamanho: number;
+          tamanho_frag: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_frag_path?: string | null;
+          arquivo_ifc_path?: string | null;
+          created_at?: string;
+          disciplina?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          grupo_id: string;
+          id?: string;
+          mensagem_erro?: string;
+          nome: string;
+          revisao?: string;
+          schema_ifc?: string | null;
+          status?: string;
+          tamanho?: number;
+          tamanho_frag?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          arquivo_frag_path?: string | null;
+          arquivo_ifc_path?: string | null;
+          created_at?: string;
+          disciplina?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          grupo_id?: string;
+          id?: string;
+          mensagem_erro?: string;
+          nome?: string;
+          revisao?: string;
+          schema_ifc?: string | null;
+          status?: string;
+          tamanho?: number;
+          tamanho_frag?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_modelos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "bim_modelos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bim_pavimentos: {
+        Row: {
+          elevacao: number | null;
+          empresa_id: string;
+          global_id: string;
+          id: string;
+          local_id: string | null;
+          modelo_id: string;
+          nome_ifc: string;
+          storey_local_id: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          elevacao?: number | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          local_id?: string | null;
+          modelo_id: string;
+          nome_ifc?: string;
+          storey_local_id: number;
+          updated_at?: string;
+        };
+        Update: {
+          elevacao?: number | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          local_id?: string | null;
+          modelo_id?: string;
+          nome_ifc?: string;
+          storey_local_id?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_pavimentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bim_pavimentos_empresa_id_modelo_id_fkey";
+            columns: ["empresa_id", "modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "bim_modelos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "bim_pavimentos_local_id_fkey";
+            columns: ["local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bim_vinculos: {
+        Row: {
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          global_id: string;
+          id: string;
+          modelo_id: string;
+          ref_id: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          global_id: string;
+          id?: string;
+          modelo_id: string;
+          ref_id: string;
+          tipo: string;
+        };
+        Update: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          modelo_id?: string;
+          ref_id?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_vinculos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bim_vinculos_empresa_id_modelo_id_fkey";
+            columns: ["empresa_id", "modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "bim_modelos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       clima_cache: {
         Row: {
           chave: string;
-          dados: Json;
+          dados: NonNullable<Json>;
           data: string | null;
           empreendimento_id: string;
           empresa_id: string;
@@ -657,9 +889,10 @@ export type Database = {
           obtido_em: string;
           tipo: string;
         };
+        ComputedFields: never;
         Insert: {
           chave: string;
-          dados: Json;
+          dados: NonNullable<Json>;
           data?: string | null;
           empreendimento_id: string;
           empresa_id?: string;
@@ -670,7 +903,7 @@ export type Database = {
         };
         Update: {
           chave?: string;
-          dados?: Json;
+          dados?: NonNullable<Json>;
           data?: string | null;
           empreendimento_id?: string;
           empresa_id?: string;
@@ -707,6 +940,7 @@ export type Database = {
           proprio_id: string | null;
           sinapi_codigo: string;
         };
+        ComputedFields: never;
         Insert: {
           coeficiente: number;
           composicao_id: string;
@@ -762,6 +996,7 @@ export type Database = {
           quantidade_anterior: number | null;
           quantidade_nova: number;
         };
+        ComputedFields: never;
         Insert: {
           aditivo_id: string;
           empresa_id?: string;
@@ -821,6 +1056,7 @@ export type Database = {
           numero: number;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           aplicado_em?: string | null;
           aplicado_por?: string | null;
@@ -877,6 +1113,7 @@ export type Database = {
           quantidade: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           contrato_id: string;
           created_at?: string;
@@ -940,6 +1177,7 @@ export type Database = {
           termino: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativado_em?: string | null;
           created_at?: string;
@@ -1017,6 +1255,7 @@ export type Database = {
           id: string;
           papel: Database["public"]["Enums"]["papel_usuario"];
         };
+        ComputedFields: never;
         Insert: {
           aceito_em?: string | null;
           created_at?: string;
@@ -1048,7 +1287,7 @@ export type Database = {
       delivery_inspections: {
         Row: {
           created_at: string;
-          data: Json;
+          data: NonNullable<Json>;
           empreendimento_id: string;
           empresa_id: string;
           id: string;
@@ -1056,9 +1295,10 @@ export type Database = {
           owner_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
-          data: Json;
+          data: NonNullable<Json>;
           empreendimento_id: string;
           empresa_id?: string;
           id?: string;
@@ -1068,7 +1308,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          data?: Json;
+          data?: NonNullable<Json>;
           empreendimento_id?: string;
           empresa_id?: string;
           id?: string;
@@ -1108,6 +1348,7 @@ export type Database = {
           liberado_por: string | null;
           perfil_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           empreendimento_id: string;
@@ -1163,6 +1404,7 @@ export type Database = {
           uf: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           area_construida?: number | null;
           cidade?: string;
@@ -1219,6 +1461,7 @@ export type Database = {
           telefone: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           cnpj?: string | null;
@@ -1263,6 +1506,7 @@ export type Database = {
           nome: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           cnpj?: string | null;
           created_at?: string;
@@ -1293,6 +1537,7 @@ export type Database = {
           resposta_id: string;
           storage_path: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           empreendimento_id: string;
@@ -1368,8 +1613,9 @@ export type Database = {
           importado_por: string | null;
           orcamento_id: string | null;
           tipo: string;
-          totais: Json;
+          totais: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           arquivo?: string;
           created_at?: string;
@@ -1380,7 +1626,7 @@ export type Database = {
           importado_por?: string | null;
           orcamento_id?: string | null;
           tipo: string;
-          totais?: Json;
+          totais?: NonNullable<Json>;
         };
         Update: {
           arquivo?: string;
@@ -1392,7 +1638,7 @@ export type Database = {
           importado_por?: string | null;
           orcamento_id?: string | null;
           tipo?: string;
-          totais?: Json;
+          totais?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -1420,7 +1666,7 @@ export type Database = {
       };
       inspecoes: {
         Row: {
-          assinaturas: Json;
+          assinaturas: NonNullable<Json>;
           concluida_em: string | null;
           created_at: string;
           empreendimento_id: string;
@@ -1439,8 +1685,9 @@ export type Database = {
           tarefa_id: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          assinaturas?: Json;
+          assinaturas?: NonNullable<Json>;
           concluida_em?: string | null;
           created_at?: string;
           empreendimento_id: string;
@@ -1460,7 +1707,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          assinaturas?: Json;
+          assinaturas?: NonNullable<Json>;
           concluida_em?: string | null;
           created_at?: string;
           empreendimento_id?: string;
@@ -1553,6 +1800,7 @@ export type Database = {
           unidade: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           categoria?: string;
@@ -1631,6 +1879,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_local"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           empreendimento_id: string;
@@ -1688,6 +1937,7 @@ export type Database = {
           registrado_por: string | null;
           tarefa_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           data?: string;
@@ -1734,6 +1984,7 @@ export type Database = {
           ordem: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           empresa_id?: string;
@@ -1765,15 +2016,16 @@ export type Database = {
           empreendimento_id: string;
           empresa_id: string;
           orcamento_peso_id: string | null;
-          pesos_anteriores: Json;
+          pesos_anteriores: NonNullable<Json>;
           pesos_aplicados_em: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           empreendimento_id: string;
           empresa_id?: string;
           orcamento_peso_id?: string | null;
-          pesos_anteriores?: Json;
+          pesos_anteriores?: NonNullable<Json>;
           pesos_aplicados_em?: string | null;
           updated_at?: string;
         };
@@ -1781,7 +2033,7 @@ export type Database = {
           empreendimento_id?: string;
           empresa_id?: string;
           orcamento_peso_id?: string | null;
-          pesos_anteriores?: Json;
+          pesos_anteriores?: NonNullable<Json>;
           pesos_aplicados_em?: string | null;
           updated_at?: string;
         };
@@ -1821,6 +2073,7 @@ export type Database = {
           importadas: number;
           total: number;
         };
+        ComputedFields: never;
         Insert: {
           arquivo?: string;
           created_at?: string;
@@ -1875,6 +2128,7 @@ export type Database = {
           tipo: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           concluida_em?: string | null;
           created_at?: string;
@@ -1933,6 +2187,7 @@ export type Database = {
           semana_inicio: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           criado_por?: string | null;
@@ -2002,6 +2257,7 @@ export type Database = {
           termino: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           acao_corretiva?: string;
           agrupador?: string;
@@ -2114,6 +2370,7 @@ export type Database = {
           nome: string;
           tipo: string;
         };
+        ComputedFields: never;
         Insert: {
           caminho: string;
           created_at?: string;
@@ -2175,6 +2432,7 @@ export type Database = {
           quantidade_sugerida: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           contrato_item_id: string;
           created_at?: string;
@@ -2245,6 +2503,7 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           aprovada_em?: string | null;
           aprovada_por?: string | null;
@@ -2323,6 +2582,7 @@ export type Database = {
           texto: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           criterio?: string;
@@ -2378,6 +2638,7 @@ export type Database = {
           updated_at: string;
           versao: number;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           atual?: boolean;
@@ -2435,6 +2696,7 @@ export type Database = {
           verificada_em: string | null;
           verificada_por: string | null;
         };
+        ComputedFields: never;
         Insert: {
           aberta_por?: string | null;
           created_at?: string;
@@ -2514,6 +2776,7 @@ export type Database = {
           unidade: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           agrupador?: string;
           bdi_percentual?: number | null;
@@ -2601,6 +2864,7 @@ export type Database = {
           updated_at: string;
           versao: number;
         };
+        ComputedFields: never;
         Insert: {
           aprovado_em?: string | null;
           bdi_percentual?: number;
@@ -2689,6 +2953,7 @@ export type Database = {
           valor_pago: number | null;
           vencimento: string;
         };
+        ComputedFields: never;
         Insert: {
           comprovante_caminho?: string | null;
           contrato_id: string;
@@ -2770,6 +3035,7 @@ export type Database = {
           papel: Database["public"]["Enums"]["papel_usuario"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           created_at?: string;
@@ -2809,6 +3075,7 @@ export type Database = {
           nome: string;
           papel: string;
         };
+        ComputedFields: never;
         Insert: {
           assinado_em?: string;
           assinatura: string;
@@ -2861,6 +3128,7 @@ export type Database = {
           ordem: number;
           tarefa_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           avanco_no_dia?: number | null;
           codigo_sequencia?: string;
@@ -2935,6 +3203,7 @@ export type Database = {
           tempestade_impraticavel: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           chuva_impraticavel_mm?: number;
           empresa_id?: string;
@@ -2961,7 +3230,7 @@ export type Database = {
       };
       rdo_diarios: {
         Row: {
-          clima: Json;
+          clima: NonNullable<Json>;
           comentario_fiscal: string;
           created_at: string;
           criado_por: string | null;
@@ -2981,8 +3250,9 @@ export type Database = {
           temp_min: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          clima?: Json;
+          clima?: NonNullable<Json>;
           comentario_fiscal?: string;
           created_at?: string;
           criado_por?: string | null;
@@ -3003,7 +3273,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          clima?: Json;
+          clima?: NonNullable<Json>;
           comentario_fiscal?: string;
           created_at?: string;
           criado_por?: string | null;
@@ -3051,6 +3321,7 @@ export type Database = {
           origem: string;
           quantidade: number;
         };
+        ComputedFields: never;
         Insert: {
           diario_id: string;
           empreiteiro_id?: string | null;
@@ -3104,6 +3375,7 @@ export type Database = {
           quantidade: number;
           situacao: string;
         };
+        ComputedFields: never;
         Insert: {
           descricao: string;
           diario_id: string;
@@ -3149,6 +3421,7 @@ export type Database = {
           legenda: string;
           local_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           atividade_id?: string | null;
           caminho: string;
@@ -3213,6 +3486,7 @@ export type Database = {
           quantidade: number | null;
           unidade: string;
         };
+        ComputedFields: never;
         Insert: {
           descricao: string;
           diario_id: string;
@@ -3260,6 +3534,7 @@ export type Database = {
           impacto: string;
           tipo: string;
         };
+        ComputedFields: never;
         Insert: {
           descricao: string;
           diario_id: string;
@@ -3304,6 +3579,7 @@ export type Database = {
           motivo: string;
           reaberto_por: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           diario_id: string;
@@ -3352,6 +3628,7 @@ export type Database = {
           texto: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           criterio?: string;
@@ -3417,6 +3694,7 @@ export type Database = {
           ordem: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           codigo: string;
@@ -3469,6 +3747,7 @@ export type Database = {
           por_pavimento: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           ativo?: boolean;
           descricao?: string;
@@ -3509,6 +3788,7 @@ export type Database = {
           referencia_id: string;
           tipo: string;
         };
+        ComputedFields: never;
         Insert: {
           coeficiente: number;
           composicao_codigo: string;
@@ -3550,6 +3830,7 @@ export type Database = {
           referencia_id: string;
           unidade: string;
         };
+        ComputedFields: never;
         Insert: {
           codigo: string;
           custo_equipamento?: number | null;
@@ -3595,6 +3876,7 @@ export type Database = {
           referencia_id: string;
           unidade: string;
         };
+        ComputedFields: never;
         Insert: {
           classe?: string;
           codigo: string;
@@ -3638,6 +3920,7 @@ export type Database = {
           total_itens: number;
           uf: string;
         };
+        ComputedFields: never;
         Insert: {
           arquivo?: string;
           desonerado: boolean;
@@ -3669,6 +3952,7 @@ export type Database = {
           created_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           user_id: string;
@@ -3735,13 +4019,13 @@ export type Database = {
         Returns: number;
       };
       meu_papel: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Database["public"]["Enums"]["papel_usuario"];
       };
-      minha_empresa_id: { Args: never; Returns: string };
+      minha_empresa_id: { Args: Record<PropertyKey, never>; Returns: string };
       nome_do_local: { Args: { p_local: string }; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
-      novo_token_publico: { Args: never; Returns: string };
+      novo_token_publico: { Args: Record<PropertyKey, never>; Returns: string };
       orcamento_item_em_contrato: { Args: { p_item: string }; Returns: string };
       orcamentos_da_referencia: { Args: { p_ref: string }; Returns: Json };
       pode_editar_arquivo_medicao: {
@@ -3754,6 +4038,7 @@ export type Database = {
         Returns: boolean;
       };
       pode_ver_arquivo_at: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_arquivo_bim: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_rdo: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_chamado: { Args: { p_chamado: string }; Returns: boolean };
@@ -3762,6 +4047,7 @@ export type Database = {
         Returns: boolean;
       };
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
+      pode_ver_modelo_bim: { Args: { p_modelo: string }; Returns: boolean };
       pode_ver_rdo: { Args: { p_diario: string }; Returns: boolean };
       reabrir_rdo: {
         Args: { p_diario: string; p_motivo: string };
@@ -3794,7 +4080,7 @@ export type Database = {
         Args: { p_atividades: Json; p_frentes: Json };
         Returns: undefined;
       };
-      sou_super_admin: { Args: never; Returns: boolean };
+      sou_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       tem_papel: {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };
         Returns: boolean;

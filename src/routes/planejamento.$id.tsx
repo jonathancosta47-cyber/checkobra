@@ -1,5 +1,6 @@
 import { listarDiarios } from "@/lib/diario-store";
 import { CamposAtraso } from "@/components/CamposAtraso";
+import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { useCadastrosAtraso } from "@/components/cadastros-atraso";
 import { salvarAtraso } from "@/lib/reuniao-store";
 import { datasImpraticaveis, sugerirCausaClima } from "@/lib/diario-integracoes";
@@ -180,6 +181,13 @@ function Detalhe({
       <Avanco tarefa={t} previsto={prev} hoje={hoje} onTarefa={onTarefa} />
 
       {naoCumprida(t, hoje) && <Causa tarefa={t} onTarefa={onTarefa} />}
+
+      <VerNoModelo
+        empreendimentoId={t.empreendimento_id}
+        localId={t.local_id}
+        tipo="tarefa"
+        refId={t.id}
+      />
 
       <Restricoes
         tarefa={t}

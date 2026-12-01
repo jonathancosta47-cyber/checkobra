@@ -21,8 +21,11 @@ import { Route as ApiClimaRouteImport } from './routes/api.clima'
 import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
+import { Route as BimIndexRouteImport } from './routes/bim.index'
+import { Route as BimModeloIdRouteImport } from './routes/bim.$modeloId'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
+import { Route as ConfiguracoesBimRouteImport } from './routes/configuracoes.bim'
 import { Route as ConfiguracoesCausasRouteImport } from './routes/configuracoes.causas'
 import { Route as ConfiguracoesDiarioRouteImport } from './routes/configuracoes.diario'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
@@ -68,6 +71,7 @@ import { Route as ConfiguracoesModelosIdRouteImport } from './routes/configuraco
 import { Route as ConfiguracoesModelosNovoRouteImport } from './routes/configuracoes.modelos.novo'
 import { Route as EmpreendimentosIdIndexRouteImport } from './routes/empreendimentos.$id.index'
 import { Route as EmpreendimentosIdEstruturaRouteImport } from './routes/empreendimentos.$id.estrutura'
+import { Route as EmpreendimentosIdModelosRouteImport } from './routes/empreendimentos.$id.modelos'
 import { Route as OrcamentoContratosIdRouteImport } from './routes/orcamento.contratos.$id'
 import { Route as OrcamentoContratosNovoRouteImport } from './routes/orcamento.contratos.novo'
 import { Route as OrcamentoMedicoesIdRouteImport } from './routes/orcamento.medicoes.$id'
@@ -132,6 +136,16 @@ const AtNovoRoute = AtNovoRouteImport.update({
   path: '/at/novo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BimIndexRoute = BimIndexRouteImport.update({
+  id: '/bim/',
+  path: '/bim/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BimModeloIdRoute = BimModeloIdRouteImport.update({
+  id: '/bim/$modeloId',
+  path: '/bim/$modeloId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
   id: '/configuracoes/',
   path: '/configuracoes/',
@@ -143,6 +157,11 @@ const ConfiguracoesAssistenciaRoute =
     path: '/configuracoes/assistencia',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesBimRoute = ConfiguracoesBimRouteImport.update({
+  id: '/configuracoes/bim',
+  path: '/configuracoes/bim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesCausasRoute = ConfiguracoesCausasRouteImport.update({
   id: '/configuracoes/causas',
   path: '/configuracoes/causas',
@@ -377,6 +396,12 @@ const EmpreendimentosIdEstruturaRoute =
     path: '/empreendimentos/$id/estrutura',
     getParentRoute: () => rootRouteImport,
   } as any)
+const EmpreendimentosIdModelosRoute =
+  EmpreendimentosIdModelosRouteImport.update({
+    id: '/empreendimentos/$id/modelos',
+    path: '/empreendimentos/$id/modelos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const OrcamentoContratosIdRoute = OrcamentoContratosIdRouteImport.update({
   id: '/orcamento/contratos/$id',
   path: '/orcamento/contratos/$id',
@@ -405,7 +430,9 @@ export interface FileRoutesByFullPath {
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -436,6 +463,7 @@ export interface FileRoutesByFullPath {
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
+  '/bim/': typeof BimIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
@@ -450,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/empreendimentos/$id/modelos': typeof EmpreendimentosIdModelosRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
@@ -469,7 +498,9 @@ export interface FileRoutesByTo {
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -500,6 +531,7 @@ export interface FileRoutesByTo {
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at': typeof AtIndexRoute
+  '/bim': typeof BimIndexRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
   '/diario': typeof DiarioIndexRoute
   '/entregas': typeof EntregasIndexRoute
@@ -514,6 +546,7 @@ export interface FileRoutesByTo {
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/empreendimentos/$id/modelos': typeof EmpreendimentosIdModelosRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
@@ -534,7 +567,9 @@ export interface FileRoutesById {
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
+  '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -565,6 +600,7 @@ export interface FileRoutesById {
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
+  '/bim/': typeof BimIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
@@ -579,6 +615,7 @@ export interface FileRoutesById {
   '/configuracoes/modelos/$id': typeof ConfiguracoesModelosIdRoute
   '/configuracoes/modelos/novo': typeof ConfiguracoesModelosNovoRoute
   '/empreendimentos/$id/estrutura': typeof EmpreendimentosIdEstruturaRoute
+  '/empreendimentos/$id/modelos': typeof EmpreendimentosIdModelosRoute
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
@@ -600,7 +637,9 @@ export interface FileRouteTypes {
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
+    | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -631,6 +670,7 @@ export interface FileRouteTypes {
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at/'
+    | '/bim/'
     | '/configuracoes/'
     | '/diario/'
     | '/entregas/'
@@ -645,6 +685,7 @@ export interface FileRouteTypes {
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/empreendimentos/$id/modelos'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
@@ -664,7 +705,9 @@ export interface FileRouteTypes {
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
+    | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -695,6 +738,7 @@ export interface FileRouteTypes {
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at'
+    | '/bim'
     | '/configuracoes'
     | '/diario'
     | '/entregas'
@@ -709,6 +753,7 @@ export interface FileRouteTypes {
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/empreendimentos/$id/modelos'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
@@ -728,7 +773,9 @@ export interface FileRouteTypes {
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
+    | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -759,6 +806,7 @@ export interface FileRouteTypes {
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/at/'
+    | '/bim/'
     | '/configuracoes/'
     | '/diario/'
     | '/entregas/'
@@ -773,6 +821,7 @@ export interface FileRouteTypes {
     | '/configuracoes/modelos/$id'
     | '/configuracoes/modelos/novo'
     | '/empreendimentos/$id/estrutura'
+    | '/empreendimentos/$id/modelos'
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
@@ -793,7 +842,9 @@ export interface RootRouteChildren {
   ApiClimaRoute: typeof ApiClimaRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
+  BimModeloIdRoute: typeof BimModeloIdRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
+  ConfiguracoesBimRoute: typeof ConfiguracoesBimRoute
   ConfiguracoesCausasRoute: typeof ConfiguracoesCausasRoute
   ConfiguracoesDiarioRoute: typeof ConfiguracoesDiarioRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
@@ -824,6 +875,7 @@ export interface RootRouteChildren {
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   AtIndexRoute: typeof AtIndexRoute
+  BimIndexRoute: typeof BimIndexRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
   DiarioIndexRoute: typeof DiarioIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
@@ -838,6 +890,7 @@ export interface RootRouteChildren {
   ConfiguracoesModelosIdRoute: typeof ConfiguracoesModelosIdRoute
   ConfiguracoesModelosNovoRoute: typeof ConfiguracoesModelosNovoRoute
   EmpreendimentosIdEstruturaRoute: typeof EmpreendimentosIdEstruturaRoute
+  EmpreendimentosIdModelosRoute: typeof EmpreendimentosIdModelosRoute
   OrcamentoContratosIdRoute: typeof OrcamentoContratosIdRoute
   OrcamentoContratosNovoRoute: typeof OrcamentoContratosNovoRoute
   OrcamentoMedicoesIdRoute: typeof OrcamentoMedicoesIdRoute
@@ -932,6 +985,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AtNovoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bim/': {
+      id: '/bim/'
+      path: '/bim'
+      fullPath: '/bim/'
+      preLoaderRoute: typeof BimIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bim/$modeloId': {
+      id: '/bim/$modeloId'
+      path: '/bim/$modeloId'
+      fullPath: '/bim/$modeloId'
+      preLoaderRoute: typeof BimModeloIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes/': {
       id: '/configuracoes/'
       path: '/configuracoes'
@@ -944,6 +1011,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/assistencia'
       fullPath: '/configuracoes/assistencia'
       preLoaderRoute: typeof ConfiguracoesAssistenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/bim': {
+      id: '/configuracoes/bim'
+      path: '/configuracoes/bim'
+      fullPath: '/configuracoes/bim'
+      preLoaderRoute: typeof ConfiguracoesBimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/causas': {
@@ -1261,6 +1335,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmpreendimentosIdEstruturaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/empreendimentos/$id/modelos': {
+      id: '/empreendimentos/$id/modelos'
+      path: '/empreendimentos/$id/modelos'
+      fullPath: '/empreendimentos/$id/modelos'
+      preLoaderRoute: typeof EmpreendimentosIdModelosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/orcamento/contratos/$id': {
       id: '/orcamento/contratos/$id'
       path: '/orcamento/contratos/$id'
@@ -1297,7 +1378,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiClimaRoute: ApiClimaRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
+  BimModeloIdRoute: BimModeloIdRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
+  ConfiguracoesBimRoute: ConfiguracoesBimRoute,
   ConfiguracoesCausasRoute: ConfiguracoesCausasRoute,
   ConfiguracoesDiarioRoute: ConfiguracoesDiarioRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
@@ -1328,6 +1411,7 @@ const rootRouteChildren: RootRouteChildren = {
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
   AtIndexRoute: AtIndexRoute,
+  BimIndexRoute: BimIndexRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
   DiarioIndexRoute: DiarioIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
@@ -1344,6 +1428,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesModelosIdRoute: ConfiguracoesModelosIdRoute,
   ConfiguracoesModelosNovoRoute: ConfiguracoesModelosNovoRoute,
   EmpreendimentosIdEstruturaRoute: EmpreendimentosIdEstruturaRoute,
+  EmpreendimentosIdModelosRoute: EmpreendimentosIdModelosRoute,
   OrcamentoContratosIdRoute: OrcamentoContratosIdRoute,
   OrcamentoContratosNovoRoute: OrcamentoContratosNovoRoute,
   OrcamentoMedicoesIdRoute: OrcamentoMedicoesIdRoute,

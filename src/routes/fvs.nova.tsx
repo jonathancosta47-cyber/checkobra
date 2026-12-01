@@ -31,9 +31,14 @@ import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 export const Route = createFileRoute("/fvs/nova")({
   // ?tarefa= abre a FVS de uma tarefa do Last Planner; ?chamado=, a FVS de verificação de um
   // chamado da AT depois do reparo (os dois já com o local e o modelo recomendado)
-  validateSearch: (s: Record<string, unknown>): { tarefa?: string; chamado?: string } => ({
+  // ?local=&atividade= vem do visualizador 3D (elemento selecionado: pavimento e atividade)
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { tarefa?: string; chamado?: string; local?: string; atividade?: string } => ({
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
     ...(typeof s["chamado"] === "string" ? { chamado: s["chamado"] } : {}),
+    ...(typeof s["local"] === "string" ? { local: s["local"] } : {}),
+    ...(typeof s["atividade"] === "string" ? { atividade: s["atividade"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -45,7 +50,7 @@ export const Route = createFileRoute("/fvs/nova")({
 });
 
 function Page() {
-  const { tarefa, chamado } = Route.useSearch();
+  const { tarefa, chamado, local, atividade } = Route.useSearch();
   return (
     <Pagina className="pt-5">
       <ComEmpreendimento>
@@ -55,6 +60,8 @@ function Page() {
             emp={emp}
             tarefaId={tarefa}
             chamadoId={chamado}
+            localId={local}
+            atividade={atividade}
           />
         )}
       </ComEmpreendimento>
@@ -66,10 +73,14 @@ function NovaFvs({
   emp,
   tarefaId,
   chamadoId,
+  localId,
+  atividade,
 }: {
   emp: Empreendimento;
   tarefaId?: string | undefined;
   chamadoId?: string | undefined;
+  localId?: string | undefined;
+  atividade?: string | undefined;
 }) {
   const navigate = useNavigate();
   const [locais, setLocais] = useState<Local[] | null>(null);
@@ -92,6 +103,7 @@ function NovaFvs({
     ])
       .then(([l, m, t, ch, sist]) => {
         setLocais(l);
+        if (localId) setLocal(l.find((x) => x.id === localId) ?? null);
         // só modelos ativos, na versão atual (da empresa primeiro, depois os padrão)
         setModelos(modelosParaFvs(m).filter((x) => x.itens.length));
         // FVS de uma tarefa do planejamento (do mesmo empreendimento): já entra no local dela
@@ -113,7 +125,7 @@ function NovaFvs({
           setErro("O chamado é de outro empreendimento. Troque o empreendimento no topo.");
       })
       .catch(() => setErro("Não foi possível carregar locais e modelos."));
-  }, [emp.id, tarefaId, chamadoId]);
+  }, [emp.id, tarefaId, chamadoId, localId]);
 
   const comecar = async (m: Modelo) => {
     if (!local) return;
@@ -131,7 +143,10 @@ function NovaFvs({
     }
   };
 
-  const grupos = ordenarParaTarefa(modelos, tarefa?.codigo_sequencia ?? chamado?.codigo ?? "");
+  const grupos = ordenarParaTarefa(
+    modelos,
+    tarefa?.codigo_sequencia ?? chamado?.codigo ?? atividade ?? "",
+  );
   const botaoModelo = (m: Modelo, recomendado: boolean) => (
     <li key={m.id}>
       <button

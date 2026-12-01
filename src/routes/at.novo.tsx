@@ -53,8 +53,15 @@ export const Route = createFileRoute("/at/novo")({
     ],
   }),
   // links antigos de edição da OS (/at/novo?id=...) abrem o chamado copiado
-  validateSearch: (s: Record<string, unknown>): { id?: string } =>
-    typeof s["id"] === "string" ? { id: s["id"] } : {},
+  // ?local=&atividade=&elemento= vem do visualizador 3D (elemento selecionado no modelo)
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { id?: string; local?: string; atividade?: string; elemento?: string } => ({
+    ...(typeof s["id"] === "string" ? { id: s["id"] } : {}),
+    ...(typeof s["local"] === "string" ? { local: s["local"] } : {}),
+    ...(typeof s["atividade"] === "string" ? { atividade: s["atividade"] } : {}),
+    ...(typeof s["elemento"] === "string" ? { elemento: s["elemento"].slice(0, 400) } : {}),
+  }),
   beforeLoad: ({ search }) => {
     if (search.id) throw redirect({ to: "/at/$id", params: { id: search.id }, replace: true });
   },
@@ -74,6 +81,7 @@ const RELACOES: Relacao[] = ["proprietario", "morador", "sindico", "administrado
 
 function NovoChamado({ emp }: { emp: Empreendimento }) {
   const perfil = usePerfil();
+  const doModelo = Route.useSearch();
   const navigate = useNavigate();
   const [locais, setLocais] = useState<Local[] | null>(null);
   const [sistemas, setSistemas] = useState<SistemaAt[]>([]);
@@ -112,11 +120,24 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
       .then(([l, s, a, ac]) => {
         setLocais(l);
         setSistemas(s.filter((x) => x.ativo));
+        // vindo do modelo 3D: local (se for unidade ou área comum), sistema pela atividade e o
+        // elemento (com o GlobalId) anotado na descrição
+        const lm = doModelo.local ? l.find((x) => x.id === doModelo.local) : undefined;
+        if (lm && (lm.tipo === "unidade" || lm.tipo === "area_comum")) setLocal(lm);
+        const sist = doModelo.atividade
+          ? s.find((x) => x.ativo && x.codigos_sequencia.includes(doModelo.atividade!))
+          : undefined;
+        if (sist || doModelo.elemento)
+          setF((x) => ({
+            ...x,
+            ...(sist ? { sistema_id: sist.id } : {}),
+            ...(doModelo.elemento ? { descricao: `${doModelo.elemento}\n` } : {}),
+          }));
         setAjustes(a);
         setEntregaAreasComuns(ac);
       })
       .catch(() => setErro("Não foi possível carregar as unidades e os sistemas."));
-  }, [emp.id]);
+  }, [emp.id, doModelo.local, doModelo.atividade, doModelo.elemento]);
 
   // ao escolher a unidade: chamados anteriores (reincidência) e data de entrega da vistoria
   useEffect(() => {

@@ -27,6 +27,11 @@ import {
 } from "@/lib/sequenciamento";
 
 export const Route = createFileRoute("/planejamento/sequencia")({
+  // ?local=&atividade= vem do visualizador 3D: já abre a frente, a atividade e o local
+  validateSearch: (s: Record<string, unknown>): { local?: string; atividade?: string } => ({
+    ...(typeof s["local"] === "string" ? { local: s["local"] } : {}),
+    ...(typeof s["atividade"] === "string" ? { atividade: s["atividade"] } : {}),
+  }),
   head: () => ({ meta: [{ title: "Programar pelo sequenciamento — Last Planner — CheckObra" }] }),
   component: Page,
 });
@@ -84,11 +89,19 @@ function opcoesDeLocal(locais: Local[]): { local: Local; rotulo: string; grupo: 
 function Programar({ emp }: { emp: Empreendimento }) {
   const navigate = useNavigate();
   const hoje = hojeLocal();
-  const [frente, setFrente] = useState<Frente>("apartamento");
-  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const doModelo = Route.useSearch();
+  const [frente, setFrente] = useState<Frente>(
+    () =>
+      (doModelo.atividade && (frenteDe(doModelo.atividade) as Frente | undefined)) || "apartamento",
+  );
+  const [marcadas, setMarcadas] = useState<Set<string>>(
+    () => new Set(doModelo.atividade && frenteDe(doModelo.atividade) ? [doModelo.atividade] : []),
+  );
   const [dias, setDias] = useState<Record<string, number>>({});
   const [locais, setLocais] = useState<Local[]>([]);
-  const [locaisSel, setLocaisSel] = useState<string[]>([]);
+  const [locaisSel, setLocaisSel] = useState<string[]>(() =>
+    doModelo.local ? [doModelo.local] : [],
+  );
   const [inicio, setInicio] = useState(inicioDaSemana(hoje));
   const [defasagem, setDefasagem] = useState("0");
   const [equipeUnica, setEquipeUnica] = useState(true);
