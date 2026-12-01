@@ -137,7 +137,7 @@ export async function atualizarDiario(
   const { clima, ...resto } = campos;
   const { data, error } = await supabase
     .from("rdo_diarios")
-    .update({ ...resto, ...(clima ? { clima: clima as unknown as Json } : {}) })
+    .update({ ...resto, ...(clima ? { clima: clima as unknown as NonNullable<Json> } : {}) })
     .eq("id", id)
     .select("*")
     .single();

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   Building2,
   Calculator,
+  Box,
   CalendarRange,
   NotebookPen,
   Camera,
@@ -233,6 +234,24 @@ function Painel() {
                 </li>
               );
             })}
+            <li>
+              <Link
+                to="/empreendimentos/$id/modelos"
+                params={{ id: emp.id }}
+                className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                  <Box className="h-6 w-6" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold text-obra-grafite">Modelos BIM</span>
+                  <span className="block text-sm font-bold text-obra-suave">
+                    Visualizador 3D dos modelos IFC
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+              </Link>
+            </li>
             <li>
               <Link
                 to="/diario"

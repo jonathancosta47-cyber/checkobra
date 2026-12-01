@@ -716,7 +716,7 @@ function FormPasso({
       case "aguardando_aceite":
         return {
           solucao: v.solucao,
-          checklist: v.checklist.filter((i) => i.text.trim()) as unknown as Json,
+          checklist: v.checklist.filter((i) => i.text.trim()) as unknown as NonNullable<Json>,
         };
       case "concluido":
         return {
