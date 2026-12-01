@@ -29,6 +29,9 @@ import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
 import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
+import { Route as DiarioIndexRouteImport } from './routes/diario.index'
+import { Route as DiarioDataRouteImport } from './routes/diario.$data'
+import { Route as DiarioHojeRouteImport } from './routes/diario.hoje'
 import { Route as EmpreendimentosNovoRouteImport } from './routes/empreendimentos.novo'
 import { Route as EntregasIndexRouteImport } from './routes/entregas.index'
 import { Route as EntregasIdRouteImport } from './routes/entregas.$id'
@@ -168,6 +171,21 @@ const ConfiguracoesSequenciamentoRoute =
 const ConfiguracoesSinapiRoute = ConfiguracoesSinapiRouteImport.update({
   id: '/configuracoes/sinapi',
   path: '/configuracoes/sinapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioIndexRoute = DiarioIndexRouteImport.update({
+  id: '/diario/',
+  path: '/diario/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioDataRoute = DiarioDataRouteImport.update({
+  id: '/diario/$data',
+  path: '/diario/$data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiarioHojeRoute = DiarioHojeRouteImport.update({
+  id: '/diario/hoje',
+  path: '/diario/hoje',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EmpreendimentosNovoRoute = EmpreendimentosNovoRouteImport.update({
@@ -382,6 +400,8 @@ export interface FileRoutesByFullPath {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -403,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
+  '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
@@ -441,6 +462,8 @@ export interface FileRoutesByTo {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -462,6 +485,7 @@ export interface FileRoutesByTo {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at': typeof AtIndexRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
+  '/diario': typeof DiarioIndexRoute
   '/entregas': typeof EntregasIndexRoute
   '/fvs': typeof FvsIndexRoute
   '/orcamento': typeof OrcamentoIndexRoute
@@ -501,6 +525,8 @@ export interface FileRoutesById {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/diario/$data': typeof DiarioDataRoute
+  '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
   '/entregas/$id': typeof EntregasIdRoute
   '/entregas/nova': typeof EntregasNovaRoute
@@ -522,6 +548,7 @@ export interface FileRoutesById {
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/at/': typeof AtIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
+  '/diario/': typeof DiarioIndexRoute
   '/entregas/': typeof EntregasIndexRoute
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
@@ -562,6 +589,8 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -583,6 +612,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at/'
     | '/configuracoes/'
+    | '/diario/'
     | '/entregas/'
     | '/fvs/'
     | '/orcamento/'
@@ -621,6 +651,8 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -642,6 +674,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at'
     | '/configuracoes'
+    | '/diario'
     | '/entregas'
     | '/fvs'
     | '/orcamento'
@@ -680,6 +713,8 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/diario/$data'
+    | '/diario/hoje'
     | '/empreendimentos/novo'
     | '/entregas/$id'
     | '/entregas/nova'
@@ -701,6 +736,7 @@ export interface FileRouteTypes {
     | '/vistorias/nova'
     | '/at/'
     | '/configuracoes/'
+    | '/diario/'
     | '/entregas/'
     | '/fvs/'
     | '/orcamento/'
@@ -740,6 +776,8 @@ export interface RootRouteChildren {
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
   ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
+  DiarioDataRoute: typeof DiarioDataRoute
+  DiarioHojeRoute: typeof DiarioHojeRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
   EntregasIdRoute: typeof EntregasIdRoute
   EntregasNovaRoute: typeof EntregasNovaRoute
@@ -761,6 +799,7 @@ export interface RootRouteChildren {
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   AtIndexRoute: typeof AtIndexRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
+  DiarioIndexRoute: typeof DiarioIndexRoute
   EntregasIndexRoute: typeof EntregasIndexRoute
   FvsIndexRoute: typeof FvsIndexRoute
   OrcamentoIndexRoute: typeof OrcamentoIndexRoute
@@ -921,6 +960,27 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/sinapi'
       fullPath: '/configuracoes/sinapi'
       preLoaderRoute: typeof ConfiguracoesSinapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/': {
+      id: '/diario/'
+      path: '/diario'
+      fullPath: '/diario/'
+      preLoaderRoute: typeof DiarioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/$data': {
+      id: '/diario/$data'
+      path: '/diario/$data'
+      fullPath: '/diario/$data'
+      preLoaderRoute: typeof DiarioDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diario/hoje': {
+      id: '/diario/hoje'
+      path: '/diario/hoje'
+      fullPath: '/diario/hoje'
+      preLoaderRoute: typeof DiarioHojeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/empreendimentos/novo': {
@@ -1204,6 +1264,8 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
   ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
+  DiarioDataRoute: DiarioDataRoute,
+  DiarioHojeRoute: DiarioHojeRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
   EntregasIdRoute: EntregasIdRoute,
   EntregasNovaRoute: EntregasNovaRoute,
@@ -1225,6 +1287,7 @@ const rootRouteChildren: RootRouteChildren = {
   VistoriasNovaRoute: VistoriasNovaRoute,
   AtIndexRoute: AtIndexRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
+  DiarioIndexRoute: DiarioIndexRoute,
   EntregasIndexRoute: EntregasIndexRoute,
   FvsIndexRoute: FvsIndexRoute,
   OrcamentoIndexRoute: OrcamentoIndexRoute,

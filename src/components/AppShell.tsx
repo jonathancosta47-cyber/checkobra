@@ -9,6 +9,7 @@ import {
   Home,
   LogOut,
   Plus,
+  NotebookPen,
   Settings,
   X,
   type LucideIcon,
@@ -21,6 +22,8 @@ import {
   emOrcamento,
   itensDaBarra,
   emPlanejamento,
+  emDiario,
+  DIARIO,
   moduloDaRota,
   MODULOS,
   ORCAMENTO,
@@ -53,6 +56,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
+  ["/diario/", "Diário de obra"],
+  ["/diario", "Diário de obra"],
   ["/orcamento/novo", "Novo orçamento"],
   ["/orcamento/contratos/novo", "Novo contrato"],
   ["/orcamento/contratos/", "Contrato"],
@@ -199,12 +204,16 @@ function AppHeader({
           ) : (
             <span className="w-12 shrink-0" aria-hidden />
           )}
-          <div className="min-w-0 flex-1 text-center">
+          {/* a Início abre tocando no título/empresa (o Diário ocupa o lugar dela na barra) */}
+          <Link
+            to="/"
+            className="min-w-0 flex-1 rounded-2xl text-center transition hover:bg-obra-card/20"
+            aria-label={`${title} · ${subtitulo}. Ir para a Início`}
+            title="Ir para a Início"
+          >
             <h1 className="truncate text-lg font-extrabold leading-tight">{title}</h1>
-            <p className="truncate text-xs font-semibold opacity-80" title={subtitulo}>
-              {subtitulo}
-            </p>
-          </div>
+            <p className="truncate text-xs font-semibold opacity-80">{subtitulo}</p>
+          </Link>
           <button
             type="button"
             className="obra-icone-btn"
@@ -272,7 +281,7 @@ function SeletorEmpreendimento() {
 type Item = ItemBarra;
 
 const estaEm = (pathname: string, to: Item["to"]) =>
-  to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
+  pathname === to || pathname.startsWith(to + "/");
 
 function BottomNav({ pathname: bruto }: { pathname: string }) {
   const pathname = bruto.replace(/\/+$/, "") || "/";
@@ -308,11 +317,13 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
     ? MODULOS[modulo].novoRotulo
     : emPlanejamento(pathname)
       ? PLANEJAMENTO.novoRotulo
-      : emContratos(pathname)
-        ? CONTRATO.novoRotulo
-        : emOrcamento(pathname)
-          ? ORCAMENTO.novoRotulo
-          : "Novo";
+      : emDiario(pathname)
+        ? DIARIO.novoRotulo
+        : emContratos(pathname)
+          ? CONTRATO.novoRotulo
+          : emOrcamento(pathname)
+            ? ORCAMENTO.novoRotulo
+            : "Novo";
 
   return (
     <>
@@ -344,7 +355,8 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                         | "/fvs/nova"
                         | "/planejamento/nova"
                         | "/orcamento/novo"
-                        | "/orcamento/contratos/novo",
+                        | "/orcamento/contratos/novo"
+                        | "/diario/hoje",
                     })
                   : setMenu((v) => !v)
               }
@@ -387,7 +399,8 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       | "/fvs/nova"
       | "/planejamento/nova"
       | "/empreendimentos/novo"
-      | "/orcamento";
+      | "/orcamento"
+      | "/diario/hoje";
     rotulo: string;
     desc: string;
     Icone: LucideIcon;
@@ -409,6 +422,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       rotulo: MODULOS.at.novoRotulo,
       desc: `Assistência técnica pós-obra a clientes e proprietários${onde}`,
       Icone: ICONE_MODULO.at,
+    },
+    {
+      chave: "rdo",
+      to: "/diario/hoje",
+      rotulo: "RDO de hoje",
+      desc: `Diário de obra: clima, efetivo e atividades${onde}`,
+      Icone: NotebookPen,
     },
     {
       chave: "vistorias",
