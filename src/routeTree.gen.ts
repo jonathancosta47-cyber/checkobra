@@ -23,6 +23,7 @@ import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
+import { Route as ConfiguracoesCausasRouteImport } from './routes/configuracoes.causas'
 import { Route as ConfiguracoesDiarioRouteImport } from './routes/configuracoes.diario'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
@@ -142,6 +143,11 @@ const ConfiguracoesAssistenciaRoute =
     path: '/configuracoes/assistencia',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesCausasRoute = ConfiguracoesCausasRouteImport.update({
+  id: '/configuracoes/causas',
+  path: '/configuracoes/causas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesDiarioRoute = ConfiguracoesDiarioRouteImport.update({
   id: '/configuracoes/diario',
   path: '/configuracoes/diario',
@@ -400,6 +406,7 @@ export interface FileRoutesByFullPath {
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
@@ -463,6 +470,7 @@ export interface FileRoutesByTo {
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
@@ -527,6 +535,7 @@ export interface FileRoutesById {
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
@@ -592,6 +601,7 @@ export interface FileRouteTypes {
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
@@ -655,6 +665,7 @@ export interface FileRouteTypes {
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
@@ -718,6 +729,7 @@ export interface FileRouteTypes {
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
+    | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
     | '/configuracoes/empresa'
@@ -782,6 +794,7 @@ export interface RootRouteChildren {
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
+  ConfiguracoesCausasRoute: typeof ConfiguracoesCausasRoute
   ConfiguracoesDiarioRoute: typeof ConfiguracoesDiarioRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
@@ -931,6 +944,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/assistencia'
       fullPath: '/configuracoes/assistencia'
       preLoaderRoute: typeof ConfiguracoesAssistenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/causas': {
+      id: '/configuracoes/causas'
+      path: '/configuracoes/causas'
+      fullPath: '/configuracoes/causas'
+      preLoaderRoute: typeof ConfiguracoesCausasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/diario': {
@@ -1278,6 +1298,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
+  ConfiguracoesCausasRoute: ConfiguracoesCausasRoute,
   ConfiguracoesDiarioRoute: ConfiguracoesDiarioRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,

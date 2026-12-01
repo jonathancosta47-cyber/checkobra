@@ -1,4 +1,7 @@
 import { listarDiarios } from "@/lib/diario-store";
+import { CamposAtraso } from "@/components/CamposAtraso";
+import { useCadastrosAtraso } from "@/components/cadastros-atraso";
+import { salvarAtraso } from "@/lib/reuniao-store";
 import { datasImpraticaveis, sugerirCausaClima } from "@/lib/diario-integracoes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -23,7 +26,6 @@ import {
   type Antecessora,
 } from "@/lib/programacao-sequencia";
 import {
-  CAUSAS,
   dataBr,
   duracao,
   hojeLocal,
@@ -48,7 +50,6 @@ import {
   criarRestricao,
   lerTarefa,
   registrarAvanco,
-  salvarCausa,
   salvarTarefa,
 } from "@/lib/last-planner-store";
 import { Pagina } from "@/components/modulos";
@@ -322,45 +323,31 @@ function Avanco({
   );
 }
 
-// Tarefa vencida sem conclusão: por que não cumpriu? (alimenta o gráfico de causas do painel)
+// Tarefa vencida sem conclusão: causa, responsável e ação corretiva (alimentam o painel e a
+// reunião semanal). Com dia impraticável no prazo (Diário de obra), sugere a causa "Clima".
 function Causa({ tarefa: t, onTarefa }: { tarefa: Tarefa; onTarefa: (t: Tarefa) => void }) {
+  const cadastros = useCadastrosAtraso();
   const [erro, setErro] = useState("");
-  // dia impraticável (RDO) dentro do prazo: sugere "Clima"
   const [sugestao, setSugestao] = useState<ReturnType<typeof sugerirCausaClima>>(null);
   useEffect(() => {
     listarDiarios(t.empreendimento_id, t.inicio, t.termino)
       .then((l) => setSugestao(sugerirCausaClima(t, datasImpraticaveis(l), hojeLocal())))
       .catch(() => setSugestao(null));
   }, [t]);
-  const escolher = async (causa: string) => {
+  const usarClima = async () => {
     setErro("");
     try {
-      await salvarCausa(t.id, causa);
-      onTarefa({ ...t, causa_nao_cumprimento: causa });
+      const campos = await salvarAtraso(t.id, { causa: "Clima" });
+      onTarefa({ ...t, ...campos });
     } catch {
       setErro("Não foi possível salvar a causa.");
     }
   };
-  const outra =
-    t.causa_nao_cumprimento && !(CAUSAS as readonly string[]).includes(t.causa_nao_cumprimento);
   return (
     <section className="obra-card space-y-2 border-l-4 border-obra-nc p-4">
       <h3 className="text-base font-extrabold text-obra-grafite">
         Por que não foi cumprida no prazo?
       </h3>
-      <select
-        className="field w-full"
-        aria-label="Causa de não cumprimento"
-        value={outra ? "Outros" : t.causa_nao_cumprimento}
-        onChange={(e) => void escolher(e.target.value)}
-      >
-        <option value="">Escolha a causa</option>
-        {CAUSAS.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
       {sugestao && (
         <div className="space-y-2 rounded-2xl bg-obra-info-fundo p-3">
           <p className="text-sm text-obra-grafite">
@@ -368,15 +355,18 @@ function Causa({ tarefa: t, onTarefa }: { tarefa: Tarefa; onTarefa: (t: Tarefa) 
             {sugestao.dias.length === 1 ? "dia impraticável" : "dias impraticáveis"} no prazo desta
             tarefa: {sugestao.dias.map(dataBr).join(", ")}. Sugestão: <b>Clima</b>.
           </p>
-          <button
-            type="button"
-            className="obra-btn-claro w-full text-sm"
-            onClick={() => void escolher("Clima")}
-          >
-            Usar a causa “Clima”
-          </button>
+          {cadastros.causas.includes("Clima") && (
+            <button
+              type="button"
+              className="obra-btn-claro w-full text-sm"
+              onClick={() => void usarClima()}
+            >
+              Usar a causa “Clima”
+            </button>
+          )}
         </div>
       )}
+      <CamposAtraso tarefa={t} cadastros={cadastros} onTarefa={onTarefa} />
       {erro && (
         <p role="alert" className="obra-alerta-erro">
           {erro}

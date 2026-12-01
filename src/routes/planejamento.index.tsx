@@ -1,5 +1,6 @@
 import { caminhoDoLocal, nomeDoCaminho } from "@/lib/empreendimentos";
 import { ClimaNoPlanejar } from "@/components/ClimaNoPlanejar";
+import { ReuniaoSemanal } from "@/components/ReuniaoSemanal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { CalendarRange, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
@@ -59,9 +60,10 @@ function Page() {
   );
 }
 
-type Aba = "painel" | "lob" | "tarefas" | "restricoes";
+type Aba = "painel" | "reuniao" | "lob" | "tarefas" | "restricoes";
 const ABAS: { v: Aba; l: string }[] = [
   { v: "painel", l: "Painel" },
+  { v: "reuniao", l: "Reunião" },
   { v: "lob", l: "Linha de balanço" },
   { v: "tarefas", l: "Tarefas" },
   { v: "restricoes", l: "Restrições" },
@@ -144,6 +146,19 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               locais={locais}
               hoje={hoje}
               onExcluidas={recarregar}
+            />
+          )}
+          {aba === "reuniao" && (
+            <ReuniaoSemanal
+              emp={emp}
+              tarefas={dados.tarefas}
+              locais={locais}
+              hoje={hoje}
+              onTarefa={(t) =>
+                setDados((d) =>
+                  d ? { ...d, tarefas: d.tarefas.map((x) => (x.id === t.id ? t : x)) } : d,
+                )
+              }
             />
           )}
           {aba === "tarefas" && (
