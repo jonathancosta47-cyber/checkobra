@@ -93,7 +93,7 @@ export async function apagarModelo(
 // Envio retomável (TUS): continua de onde parou se a conexão cair; substitui se já existir.
 export async function enviarArquivo(
   m: Pick<ModeloBim, "id" | "empresa_id" | "empreendimento_id">,
-  ext: "ifc" | "frag",
+  ext: "ifc" | "ifc.gz" | "frag",
   corpo: Blob,
   onProgresso: (fracao: number) => void,
 ): Promise<string> {

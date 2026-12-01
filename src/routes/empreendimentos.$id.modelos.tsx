@@ -17,7 +17,15 @@ import { EnvioModelo } from "@/components/bim/EnvioModelo";
 import { PavimentosModelo } from "@/components/bim/PavimentosModelo";
 import { converterEEnviar, type Progresso } from "@/lib/bim-envio";
 import { gerencia } from "@/lib/fvs-db";
-import { apagarModelo, listarModelos, urlParaBaixar, type ModeloBim } from "@/lib/bim-store";
+import {
+  apagarModelo,
+  baixarArquivo,
+  listarModelos,
+  urlParaBaixar,
+  type ModeloBim,
+} from "@/lib/bim-store";
+import { descompactar, estaCompactado } from "@/lib/bim-compactacao";
+import { baixarArquivo as baixarBlob } from "@/lib/pdf";
 import {
   agruparRevisoes,
   formatarTamanho,
@@ -182,12 +190,26 @@ function LinhaRevisao({
   const status = m.status as StatusModelo;
   const ocupado = !!prog && prog.fase !== "erro" && prog.fase !== "pronto";
 
+  const [preparando, setPreparando] = useState(false);
+  // o IFC fica compactado no Supabase: baixa, descompacta e entrega o .ifc original
   const baixar = async () => {
     if (!m.arquivo_ifc_path) return;
+    const nome = `${m.nome} ${m.revisao}.ifc`.replace(/[\\/:*?"<>|]/g, "");
     try {
-      window.location.href = await urlParaBaixar(m.arquivo_ifc_path, `${m.nome} ${m.revisao}.ifc`);
+      if (!estaCompactado(m.arquivo_ifc_path)) {
+        window.location.href = await urlParaBaixar(m.arquivo_ifc_path, nome);
+        return;
+      }
+      setPreparando(true);
+      const ifc = await descompactar(await baixarArquivo(m.arquivo_ifc_path));
+      baixarBlob(
+        new Blob([ifc as Uint8Array<ArrayBuffer>], { type: "application/octet-stream" }),
+        nome,
+      );
     } catch {
       setErro("Não foi possível baixar o IFC.");
+    } finally {
+      setPreparando(false);
     }
   };
 
@@ -271,9 +293,10 @@ function LinhaRevisao({
           <button
             type="button"
             className="obra-btn-claro min-h-11 px-3 text-sm"
+            disabled={preparando}
             onClick={() => void baixar()}
           >
-            <Download className="h-4 w-4" aria-hidden /> IFC
+            <Download className="h-4 w-4" aria-hidden /> {preparando ? "Preparando…" : "IFC"}
           </button>
         )}
         {pode &&

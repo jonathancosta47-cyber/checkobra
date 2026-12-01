@@ -15,6 +15,8 @@ import {
   proximaRevisao,
   rotuloCategoria,
   validarArquivoIfc,
+  validarCompactado,
+  avisoConversaoPesada,
   type NoEspacial,
 } from "@/lib/bim";
 
@@ -26,9 +28,16 @@ describe("arquivo", () => {
     expect(validarArquivoIfc("projeto.ifczip", 3 * MB, 50 * MB)).toMatch(/\.ifc/);
     expect(validarArquivoIfc("planta.dwg", 3 * MB, 50 * MB)).toMatch(/\.ifc/);
     expect(validarArquivoIfc("a.ifc", 0, 50 * MB)).toMatch(/vazio/);
-    expect(validarArquivoIfc("a.ifc", 60 * MB, 50 * MB)).toBe(
-      "O arquivo tem 60 MB e o limite de envio é 50 MB.",
+    expect(validarArquivoIfc("a.ifc", 200 * MB, 50 * MB)).toBeNull(); // compactado deve caber
+    expect(validarArquivoIfc("a.ifc", 400 * MB, 50 * MB)).toMatch(/cerca de 300 MB/);
+  });
+  it("depois de compactar: confere o tamanho real; aviso de conversão pesada", () => {
+    expect(validarCompactado(200 * MB, 40 * MB, 50 * MB)).toBeNull();
+    expect(validarCompactado(280 * MB, 60 * MB, 50 * MB)).toBe(
+      "Compactado, o IFC ficou com 60 MB (de 280 MB) e o limite do plano é 50 MB por arquivo.",
     );
+    expect(avisoConversaoPesada(500 * MB)).toMatch(/computador/);
+    expect(avisoConversaoPesada(100 * MB)).toBeNull();
   });
   it("limite pela variável de ambiente, tamanho em português", () => {
     expect(limiteEnvioBytes(undefined)).toBe(50 * MB);
@@ -79,7 +88,8 @@ describe("revisões e envio", () => {
     ]);
   });
   it("progresso total por fase e aviso de modelo grande no celular", () => {
-    expect(progressoTotal("enviando_ifc", 0)).toBe(2);
+    expect(progressoTotal("compactando", 0)).toBe(2);
+    expect(progressoTotal("enviando_ifc", 0)).toBe(8);
     expect(progressoTotal("enviando_ifc", 1)).toBe(45);
     expect(progressoTotal("convertendo", 0.5)).toBe(68);
     expect(progressoTotal("pronto", 0)).toBe(100);
