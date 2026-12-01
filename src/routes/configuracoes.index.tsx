@@ -12,6 +12,7 @@ import {
   Package,
   Headset,
   type LucideIcon,
+  NotebookPen,
 } from "lucide-react";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
@@ -31,6 +32,7 @@ type Opcao = {
     | "/configuracoes/insumos"
     | "/configuracoes/sequenciamento"
     | "/configuracoes/assistencia"
+    | "/configuracoes/diario"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -55,6 +57,12 @@ const OPCOES: Opcao[] = [
     titulo: "Assistência técnica",
     desc: "Sistemas, prazos de garantia e SLA dos chamados",
     Icone: Headset,
+  },
+  {
+    to: "/configuracoes/diario",
+    titulo: "Diário de obra",
+    desc: "Regra de dia impraticável e frentes com alerta de chuva",
+    Icone: NotebookPen,
   },
   {
     to: "/configuracoes/sequenciamento",

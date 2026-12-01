@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { comprimirParaEnvio } from "./imagens";
 import type { ClimaRdo } from "./diario";
+import { CONFIG_RDO_PADRAO, type ConfigRdo } from "./diario-integracoes";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -286,4 +287,47 @@ export async function inicioDaObra(empreendimentoId: string): Promise<string | n
   ]);
   const datas = [t.data?.inicio, d.data?.data].filter((x): x is string => !!x).sort();
   return datas[0] ?? null;
+}
+
+// ───────────── integrações (Planejar, Medições, Relatórios) e configuração ─────────────
+
+// RDOs do período com o efetivo resumido (um select só).
+export async function diariosComEfetivo(empreendimentoId: string, de: string, ate: string) {
+  const { data, error } = await supabase
+    .from("rdo_diarios")
+    .select("data, status, clima, rdo_efetivo(origem, empreiteiro_id, funcao, quantidade)")
+    .eq("empreendimento_id", empreendimentoId)
+    .gte("data", de)
+    .lte("data", ate)
+    .order("data");
+  falhou(error);
+  return (data ?? []).map(({ rdo_efetivo, ...d }) => ({ ...d, efetivo: rdo_efetivo ?? [] }));
+}
+
+export async function lerConfigRdo(): Promise<ConfigRdo> {
+  const { data } = await supabase
+    .from("rdo_configuracoes")
+    .select("frentes_externas, chuva_impraticavel_mm, tempestade_impraticavel")
+    .maybeSingle();
+  if (!data) return CONFIG_RDO_PADRAO;
+  return {
+    frentesExternas: data.frentes_externas,
+    regra: {
+      chuvaMm: Number(data.chuva_impraticavel_mm),
+      tempestade: data.tempestade_impraticavel,
+    },
+  };
+}
+
+export async function salvarConfigRdo(empresaId: string, c: ConfigRdo) {
+  const { error } = await supabase.from("rdo_configuracoes").upsert(
+    {
+      empresa_id: empresaId,
+      frentes_externas: c.frentesExternas,
+      chuva_impraticavel_mm: c.regra.chuvaMm,
+      tempestade_impraticavel: c.regra.tempestade,
+    },
+    { onConflict: "empresa_id" },
+  );
+  falhou(error);
 }

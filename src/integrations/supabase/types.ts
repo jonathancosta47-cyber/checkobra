@@ -2819,6 +2819,38 @@ export type Database = {
           },
         ];
       };
+      rdo_configuracoes: {
+        Row: {
+          chuva_impraticavel_mm: number;
+          empresa_id: string;
+          frentes_externas: string[];
+          tempestade_impraticavel: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          chuva_impraticavel_mm?: number;
+          empresa_id?: string;
+          frentes_externas?: string[];
+          tempestade_impraticavel?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          chuva_impraticavel_mm?: number;
+          empresa_id?: string;
+          frentes_externas?: string[];
+          tempestade_impraticavel?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rdo_configuracoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rdo_diarios: {
         Row: {
           clima: Json;

@@ -7,7 +7,13 @@ import { IconeClima } from "@/components/IconeClima";
 import { CampoFotos } from "@/components/CampoFotos";
 import { SignaturePad } from "@/components/SignaturePad";
 import { obterDiaObservado } from "@/lib/clima-store";
-import { ATRIBUICAO_CLIMA, tempoDoCodigo, TURNOS, type Turno } from "@/lib/clima";
+import {
+  ATRIBUICAO_CLIMA,
+  tempoDoCodigo,
+  TURNOS,
+  type RegraPraticavel,
+  type Turno,
+} from "@/lib/clima";
 import {
   aplicarAutomatico,
   editarTurno,
@@ -88,12 +94,14 @@ const CONDICOES = [0, 1, 2, 3, 45, 51, 61, 63, 65, 80, 82, 95];
 export function SecaoClima({
   rdo,
   clima,
+  regra,
   empreendimentoId,
   somenteLeitura,
   onClima,
 }: {
   rdo: DiarioCompleto;
   clima: ClimaRdo;
+  regra: RegraPraticavel;
   empreendimentoId: string;
   somenteLeitura: boolean;
   onClima: (c: ClimaRdo, temps?: { temp_min: number | null; temp_max: number | null }) => void;
@@ -110,7 +118,7 @@ export function SecaoClima({
       setAviso(`${r.erro} Preencha à mão.`);
       return;
     }
-    const novo = aplicarAutomatico(clima, r.valor.dados, r.valor.obtido_em);
+    const novo = aplicarAutomatico(clima, r.valor.dados, r.valor.obtido_em, regra);
     onClima(novo, {
       temp_min: rdo.diario.temp_min ?? r.valor.dados.tmin,
       temp_max: rdo.diario.temp_max ?? r.valor.dados.tmax,
@@ -119,7 +127,7 @@ export function SecaoClima({
   };
 
   const turno = (t: Turno, campos: Parameters<typeof editarTurno>[2]) =>
-    onClima(editarTurno(clima, t, campos));
+    onClima(editarTurno(clima, t, campos, regra));
   const impraticaveis = clima.turnos.filter((t) => !t.praticavel).length;
   const auto = clima.automatico;
 
@@ -198,7 +206,10 @@ export function SecaoClima({
                       value={t.condicao ?? ""}
                       onChange={(e) => {
                         const c = e.target.value === "" ? null : Number(e.target.value);
-                        turno(t.turno, { condicao: c, praticavel: sugerirPraticavel(t.chuva, c) });
+                        turno(t.turno, {
+                          condicao: c,
+                          praticavel: sugerirPraticavel(t.chuva, c, regra),
+                        });
                       }}
                     >
                       <option value="">—</option>
@@ -224,7 +235,7 @@ export function SecaoClima({
                         if (v !== t.chuva)
                           turno(t.turno, {
                             chuva: v,
-                            praticavel: sugerirPraticavel(v, t.condicao),
+                            praticavel: sugerirPraticavel(v, t.condicao, regra),
                           });
                       }}
                     />
@@ -259,7 +270,8 @@ export function SecaoClima({
         })}
       </ul>
       <p className="text-xs text-obra-suave">
-        Sugestão de impraticável: chuva de 5 mm ou mais no turno, ou tempestade. Você decide.
+        Sugestão de impraticável: chuva de {regra.chuvaMm.toLocaleString("pt-BR")} mm ou mais no
+        turno{regra.tempestade ? ", ou tempestade" : ""}. Você decide.
       </p>
       {!somenteLeitura && (
         <label className="flex min-h-11 items-center gap-3 font-bold text-obra-grafite">

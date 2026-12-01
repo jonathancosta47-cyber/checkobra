@@ -24,6 +24,7 @@ import {
   criarDiario,
   fecharDiario,
   inicioDaObra,
+  lerConfigRdo,
   lerDiarioPorData,
   reabrirDiario,
   type DiarioCompleto,
@@ -40,6 +41,7 @@ import {
   type ClimaRdo,
 } from "@/lib/diario";
 import { obterDiaObservado } from "@/lib/clima-store";
+import { CONFIG_RDO_PADRAO } from "@/lib/diario-integracoes";
 import { carregarPlanejamento, registrarAvanco } from "@/lib/last-planner-store";
 import { dataBr, hojeLocal, somarDias, type Tarefa } from "@/lib/last-planner";
 import { listarEmpreiteiros } from "@/lib/configuracoes-store";
@@ -113,6 +115,7 @@ function Rdo({ emp, data }: { emp: Empreendimento; data: string }) {
   const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState<"" | "salvando" | "salvo" | "erro">("");
   const [criando, setCriando] = useState(false);
+  const [config, setConfig] = useState(CONFIG_RDO_PADRAO);
 
   const carregar = useCallback(async () => {
     const r = await lerDiarioPorData(emp.id, data);
@@ -137,6 +140,9 @@ function Rdo({ emp, data }: { emp: Empreendimento; data: string }) {
       .catch(() => undefined);
     inicioDaObra(emp.id)
       .then(setInicio)
+      .catch(() => undefined);
+    lerConfigRdo()
+      .then(setConfig)
       .catch(() => undefined);
   }, [emp.id, valida, carregar]);
 
@@ -208,7 +214,7 @@ function Rdo({ emp, data }: { emp: Empreendimento; data: string }) {
       const r = await obterDiaObservado(emp.id, data);
       if (r.ok)
         await atualizarDiario(d.id, {
-          clima: aplicarAutomatico(climaVazio(), r.valor.dados, r.valor.obtido_em),
+          clima: aplicarAutomatico(climaVazio(), r.valor.dados, r.valor.obtido_em, config.regra),
           temp_min: r.valor.dados.tmin,
           temp_max: r.valor.dados.tmax,
         });
@@ -346,6 +352,7 @@ function Rdo({ emp, data }: { emp: Empreendimento; data: string }) {
       <SecaoClima
         rdo={rdo}
         clima={clima}
+        regra={config.regra}
         empreendimentoId={emp.id}
         somenteLeitura={somenteLeitura}
         onClima={salvarClima}

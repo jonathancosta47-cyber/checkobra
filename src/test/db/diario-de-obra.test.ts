@@ -244,3 +244,25 @@ describe("RDO", () => {
     );
   });
 });
+
+describe("configuração do RDO", () => {
+  it("padrão na criação; inspetor lê e não altera; outra empresa não vê", async () => {
+    expect(
+      await resultado(
+        q(INSP_A, "insert into rdo_configuracoes (chuva_impraticavel_mm) values (3)"),
+      ),
+    ).toBe("42501");
+    const c = (
+      await q(
+        ENG_A,
+        "insert into rdo_configuracoes (chuva_impraticavel_mm) values (3) returning frentes_externas",
+      )
+    ).rows[0] as { frentes_externas: string[] };
+    expect(c.frentes_externas).toContain("fachada");
+    expect((await q(INSP_A, "select 1 from rdo_configuracoes")).rows).toHaveLength(1);
+    expect(
+      (await q(INSP_A, "update rdo_configuracoes set chuva_impraticavel_mm = 9 returning 1")).rows,
+    ).toHaveLength(0);
+    expect((await q(ADMIN_B, "select 1 from rdo_configuracoes")).rows).toHaveLength(0);
+  });
+});

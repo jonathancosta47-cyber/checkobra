@@ -1,3 +1,4 @@
+import { EfetivoNaMedicao } from "@/components/EfetivoNaMedicao";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   cobrancasDoContrato,
@@ -574,6 +575,14 @@ function Boletim({ id }: { id: string }) {
         )}
         {aviso && <p className="obra-aviso">{aviso}</p>}
       </section>
+
+      <EfetivoNaMedicao
+        empreendimentoId={m.empreendimento_id}
+        empreiteiroId={dados.contrato.empreiteiro_id}
+        empreiteiro={dados.empreiteiro}
+        inicio={m.periodo_inicio}
+        fim={m.periodo_fim}
+      />
 
       <section className="space-y-2" aria-label="Itens do boletim">
         <div className="flex flex-wrap items-center justify-between gap-2">

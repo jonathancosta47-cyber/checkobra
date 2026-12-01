@@ -71,3 +71,33 @@ Para trocar de provedor no futuro, implemente as URLs e a leitura das respostas 
 
 A sugestão por turno usa `REGRA_PADRAO` em `src/lib/clima.ts`: chuva no turno ≥ 5 mm ou
 tempestade = impraticável. É **só sugestão**: quem preenche o RDO confirma cada turno.
+
+## Onde fica e como se usa
+
+- **Barra inferior:** "Diário" (no lugar da Início; a Início abre tocando no nome da empresa no topo).
+  O **+** dentro do Diário abre o RDO de hoje. Atalhos: card "RDO de hoje" na Início e "Diário de obra"
+  na página do empreendimento.
+- **/diario:** previsão de 7 dias, calendário do mês (situação, ícone do tempo, impraticável), últimos
+  RDOs e PDF do mês.
+- **/diario/AAAA-MM-DD:** o RDO do dia. Fechar e reabrir: só admin/engenheiro (reabrir pede motivo,
+  que fica em `rdo_reaberturas`). Ao fechar, os avanços das atividades ligadas ao Planejar podem ser
+  lançados em `lp_avancos` com a data do RDO.
+
+## Configuração (Configurações › Diário de obra)
+
+Tabela `rdo_configuracoes` (uma linha por empresa; sem linha = padrão):
+
+- limite de chuva por turno (padrão 5 mm) e se tempestade torna o turno impraticável;
+- frentes expostas ao tempo (padrão: Fachada, Cobertura, Áreas comuns descobertas, Área externa,
+  Floreiras, Sacadas).
+
+A regra é aplicada no app sobre o observado (o cache do servidor guarda os dados brutos por turno).
+
+## Integrações
+
+- **Planejar:** card "Clima" no painel (dias impraticáveis dos últimos meses, alerta de chuva prevista
+  nas frentes externas, tarefas com sugestão de causa); na tarefa não cumprida, sugestão "Clima"
+  quando houve dia impraticável no prazo.
+- **Medições:** efetivo diário do empreiteiro do contrato no período do boletim.
+- **Relatórios:** efetivo médio, pico, dias trabalhados x impraticáveis e histograma diário
+  (própria x terceiros), com tabela.

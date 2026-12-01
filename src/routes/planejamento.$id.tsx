@@ -1,3 +1,5 @@
+import { listarDiarios } from "@/lib/diario-store";
+import { datasImpraticaveis, sugerirCausaClima } from "@/lib/diario-integracoes";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ClipboardCheck, Pencil, Plus, Trash2 } from "lucide-react";
@@ -323,6 +325,22 @@ function Avanco({
 // Tarefa vencida sem conclusão: por que não cumpriu? (alimenta o gráfico de causas do painel)
 function Causa({ tarefa: t, onTarefa }: { tarefa: Tarefa; onTarefa: (t: Tarefa) => void }) {
   const [erro, setErro] = useState("");
+  // dia impraticável (RDO) dentro do prazo: sugere "Clima"
+  const [sugestao, setSugestao] = useState<ReturnType<typeof sugerirCausaClima>>(null);
+  useEffect(() => {
+    listarDiarios(t.empreendimento_id, t.inicio, t.termino)
+      .then((l) => setSugestao(sugerirCausaClima(t, datasImpraticaveis(l), hojeLocal())))
+      .catch(() => setSugestao(null));
+  }, [t]);
+  const escolher = async (causa: string) => {
+    setErro("");
+    try {
+      await salvarCausa(t.id, causa);
+      onTarefa({ ...t, causa_nao_cumprimento: causa });
+    } catch {
+      setErro("Não foi possível salvar a causa.");
+    }
+  };
   const outra =
     t.causa_nao_cumprimento && !(CAUSAS as readonly string[]).includes(t.causa_nao_cumprimento);
   return (
@@ -334,16 +352,7 @@ function Causa({ tarefa: t, onTarefa }: { tarefa: Tarefa; onTarefa: (t: Tarefa) 
         className="field w-full"
         aria-label="Causa de não cumprimento"
         value={outra ? "Outros" : t.causa_nao_cumprimento}
-        onChange={async (e) => {
-          const causa = e.target.value;
-          setErro("");
-          try {
-            await salvarCausa(t.id, causa);
-            onTarefa({ ...t, causa_nao_cumprimento: causa });
-          } catch {
-            setErro("Não foi possível salvar a causa.");
-          }
-        }}
+        onChange={(e) => void escolher(e.target.value)}
       >
         <option value="">Escolha a causa</option>
         {CAUSAS.map((c) => (
@@ -352,6 +361,22 @@ function Causa({ tarefa: t, onTarefa }: { tarefa: Tarefa; onTarefa: (t: Tarefa) 
           </option>
         ))}
       </select>
+      {sugestao && (
+        <div className="space-y-2 rounded-2xl bg-obra-info-fundo p-3">
+          <p className="text-sm text-obra-grafite">
+            O Diário de obra marcou{" "}
+            {sugestao.dias.length === 1 ? "dia impraticável" : "dias impraticáveis"} no prazo desta
+            tarefa: {sugestao.dias.map(dataBr).join(", ")}. Sugestão: <b>Clima</b>.
+          </p>
+          <button
+            type="button"
+            className="obra-btn-claro w-full text-sm"
+            onClick={() => void escolher("Clima")}
+          >
+            Usar a causa “Clima”
+          </button>
+        </div>
+      )}
       {erro && (
         <p role="alert" className="obra-alerta-erro">
           {erro}

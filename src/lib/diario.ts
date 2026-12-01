@@ -7,6 +7,7 @@ import {
   type DiaObservado,
   type RegraPraticavel,
   type Turno,
+  type TurnoClima,
 } from "./clima";
 import { compararPorSequencia } from "./sequenciamento";
 
@@ -55,7 +56,16 @@ export function lerClima(j: unknown): ClimaRdo {
 }
 
 // Aplica o automático: preenche os turnos que a pessoa não alterou (os alterados ficam).
-export function aplicarAutomatico(atual: ClimaRdo, auto: DiaObservado, obtidoEm: string): ClimaRdo {
+// A sugestão do automático é recalculada com a regra da empresa (o cache do servidor usa a padrão).
+const sugerido = (a: TurnoClima, regra?: RegraPraticavel) =>
+  regra ? praticavelPelaRegra(a.chuva, a.tempestade, regra) : a.praticavelSugerido;
+
+export function aplicarAutomatico(
+  atual: ClimaRdo,
+  auto: DiaObservado,
+  obtidoEm: string,
+  regra?: RegraPraticavel,
+): ClimaRdo {
   return {
     ...atual,
     automatico: auto,
@@ -68,7 +78,7 @@ export function aplicarAutomatico(atual: ClimaRdo, auto: DiaObservado, obtidoEm:
             turno: t.turno,
             condicao: a.codigo,
             chuva: a.chuva,
-            praticavel: a.praticavelSugerido,
+            praticavel: sugerido(a, regra),
             alterado: false,
           }
         : t;
@@ -81,6 +91,7 @@ export function editarTurno(
   atual: ClimaRdo,
   turno: Turno,
   campos: Partial<Omit<TurnoConfirmado, "turno" | "alterado">>,
+  regra?: RegraPraticavel,
 ): ClimaRdo {
   return {
     ...atual,
@@ -92,7 +103,7 @@ export function editarTurno(
         !a ||
         novo.condicao !== a.codigo ||
         novo.chuva !== a.chuva ||
-        novo.praticavel !== a.praticavelSugerido;
+        novo.praticavel !== sugerido(a, regra);
       return { ...novo, alterado };
     }),
   };

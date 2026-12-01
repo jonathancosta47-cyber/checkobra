@@ -70,6 +70,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/configuracoes/empreiteiros", "Empreiteiros"],
   ["/configuracoes/empresa", "Empresa"],
   ["/configuracoes/assistencia", "Assistência técnica"],
+  ["/configuracoes/diario", "Diário de obra"],
   ["/configuracoes/padrao", "Modelos padrão"],
   ["/configuracoes/importacoes/cronograma", "Importar cronograma"],
   ["/configuracoes/importacoes/sinapi", "Importar base SINAPI"],
