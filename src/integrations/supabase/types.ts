@@ -645,6 +645,57 @@ export type Database = {
           },
         ];
       };
+      clima_cache: {
+        Row: {
+          chave: string;
+          dados: Json;
+          data: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          latitude: number;
+          longitude: number;
+          obtido_em: string;
+          tipo: string;
+        };
+        Insert: {
+          chave: string;
+          dados: Json;
+          data?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          latitude: number;
+          longitude: number;
+          obtido_em?: string;
+          tipo: string;
+        };
+        Update: {
+          chave?: string;
+          dados?: Json;
+          data?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          latitude?: number;
+          longitude?: number;
+          obtido_em?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "clima_cache_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "clima_cache_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       composicao_itens_empresa: {
         Row: {
           coeficiente: number;
@@ -1098,38 +1149,50 @@ export type Database = {
       empreendimentos: {
         Row: {
           area_construida: number | null;
+          cidade: string;
           created_at: string;
           empresa_id: string;
           endereco: string;
           entrega_areas_comuns: string | null;
           foto_path: string | null;
           id: string;
+          latitude: number | null;
+          longitude: number | null;
           nome: string;
           status: Database["public"]["Enums"]["status_obra"];
+          uf: string;
           updated_at: string;
         };
         Insert: {
           area_construida?: number | null;
+          cidade?: string;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
           entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
           nome: string;
           status?: Database["public"]["Enums"]["status_obra"];
+          uf?: string;
           updated_at?: string;
         };
         Update: {
           area_construida?: number | null;
+          cidade?: string;
           created_at?: string;
           empresa_id?: string;
           endereco?: string;
           entrega_areas_comuns?: string | null;
           foto_path?: string | null;
           id?: string;
+          latitude?: number | null;
+          longitude?: number | null;
           nome?: string;
           status?: Database["public"]["Enums"]["status_obra"];
+          uf?: string;
           updated_at?: string;
         };
         Relationships: [

@@ -1,0 +1,28 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "name": "Campinas",
+      "latitude": -22.90556,
+      "longitude": -47.06083,
+      "country_code": "BR",
+      "admin1": "São Paulo"
+    },
+    {
+      "id": 2,
+      "name": "Campinas do Sul",
+      "latitude": -27.7172,
+      "longitude": -52.6247,
+      "country_code": "BR",
+      "admin1": "Rio Grande do Sul"
+    },
+    {
+      "id": 3,
+      "name": "Campinas",
+      "latitude": 13,
+      "longitude": -87,
+      "country_code": "HN",
+      "admin1": "Choluteca"
+    }
+  ]
+}

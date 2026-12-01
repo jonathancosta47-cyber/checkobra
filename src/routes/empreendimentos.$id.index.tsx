@@ -22,6 +22,7 @@ import {
 import { contarPorTipo, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { listarChamadosComLocal } from "@/lib/assistencia-store";
+import { LocalizacaoEmpreendimento } from "@/components/LocalizacaoEmpreendimento";
 import { listDeliveries } from "@/lib/delivery-store";
 import { listarInspecoes } from "@/lib/fvs-store";
 import { gerencia } from "@/lib/fvs-db";
@@ -195,6 +196,8 @@ function Painel() {
             {erro}
           </p>
         )}
+
+        <LocalizacaoEmpreendimento empreendimentoId={emp.id} podeEditar={podeGerenciar} />
 
         <section aria-label="Módulos">
           <ul className="grid gap-3 sm:grid-cols-2">

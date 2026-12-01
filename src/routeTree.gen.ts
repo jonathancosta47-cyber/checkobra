@@ -17,6 +17,7 @@ import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
+import { Route as ApiClimaRouteImport } from './routes/api.clima'
 import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
 import { Route as AtNovoRouteImport } from './routes/at.novo'
@@ -104,6 +105,11 @@ const RelatoriosRoute = RelatoriosRouteImport.update({
 const AcompanharTokenRoute = AcompanharTokenRouteImport.update({
   id: '/acompanhar/$token',
   path: '/acompanhar/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiClimaRoute = ApiClimaRouteImport.update({
+  id: '/api/clima',
+  path: '/api/clima',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AtIndexRoute = AtIndexRouteImport.update({
@@ -366,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -424,6 +431,7 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -659,6 +670,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/configuracoes/assistencia'
@@ -718,6 +730,7 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
   AcompanharTokenRoute: typeof AcompanharTokenRoute
+  ApiClimaRoute: typeof ApiClimaRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
@@ -824,6 +837,13 @@ declare module '@tanstack/react-router' {
       path: '/acompanhar/$token'
       fullPath: '/acompanhar/$token'
       preLoaderRoute: typeof AcompanharTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/clima': {
+      id: '/api/clima'
+      path: '/api/clima'
+      fullPath: '/api/clima'
+      preLoaderRoute: typeof ApiClimaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/at/': {
@@ -1174,6 +1194,7 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
   AcompanharTokenRoute: AcompanharTokenRoute,
+  ApiClimaRoute: ApiClimaRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
