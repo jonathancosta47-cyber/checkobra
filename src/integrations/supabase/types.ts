@@ -654,6 +654,45 @@ export type Database = {
           },
         ];
       };
+      bim_mapa_categorias: {
+        Row: {
+          atividade_codigo: string;
+          categoria_ifc: string;
+          empresa_id: string;
+          id: string;
+          ordem: number;
+          palavras: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atividade_codigo: string;
+          categoria_ifc: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          palavras?: string;
+          updated_at?: string;
+        };
+        Update: {
+          atividade_codigo?: string;
+          categoria_ifc?: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          palavras?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_mapa_categorias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       bim_modelos: {
         Row: {
           arquivo_frag_path: string | null;
@@ -727,6 +766,114 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "empresas";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      bim_pavimentos: {
+        Row: {
+          elevacao: number | null;
+          empresa_id: string;
+          global_id: string;
+          id: string;
+          local_id: string | null;
+          modelo_id: string;
+          nome_ifc: string;
+          storey_local_id: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          elevacao?: number | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          local_id?: string | null;
+          modelo_id: string;
+          nome_ifc?: string;
+          storey_local_id: number;
+          updated_at?: string;
+        };
+        Update: {
+          elevacao?: number | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          local_id?: string | null;
+          modelo_id?: string;
+          nome_ifc?: string;
+          storey_local_id?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_pavimentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bim_pavimentos_empresa_id_modelo_id_fkey";
+            columns: ["empresa_id", "modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "bim_modelos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "bim_pavimentos_local_id_fkey";
+            columns: ["local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bim_vinculos: {
+        Row: {
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          global_id: string;
+          id: string;
+          modelo_id: string;
+          ref_id: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          global_id: string;
+          id?: string;
+          modelo_id: string;
+          ref_id: string;
+          tipo: string;
+        };
+        Update: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          global_id?: string;
+          id?: string;
+          modelo_id?: string;
+          ref_id?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bim_vinculos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bim_vinculos_empresa_id_modelo_id_fkey";
+            columns: ["empresa_id", "modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "bim_modelos";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -3900,6 +4047,7 @@ export type Database = {
         Returns: boolean;
       };
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
+      pode_ver_modelo_bim: { Args: { p_modelo: string }; Returns: boolean };
       pode_ver_rdo: { Args: { p_diario: string }; Returns: boolean };
       reabrir_rdo: {
         Args: { p_diario: string; p_motivo: string };

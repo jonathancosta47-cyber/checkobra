@@ -1,10 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Box, ChevronDown, Download, Layers, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Box,
+  Building2,
+  ChevronDown,
+  Download,
+  Layers,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { Etiqueta, Pagina } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { EnvioModelo } from "@/components/bim/EnvioModelo";
+import { PavimentosModelo } from "@/components/bim/PavimentosModelo";
 import { converterEEnviar, type Progresso } from "@/lib/bim-envio";
 import { gerencia } from "@/lib/fvs-db";
 import { apagarModelo, listarModelos, urlParaBaixar, type ModeloBim } from "@/lib/bim-store";
@@ -40,6 +50,7 @@ function Page() {
   const pode = gerencia(perfil.papel);
   const [modelos, setModelos] = useState<ModeloBim[] | null>(null);
   const [erro, setErro] = useState("");
+  const [conferir, setConferir] = useState<string | null>(null);
   const [envio, setEnvio] = useState<null | {
     revisaoDe?: { grupoId: string; nome: string; disciplina: string; proxima: string };
   }>(null);
@@ -88,9 +99,13 @@ function Page() {
               setEnvio(null);
               void carregar();
             }}
-            onFim={() => {
+            onFim={async () => {
               setEnvio(null);
-              void carregar();
+              const lista = await listarModelos(id).catch(() => null);
+              if (lista) {
+                setModelos(lista);
+                setConferir(lista[0]?.id ?? null); // abre a conferência dos pavimentos do recém-enviado
+              }
             }}
           />
         )}
@@ -121,6 +136,7 @@ function Page() {
                 atual={g.atual}
                 anteriores={g.anteriores}
                 pode={pode}
+                conferir={conferir === g.atual.id}
                 onNovaRevisao={() =>
                   setEnvio({
                     revisaoDe: {
@@ -151,14 +167,17 @@ function LinhaRevisao({
   pode,
   onMudou,
   principal = false,
+  pavimentosAbertos = false,
 }: {
   m: ModeloBim;
   pode: boolean;
   onMudou: () => void;
   principal?: boolean;
+  pavimentosAbertos?: boolean;
 }) {
   const [prog, setProg] = useState<Progresso | null>(null);
   const [confirmar, setConfirmar] = useState(false);
+  const [verPavs, setVerPavs] = useState(pavimentosAbertos);
   const [erro, setErro] = useState("");
   const status = m.status as StatusModelo;
   const ocupado = !!prog && prog.fase !== "erro" && prog.fase !== "pronto";
@@ -238,6 +257,16 @@ function LinhaRevisao({
             {status === "erro" ? "Tentar de novo" : "Converter de novo"}
           </button>
         )}
+        {pode && principal && status === "pronto" && (
+          <button
+            type="button"
+            className="obra-btn-claro min-h-11 px-3 text-sm"
+            aria-expanded={verPavs}
+            onClick={() => setVerPavs(!verPavs)}
+          >
+            <Building2 className="h-4 w-4" aria-hidden /> Pavimentos
+          </button>
+        )}
         {m.arquivo_ifc_path && (
           <button
             type="button"
@@ -284,6 +313,7 @@ function LinhaRevisao({
             </button>
           ))}
       </div>
+      {verPavs && <PavimentosModelo modelo={m} onFechar={() => setVerPavs(false)} />}
       {erro && (
         <p role="alert" className="obra-alerta-erro">
           {erro}
@@ -297,12 +327,14 @@ function CartaoModelo({
   atual,
   anteriores,
   pode,
+  conferir,
   onNovaRevisao,
   onMudou,
 }: {
   atual: ModeloBim;
   anteriores: ModeloBim[];
   pode: boolean;
+  conferir: boolean;
   onNovaRevisao: () => void;
   onMudou: () => void;
 }) {
@@ -320,7 +352,13 @@ function CartaoModelo({
           <p className="font-extrabold text-obra-grafite">{atual.nome}</p>
         </div>
       </div>
-      <LinhaRevisao m={atual} pode={pode} onMudou={onMudou} principal />
+      <LinhaRevisao
+        m={atual}
+        pode={pode}
+        onMudou={onMudou}
+        principal
+        pavimentosAbertos={conferir}
+      />
       {pode && (
         <button type="button" className="obra-link text-sm" onClick={onNovaRevisao}>
           + Enviar nova revisão

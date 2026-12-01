@@ -130,3 +130,39 @@ describe("modelos BIM", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("BIM: pavimentos, mapa e vínculos", () => {
+  it("pavimentos: engenheiro grava; inspetor só lê; outra empresa não vê", async () => {
+    const m = await novo(ENG_A, "", ["R10"]);
+    const local = (
+      await um<{ id: string }>(db, "select id from locais where empreendimento_id = $1 limit 1", [
+        emp,
+      ])
+    ).id;
+    const sql =
+      "insert into bim_pavimentos (modelo_id, storey_local_id, nome_ifc, elevacao, local_id) values ($1, 479, 'Térreo', 0, $2)";
+    expect(await resultado(q(INSP_A, sql, [m.id, local]))).toBe("42501");
+    expect(await resultado(q(ENG_A, sql, [m.id, local]))).toBe("ok");
+    expect(await resultado(q(ENG_A, sql, [m.id, local]))).toBe("23505");
+    expect((await q(INSP_A, "select 1 from bim_pavimentos")).rows).toHaveLength(1);
+    expect((await q(ADMIN_B, "select 1 from bim_pavimentos")).rows).toHaveLength(0);
+  });
+  it("mapa de categorias: só admin/engenheiro alteram; categoria no formato IFC", async () => {
+    const sql =
+      "insert into bim_mapa_categorias (categoria_ifc, palavras, atividade_codigo) values ($1, '', 'ap.alvenaria')";
+    expect(await resultado(q(INSP_A, sql, ["IFCWALL"]))).toBe("42501");
+    expect(await resultado(q(ENG_A, sql, ["parede"]))).toBe("23514");
+    expect(await resultado(q(ENG_A, sql, ["IFCWALL"]))).toBe("ok");
+    expect((await q(INSP_A, "select 1 from bim_mapa_categorias")).rows).toHaveLength(1);
+  });
+  it("vínculos: quem vê cria; apaga quem criou ou engenheiro", async () => {
+    const m = await um<{ id: string }>(db, "select id from bim_modelos where revisao = 'R10'");
+    const ref = crypto.randomUUID();
+    const sql =
+      "insert into bim_vinculos (modelo_id, global_id, tipo, ref_id) values ($1, '2O2Fr$t4X7Zf8NOew3FLOH', 'at', $2)";
+    expect(await resultado(q(INSP_A, sql, [m.id, ref]))).toBe("ok");
+    expect(await resultado(q(INSP_A, sql, [m.id, ref]))).toBe("23505");
+    expect((await q(ADMIN_B, "select 1 from bim_vinculos")).rows).toHaveLength(0);
+    expect((await q(ENG_A, "delete from bim_vinculos returning 1")).rows).toHaveLength(1);
+  });
+});

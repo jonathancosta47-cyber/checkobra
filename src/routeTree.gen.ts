@@ -25,6 +25,7 @@ import { Route as BimIndexRouteImport } from './routes/bim.index'
 import { Route as BimModeloIdRouteImport } from './routes/bim.$modeloId'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
+import { Route as ConfiguracoesBimRouteImport } from './routes/configuracoes.bim'
 import { Route as ConfiguracoesCausasRouteImport } from './routes/configuracoes.causas'
 import { Route as ConfiguracoesDiarioRouteImport } from './routes/configuracoes.diario'
 import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configuracoes.empreiteiros'
@@ -156,6 +157,11 @@ const ConfiguracoesAssistenciaRoute =
     path: '/configuracoes/assistencia',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConfiguracoesBimRoute = ConfiguracoesBimRouteImport.update({
+  id: '/configuracoes/bim',
+  path: '/configuracoes/bim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesCausasRoute = ConfiguracoesCausasRouteImport.update({
   id: '/configuracoes/causas',
   path: '/configuracoes/causas',
@@ -426,6 +432,7 @@ export interface FileRoutesByFullPath {
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -493,6 +500,7 @@ export interface FileRoutesByTo {
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -561,6 +569,7 @@ export interface FileRoutesById {
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
+  '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
   '/configuracoes/diario': typeof ConfiguracoesDiarioRoute
   '/configuracoes/empreiteiros': typeof ConfiguracoesEmpreiteirosRoute
@@ -630,6 +639,7 @@ export interface FileRouteTypes {
     | '/at/novo'
     | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -697,6 +707,7 @@ export interface FileRouteTypes {
     | '/at/novo'
     | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -764,6 +775,7 @@ export interface FileRouteTypes {
     | '/at/novo'
     | '/bim/$modeloId'
     | '/configuracoes/assistencia'
+    | '/configuracoes/bim'
     | '/configuracoes/causas'
     | '/configuracoes/diario'
     | '/configuracoes/empreiteiros'
@@ -832,6 +844,7 @@ export interface RootRouteChildren {
   AtNovoRoute: typeof AtNovoRoute
   BimModeloIdRoute: typeof BimModeloIdRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
+  ConfiguracoesBimRoute: typeof ConfiguracoesBimRoute
   ConfiguracoesCausasRoute: typeof ConfiguracoesCausasRoute
   ConfiguracoesDiarioRoute: typeof ConfiguracoesDiarioRoute
   ConfiguracoesEmpreiteirosRoute: typeof ConfiguracoesEmpreiteirosRoute
@@ -998,6 +1011,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/assistencia'
       fullPath: '/configuracoes/assistencia'
       preLoaderRoute: typeof ConfiguracoesAssistenciaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/bim': {
+      id: '/configuracoes/bim'
+      path: '/configuracoes/bim'
+      fullPath: '/configuracoes/bim'
+      preLoaderRoute: typeof ConfiguracoesBimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/causas': {
@@ -1360,6 +1380,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtNovoRoute: AtNovoRoute,
   BimModeloIdRoute: BimModeloIdRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
+  ConfiguracoesBimRoute: ConfiguracoesBimRoute,
   ConfiguracoesCausasRoute: ConfiguracoesCausasRoute,
   ConfiguracoesDiarioRoute: ConfiguracoesDiarioRoute,
   ConfiguracoesEmpreiteirosRoute: ConfiguracoesEmpreiteirosRoute,

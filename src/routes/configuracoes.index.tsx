@@ -14,6 +14,7 @@ import {
   type LucideIcon,
   NotebookPen,
   CircleAlert,
+  Box,
 } from "lucide-react";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
@@ -35,6 +36,7 @@ type Opcao = {
     | "/configuracoes/assistencia"
     | "/configuracoes/diario"
     | "/configuracoes/causas"
+    | "/configuracoes/bim"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -59,6 +61,12 @@ const OPCOES: Opcao[] = [
     titulo: "Assistência técnica",
     desc: "Sistemas, prazos de garantia e SLA dos chamados",
     Icone: Headset,
+  },
+  {
+    to: "/configuracoes/bim",
+    titulo: "BIM",
+    desc: "Categorias IFC → atividades do sequenciamento (cores do modelo 3D)",
+    Icone: Box,
   },
   {
     to: "/configuracoes/causas",

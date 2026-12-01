@@ -161,3 +161,122 @@ export async function urlParaBaixar(caminho: string, nomeArquivo: string) {
   falhou(error);
   return data!.signedUrl;
 }
+
+// ───────────── parte 2: pavimentos, mapa de categorias e vínculos ─────────────
+
+export type PavimentoBim = Database["public"]["Tables"]["bim_pavimentos"]["Row"];
+
+export async function listarPavimentosBim(modeloId: string): Promise<PavimentoBim[]> {
+  const { data, error } = await supabase
+    .from("bim_pavimentos")
+    .select("*")
+    .eq("modelo_id", modeloId)
+    .order("elevacao");
+  falhou(error);
+  return data ?? [];
+}
+
+export async function salvarPavimentosBim(
+  modeloId: string,
+  linhas: {
+    storey_local_id: number;
+    global_id: string;
+    nome_ifc: string;
+    elevacao: number | null;
+    local_id: string | null;
+  }[],
+) {
+  if (!linhas.length) return;
+  const { error } = await supabase.from("bim_pavimentos").upsert(
+    linhas.map((l) => ({ ...l, modelo_id: modeloId })),
+    { onConflict: "modelo_id,storey_local_id" },
+  );
+  falhou(error);
+}
+
+export async function ligarPavimento(id: string, localId: string | null) {
+  const { error } = await supabase
+    .from("bim_pavimentos")
+    .update({ local_id: localId })
+    .eq("id", id);
+  falhou(error);
+}
+
+// pavimentos de vários modelos (para o 4D e as ações)
+export async function pavimentosDosModelos(modeloIds: string[]): Promise<PavimentoBim[]> {
+  if (!modeloIds.length) return [];
+  const { data, error } = await supabase
+    .from("bim_pavimentos")
+    .select("*")
+    .in("modelo_id", modeloIds);
+  falhou(error);
+  return data ?? [];
+}
+
+export type RegraMapaBim = Database["public"]["Tables"]["bim_mapa_categorias"]["Row"];
+
+export async function listarMapaBim(): Promise<RegraMapaBim[]> {
+  const { data, error } = await supabase.from("bim_mapa_categorias").select("*").order("ordem");
+  falhou(error);
+  return data ?? [];
+}
+export async function inserirRegrasBim(
+  regras: { categoria_ifc: string; palavras: string; atividade_codigo: string; ordem: number }[],
+) {
+  if (!regras.length) return;
+  const { error } = await supabase.from("bim_mapa_categorias").insert(regras);
+  falhou(error);
+}
+export async function atualizarRegraBim(
+  id: string,
+  campos: { palavras?: string; atividade_codigo?: string; ordem?: number },
+) {
+  const { error } = await supabase.from("bim_mapa_categorias").update(campos).eq("id", id);
+  falhou(error);
+}
+export async function apagarRegraBim(id: string) {
+  const { error } = await supabase.from("bim_mapa_categorias").delete().eq("id", id);
+  falhou(error);
+}
+
+export type VinculoBim = Database["public"]["Tables"]["bim_vinculos"]["Row"];
+export type TipoVinculo = "tarefa" | "fvs" | "at" | "orcamento_item";
+
+export async function vinculosDosModelos(modeloIds: string[]): Promise<VinculoBim[]> {
+  if (!modeloIds.length) return [];
+  const { data, error } = await supabase
+    .from("bim_vinculos")
+    .select("*")
+    .in("modelo_id", modeloIds);
+  falhou(error);
+  return data ?? [];
+}
+export async function vinculosDoRegistro(tipo: TipoVinculo, refId: string): Promise<VinculoBim[]> {
+  const { data, error } = await supabase
+    .from("bim_vinculos")
+    .select("*")
+    .eq("tipo", tipo)
+    .eq("ref_id", refId);
+  falhou(error);
+  return data ?? [];
+}
+export async function criarVinculo(v: {
+  modeloId: string;
+  globalId: string;
+  tipo: TipoVinculo;
+  refId: string;
+  criadoPor: string;
+}) {
+  const { error } = await supabase.from("bim_vinculos").insert({
+    modelo_id: v.modeloId,
+    global_id: v.globalId,
+    tipo: v.tipo,
+    ref_id: v.refId,
+    criado_por: v.criadoPor,
+  });
+  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+}
+export async function apagarVinculo(id: string) {
+  const { error } = await supabase.from("bim_vinculos").delete().eq("id", id);
+  falhou(error);
+}
