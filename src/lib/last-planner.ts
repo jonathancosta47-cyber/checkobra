@@ -21,6 +21,10 @@ export type Tarefa = Pick<
   | "executado"
   | "concluida_em"
   | "causa_nao_cumprimento"
+  | "responsavel_empreiteiro_id"
+  | "responsavel_usuario_id"
+  | "responsavel_nome"
+  | "acao_corretiva"
   | "codigo_sequencia"
   | "observacao"
 >;

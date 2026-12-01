@@ -145,6 +145,10 @@ describe("sugestões", () => {
     executado,
     concluida_em: executado >= 100 ? termino : null,
     causa_nao_cumprimento: "",
+    responsavel_empreiteiro_id: null,
+    responsavel_usuario_id: null,
+    responsavel_nome: "",
+    acao_corretiva: "",
     codigo_sequencia: "ap.alvenaria",
     observacao: "",
   });

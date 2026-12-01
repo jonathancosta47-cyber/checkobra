@@ -1725,6 +1725,41 @@ export type Database = {
           },
         ];
       };
+      lp_causas: {
+        Row: {
+          ativo: boolean;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          updated_at: string;
+        };
+        Insert: {
+          ativo?: boolean;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_causas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lp_configuracoes: {
         Row: {
           empreendimento_id: string;
@@ -1885,8 +1920,63 @@ export type Database = {
           },
         ];
       };
+      lp_reunioes: {
+        Row: {
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          observacoes: string;
+          participantes: string;
+          realizada_em: string;
+          semana_inicio: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          observacoes?: string;
+          participantes?: string;
+          realizada_em?: string;
+          semana_inicio: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          observacoes?: string;
+          participantes?: string;
+          realizada_em?: string;
+          semana_inicio?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_reunioes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_reunioes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lp_tarefas: {
         Row: {
+          acao_corretiva: string;
           agrupador: string;
           causa_nao_cumprimento: string;
           codigo_sequencia: string;
@@ -1906,10 +1996,14 @@ export type Database = {
           origem: string;
           pacote: string;
           peso: number | null;
+          responsavel_empreiteiro_id: string | null;
+          responsavel_nome: string;
+          responsavel_usuario_id: string | null;
           termino: string;
           updated_at: string;
         };
         Insert: {
+          acao_corretiva?: string;
           agrupador?: string;
           causa_nao_cumprimento?: string;
           codigo_sequencia?: string;
@@ -1929,10 +2023,14 @@ export type Database = {
           origem?: string;
           pacote?: string;
           peso?: number | null;
+          responsavel_empreiteiro_id?: string | null;
+          responsavel_nome?: string;
+          responsavel_usuario_id?: string | null;
           termino: string;
           updated_at?: string;
         };
         Update: {
+          acao_corretiva?: string;
           agrupador?: string;
           causa_nao_cumprimento?: string;
           codigo_sequencia?: string;
@@ -1952,6 +2050,9 @@ export type Database = {
           origem?: string;
           pacote?: string;
           peso?: number | null;
+          responsavel_empreiteiro_id?: string | null;
+          responsavel_nome?: string;
+          responsavel_usuario_id?: string | null;
           termino?: string;
           updated_at?: string;
         };
@@ -1990,6 +2091,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "lp_importacoes";
             referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_tarefas_responsavel_empreiteiro";
+            columns: ["empresa_id", "responsavel_empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
           },
         ];
       };
@@ -3665,6 +3773,10 @@ export type Database = {
       };
       remover_cobranca_da_medicao: {
         Args: { p_cobranca: string };
+        Returns: undefined;
+      };
+      renomear_lp_causa: {
+        Args: { p_id: string; p_nome: string };
         Returns: undefined;
       };
       retido_do_contrato: { Args: { p_contrato: string }; Returns: number };

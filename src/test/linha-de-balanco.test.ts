@@ -51,6 +51,10 @@ const t = (
   executado,
   concluida_em: null,
   causa_nao_cumprimento: "",
+  responsavel_empreiteiro_id: null,
+  responsavel_usuario_id: null,
+  responsavel_nome: "",
+  acao_corretiva: "",
   observacao: "",
   codigo_sequencia: codigo,
 });

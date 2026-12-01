@@ -13,6 +13,7 @@ import {
   Headset,
   type LucideIcon,
   NotebookPen,
+  CircleAlert,
 } from "lucide-react";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
@@ -33,6 +34,7 @@ type Opcao = {
     | "/configuracoes/sequenciamento"
     | "/configuracoes/assistencia"
     | "/configuracoes/diario"
+    | "/configuracoes/causas"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -57,6 +59,12 @@ const OPCOES: Opcao[] = [
     titulo: "Assistência técnica",
     desc: "Sistemas, prazos de garantia e SLA dos chamados",
     Icone: Headset,
+  },
+  {
+    to: "/configuracoes/causas",
+    titulo: "Causas de atraso",
+    desc: "Opções de causa da reunião semanal e do painel do Planejar",
+    Icone: CircleAlert,
   },
   {
     to: "/configuracoes/diario",
