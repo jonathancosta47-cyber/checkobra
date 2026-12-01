@@ -1,8 +1,16 @@
 // Desenho do PDF do plano semanal (A4 paisagem, jsPDF desenhando direto: tabelas com quebra de
 // linha dentro da célula e cabeçalho repetido quando continuam na página seguinte).
 // Os dados vêm prontos de plano-semanal.ts.
-import { dataBr, dataCurta, pct0, ROTULO_STATUS, type StatusTarefa } from "./last-planner";
+import {
+  dataBr,
+  dataCurta,
+  pct0,
+  ROTULO_STATUS,
+  type StatusTarefa,
+  type Tarefa,
+} from "./last-planner";
 import type { LinhaLookahead, LinhaRestricao, LinhaTarefa, PlanoSemanal } from "./plano-semanal";
+import type { InfoReuniao, LinhaReuniao } from "./reuniao-semanal";
 import {
   A4_PAISAGEM,
   cabecalhoDaEmpresa,
@@ -10,6 +18,7 @@ import {
   Desenho,
   rodapeDasPaginas,
   textoPdf,
+  type Coluna,
   type Cor,
 } from "./pdf-tabela";
 
@@ -33,18 +42,31 @@ export interface CabecalhoPlano {
 
 const pct = (v: number | null) => (v === null ? "—" : pct0(v));
 
+// Reunião semanal: o mesmo PDF, com "Cumpriu?" e "Causa" preenchidos, responsável e ação de cada
+// tarefa, as atrasadas de semanas anteriores e a ata (participantes e observações) nas caixas.
+export interface DadosReuniaoPdf {
+  info: Map<string, InfoReuniao>;
+  anteriores: LinhaReuniao[];
+  nomeLocal: (t: Tarefa) => string;
+  nomeEmpreiteiro: (t: Tarefa) => string;
+  ata: { realizada_em: string; participantes: string; observacoes: string } | null;
+}
+
 export async function gerarPdfPlanoSemanal(
   plano: PlanoSemanal,
   cab: CabecalhoPlano,
+  reuniao?: DadosReuniaoPdf,
 ): Promise<Blob> {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-  const tituloSemana = `Plano semanal — semana de ${dataCurta(plano.inicio)} a ${dataBr(plano.fim)}`;
+  const tituloSemana = `${reuniao ? "Reunião semanal" : "Plano semanal"} — semana de ${dataCurta(plano.inicio)} a ${dataBr(plano.fim)}`;
   const cabecalho = await cabecalhoDaEmpresa(pdf, A4_PAISAGEM, {
     empresa: cab.empresa,
     linhaEsquerda: `Empreendimento: ${cab.empreendimento}`,
     titulo: tituloSemana,
-    subtitulo: `Emitido em ${dataBr(cab.emissao)} · CheckObra · Last Planner`,
+    subtitulo: reuniao?.ata
+      ? `Reunião em ${dataBr(reuniao.ata.realizada_em)} · emitido em ${dataBr(cab.emissao)} · Last Planner`
+      : `Emitido em ${dataBr(cab.emissao)} · CheckObra · Last Planner`,
   });
 
   const d = new Desenho(pdf, A4_PAISAGEM, cabecalho);
@@ -54,7 +76,7 @@ export async function gerarPdfPlanoSemanal(
   d.titulo("Indicadores");
   const cards: { rotulo: string; valor: string; detalhe: string; destaque?: boolean }[] = [
     {
-      rotulo: "PPC da semana anterior",
+      rotulo: reuniao ? "PPC da semana" : "PPC da semana anterior",
       valor: pct(ind.ppcAnterior),
       detalhe: ind.ppcAnterior === null ? "nada programado" : "meta: 80%",
       destaque: ind.ppcAnterior !== null && ind.ppcAnterior < 80,
@@ -105,12 +127,50 @@ export async function gerarPdfPlanoSemanal(
   const tituloTarefas = "Tarefas da semana";
   d.titulo(
     tituloTarefas,
-    `${dataCurta(plano.inicio)} a ${dataCurta(plano.fim)} · preencha "Cumpriu?" e "Causa" na reunião`,
+    reuniao
+      ? `${dataCurta(plano.inicio)} a ${dataCurta(plano.fim)} · cumprimento, causa, responsável e ação registrados na reunião`
+      : `${dataCurta(plano.inicio)} a ${dataCurta(plano.fim)} · preencha "Cumpriu?" e "Causa" na reunião`,
   );
-  if (!plano.tarefas.length) d.vazio("Nenhuma tarefa começa ou termina nesta semana.");
-  else
-    d.tabela<LinhaTarefa>(
-      [
+  const inf = (l: LinhaTarefa) => reuniao?.info.get(l.id);
+  const cumpriuTxt = (l: LinhaTarefa) => {
+    const c = inf(l)?.cumpriu;
+    return c === true ? "Sim" : c === false ? "Não" : "—";
+  };
+  const colunasTarefas: Coluna<LinhaTarefa>[] = reuniao
+    ? [
+        { titulo: "Agrupador", largura: 21, valor: (l) => l.agrupador },
+        { titulo: "Tarefa", largura: 44, valor: (l) => l.tarefa, negrito: () => true },
+        { titulo: "Local", largura: 25, valor: (l) => l.local },
+        { titulo: "Empreiteiro", largura: 24, valor: (l) => l.empreiteiro },
+        { titulo: "Início", largura: 13, valor: (l) => dataCurta(l.inicio), alinhar: "center" },
+        { titulo: "Término", largura: 15, valor: (l) => dataCurta(l.termino), alinhar: "center" },
+        { titulo: "Prev. %", largura: 12, valor: (l) => pct0(l.previsto), alinhar: "right" },
+        { titulo: "Exec. %", largura: 12, valor: (l) => pct0(l.executado), alinhar: "right" },
+        {
+          titulo: "Status",
+          largura: 16,
+          valor: (l) => ROTULO_STATUS[l.status],
+          cor: (l) => COR_STATUS[l.status],
+          negrito: (l) => l.status === "atrasado",
+        },
+        {
+          titulo: "Cumpriu?",
+          largura: 16,
+          valor: cumpriuTxt,
+          alinhar: "center",
+          cor: (l) => (inf(l)?.cumpriu === false ? COR.nc : inf(l)?.cumpriu ? COR.ok : null),
+          negrito: (l) => inf(l)?.cumpriu === false,
+        },
+        {
+          titulo: "Causa",
+          largura: 28,
+          valor: (l) => inf(l)?.causa || (inf(l)?.precisaCausa ? "—" : ""),
+          cor: (l) => (inf(l)?.precisaCausa && !inf(l)?.causa ? COR.nc : null),
+        },
+        { titulo: "Responsável", largura: 25, valor: (l) => inf(l)?.responsavel || "" },
+        { titulo: "Ação corretiva", largura: 26, valor: (l) => inf(l)?.acao || "" },
+      ]
+    : [
         { titulo: "Agrupador", largura: 28, valor: (l) => l.agrupador },
         { titulo: "Tarefa", largura: 54, valor: (l) => l.tarefa, negrito: () => true },
         { titulo: "Local", largura: 34, valor: (l) => l.local },
@@ -128,10 +188,60 @@ export async function gerarPdfPlanoSemanal(
         },
         { titulo: "Cumpriu? (S/N)", largura: 19, valor: () => " ", alinhar: "center" },
         { titulo: "Causa", largura: 36, valor: () => " " },
+      ];
+  if (!plano.tarefas.length) d.vazio("Nenhuma tarefa começa ou termina nesta semana.");
+  else
+    d.tabela<LinhaTarefa>(colunasTarefas, plano.tarefas, {
+      titulo: tituloTarefas,
+      ...(reuniao
+        ? { fundo: (l: LinhaTarefa) => (inf(l)?.cumpriu === false ? COR.ncFundo : null) }
+        : {}),
+    });
+
+  // reunião: atrasadas de semanas anteriores que seguem abertas
+  if (reuniao && reuniao.anteriores.length) {
+    const tituloAnt = "Ainda atrasadas de semanas anteriores";
+    d.titulo(tituloAnt, "término antes da semana e ainda não concluídas");
+    d.tabela<LinhaReuniao>(
+      [
+        {
+          titulo: "Agrupador",
+          largura: 22,
+          valor: (l) => l.tarefa.agrupador.trim() || "Sem agrupador",
+        },
+        { titulo: "Tarefa", largura: 50, valor: (l) => l.tarefa.nome, negrito: () => true },
+        { titulo: "Local", largura: 30, valor: (l) => reuniao.nomeLocal(l.tarefa) },
+        { titulo: "Empreiteiro", largura: 26, valor: (l) => reuniao.nomeEmpreiteiro(l.tarefa) },
+        {
+          titulo: "Término",
+          largura: 15,
+          valor: (l) => dataCurta(l.tarefa.termino),
+          alinhar: "center",
+        },
+        {
+          titulo: "Exec. %",
+          largura: 13,
+          valor: (l) => pct0(l.tarefa.executado),
+          alinhar: "right",
+        },
+        {
+          titulo: "Causa",
+          largura: 36,
+          valor: (l) => l.causa || "—",
+          cor: (l) => (l.causa ? null : COR.nc),
+        },
+        {
+          titulo: "Responsável",
+          largura: 40,
+          valor: (l) => l.responsavel || "—",
+          cor: (l) => (l.responsavel ? null : COR.nc),
+        },
+        { titulo: "Ação corretiva", largura: 45, valor: (l) => l.acao || "—" },
       ],
-      plano.tarefas,
-      { titulo: tituloTarefas },
+      reuniao.anteriores,
+      { titulo: tituloAnt },
     );
+  }
 
   // ─── 4. lookahead ───
   const tituloLook = "Lookahead — próximas 3 semanas";
@@ -247,7 +357,9 @@ export async function gerarPdfPlanoSemanal(
   const cw = MARGEM + LARGURA - cx;
   d.fonte(9, "bold");
   pdf.text(
-    textoPdf(`Causas — semana de ${anterior ? dataCurta(anterior.inicio) : "—"}`),
+    textoPdf(
+      `Causas — semana de ${reuniao ? dataCurta(plano.inicio) : anterior ? dataCurta(anterior.inicio) : "—"}`,
+    ),
     cx,
     topo + 2,
   );
@@ -275,17 +387,22 @@ export async function gerarPdfPlanoSemanal(
 
   // ─── 7. participantes e observações (rodapé da última página) ───
   d.garantir(48);
-  const caixa = (titulo: string, x: number, w: number, nLinhas: number) => {
+  const caixa = (titulo: string, x: number, w: number, nLinhas: number, texto = "") => {
     d.fonte(9, "bold");
     pdf.text(titulo, x, d.y + 4);
     pdf.setDrawColor(...COR.borda);
     pdf.setLineWidth(0.3);
     pdf.rect(x, d.y + 6, w, nLinhas * 8);
+    if (texto.trim()) {
+      d.fonte(8.5);
+      pdf.text(d.linhas(texto, w - 4).slice(0, nLinhas * 2), x + 2, d.y + 10.5);
+      return;
+    }
     for (let k = 1; k < nLinhas; k++) pdf.line(x + 2, d.y + 6 + k * 8, x + w - 2, d.y + 6 + k * 8);
   };
   const meia = (LARGURA - 6) / 2;
-  caixa("Participantes", MARGEM, meia, 5);
-  caixa("Observações", MARGEM + meia + 6, meia, 5);
+  caixa("Participantes", MARGEM, meia, 5, reuniao?.ata?.participantes ?? "");
+  caixa("Observações", MARGEM + meia + 6, meia, 5, reuniao?.ata?.observacoes ?? "");
   d.y += 48;
 
   // ─── rodapé: página X de Y ───

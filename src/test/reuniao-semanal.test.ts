@@ -141,3 +141,43 @@ describe("reunião", () => {
     expect(r.daSemana[0]!.cumpriu).toBe(false);
   });
 });
+
+describe("reunião no formato do Plano semanal", () => {
+  it("mesmas linhas do plano (começam ou terminam na semana), PPC e causas da própria semana", async () => {
+    const { montarReuniaoNoPlano } = await import("@/lib/reuniao-semanal");
+    const tarefas = [
+      t("ok", "2026-11-25", 100),
+      t("nao", "2026-11-26", 60, {
+        causa_nao_cumprimento: "Material",
+        responsavel_empreiteiro_id: "e1",
+      }),
+      t("comeca", "2026-12-10", 10, { inicio: "2026-11-24" }),
+      t("fora", "2026-12-20", 0, { inicio: "2026-12-10" }),
+    ];
+    const { plano, info, reuniao } = montarReuniaoNoPlano(
+      {
+        tarefas,
+        avancos: [],
+        restricoes: [],
+        locais: [],
+        empreiteiros: [{ id: "e1", nome: "Alvenarias Silva" }],
+      },
+      "2026-11-23",
+      "2026-11-30",
+      nomes,
+    );
+    expect(plano.tarefas.map((l) => l.id).sort()).toEqual(["comeca", "nao", "ok"]);
+    expect(plano.indicadores.ppcAnterior).toBe(50);
+    expect(plano.ppc.at(-1)!.inicio).toBe("2026-11-23");
+    expect(plano.causas).toEqual([{ causa: "Material", qtd: 1 }]);
+    expect(info.get("ok")).toMatchObject({ cumpriu: true, precisaCausa: false });
+    expect(info.get("nao")).toMatchObject({
+      cumpriu: false,
+      precisaCausa: true,
+      causa: "Material",
+      responsavel: "Alvenarias Silva",
+    });
+    expect(info.get("comeca")!.cumpriu).toBeNull();
+    expect(reuniao.pendentes).toBe(0);
+  });
+});
