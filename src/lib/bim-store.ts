@@ -36,17 +36,19 @@ export async function criarModelo(m: {
   grupoId?: string;
   enviadoPor: string;
 }): Promise<ModeloBim> {
+  // a 1ª revisão abre o grupo com o próprio id (o banco recusa grupo_id de um modelo que não existe)
+  const id = crypto.randomUUID();
   const { data, error } = await supabase
     .from("bim_modelos")
     .insert({
+      id,
       empreendimento_id: m.empreendimentoId,
       nome: m.nome.trim(),
       disciplina: m.disciplina,
       revisao: m.revisao.trim(),
       tamanho: m.tamanho,
       enviado_por: m.enviadoPor,
-      // a 1ª revisão abre o grupo (o gatilho troca pelo próprio id)
-      grupo_id: m.grupoId ?? crypto.randomUUID(),
+      grupo_id: m.grupoId ?? id,
       status: "enviando",
     })
     .select("*")

@@ -131,6 +131,30 @@ describe("modelos BIM", () => {
   });
 });
 
+describe("BIM: criação como o app faz", () => {
+  it("1ª revisão com id e grupo_id iguais (gerados no app); grupo aleatório é recusado", async () => {
+    const id = crypto.randomUUID();
+    expect(
+      await resultado(
+        q(
+          ENG_A,
+          "insert into bim_modelos (id, empreendimento_id, grupo_id, nome, revisao, enviado_por) values ($1, $2, $1, 'App', 'R00', $3)",
+          [id, emp, ENG_A],
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await resultado(
+        q(
+          ENG_A,
+          "insert into bim_modelos (empreendimento_id, grupo_id, nome, revisao, enviado_por) values ($1, $2, 'App2', 'R00', $3)",
+          [emp, crypto.randomUUID(), ENG_A],
+        ),
+      ),
+    ).toBe("23503");
+  });
+});
+
 describe("BIM: pavimentos, mapa e vínculos", () => {
   it("pavimentos: engenheiro grava; inspetor só lê; outra empresa não vê", async () => {
     const m = await novo(ENG_A, "", ["R10"]);
