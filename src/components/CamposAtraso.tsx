@@ -2,14 +2,20 @@
 // Salva a cada mudança. O responsável é um empreiteiro, um usuário da empresa ou um nome escrito.
 import { useEffect, useState } from "react";
 import { salvarAtraso } from "@/lib/reuniao-store";
+import { usePerfil } from "@/components/PerfilContext";
+import { gerencia } from "@/lib/fvs-db";
 import type { Cadastros } from "@/components/cadastros-atraso";
 import {
   lerResponsavel,
+  normalizarCausa,
   opcoesDeCausa,
+  problemaDaCausa,
   responsavelDoValor,
   valorDoResponsavel,
 } from "@/lib/reuniao-semanal";
 import type { Tarefa } from "@/lib/last-planner";
+
+const NOVA = "__nova__";
 
 export function CamposAtraso({
   tarefa: t,
@@ -27,6 +33,9 @@ export function CamposAtraso({
   const [nome, setNome] = useState(resp.tipo === "nome" ? resp.nome : "");
   const [acao, setAcao] = useState(t.acao_corretiva);
   const [estado, setEstado] = useState<"" | "salvando" | "salvo" | "erro">("");
+  const [novaCausa, setNovaCausa] = useState<string | null>(null);
+  const [erroCausa, setErroCausa] = useState("");
+  const podeCadastrar = gerencia(usePerfil().papel);
   useEffect(() => {
     const r = lerResponsavel(t);
     setModo(valorDoResponsavel(r));
@@ -54,8 +63,12 @@ export function CamposAtraso({
       <select
         id={`${id}-causa`}
         className="obra-input"
-        value={t.causa_nao_cumprimento}
-        onChange={(e) => void salvar({ causa: e.target.value })}
+        value={novaCausa !== null ? NOVA : t.causa_nao_cumprimento}
+        onChange={(e) => {
+          if (e.target.value === NOVA) return setNovaCausa("");
+          setNovaCausa(null);
+          void salvar({ causa: e.target.value });
+        }}
       >
         <option value="">Escolha a causa</option>
         {opcoesDeCausa(cadastros.causas, t.causa_nao_cumprimento).map((c) => (
@@ -63,7 +76,67 @@ export function CamposAtraso({
             {c}
           </option>
         ))}
+        <option value={NOVA}>+ Incluir nova causa…</option>
       </select>
+      {novaCausa !== null && (
+        <div className="space-y-2 rounded-2xl bg-obra-fundo p-3">
+          <input
+            className="obra-input"
+            aria-label="Nova causa de não cumprimento"
+            placeholder="Ex.: Frente não liberada pelo cliente"
+            value={novaCausa}
+            autoFocus
+            onChange={(e) => setNovaCausa(e.target.value)}
+          />
+          <p className="text-xs text-obra-suave">
+            {podeCadastrar
+              ? "Entra na lista de causas da empresa e já fica nesta tarefa."
+              : "Fica nesta tarefa. Para entrar na lista da empresa, peça ao engenheiro."}
+          </p>
+          {erroCausa && (
+            <p role="alert" className="obra-alerta-erro">
+              {erroCausa}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="obra-btn-claro text-sm"
+              onClick={() => setNovaCausa(null)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="obra-btn text-sm"
+              onClick={async () => {
+                const p = problemaDaCausa(novaCausa, cadastros.causas);
+                const existente = cadastros.causas.find(
+                  (c) =>
+                    c.toLocaleLowerCase("pt-BR") ===
+                    normalizarCausa(novaCausa).toLocaleLowerCase("pt-BR"),
+                );
+                if (existente) {
+                  setNovaCausa(null);
+                  return void salvar({ causa: existente });
+                }
+                if (p) return setErroCausa(p);
+                setErroCausa("");
+                try {
+                  if (podeCadastrar && cadastros.incluirCausa)
+                    await cadastros.incluirCausa(novaCausa);
+                  await salvar({ causa: normalizarCausa(novaCausa) });
+                  setNovaCausa(null);
+                } catch {
+                  setErroCausa("Não foi possível incluir a causa.");
+                }
+              }}
+            >
+              Incluir causa
+            </button>
+          </div>
+        </div>
+      )}
 
       <label className="obra-label" htmlFor={`${id}-resp`}>
         Responsável

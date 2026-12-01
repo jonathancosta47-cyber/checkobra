@@ -2,7 +2,15 @@
 // tarefas programadas para terminar nela, quais não foram cumpridas, causa, responsável e ação
 // corretiva de cada uma, as atrasadas de semanas anteriores que seguem abertas e o resumo da ata.
 // Causas: a lista da empresa (lp_causas) ou, sem ela, a padrão. Só lógica.
-import { CAUSAS, inicioDaSemana, naoCumprida, somarDias, type Tarefa } from "./last-planner";
+import {
+  CAUSAS,
+  inicioDaSemana,
+  naoCumprida,
+  ppcSemanal,
+  somarDias,
+  type Tarefa,
+} from "./last-planner";
+import { montarPlanoSemanal, type DadosPlano, type PlanoSemanal } from "./plano-semanal";
 
 // ───────────── causas da empresa ─────────────
 
@@ -172,3 +180,45 @@ function contar(xs: string[]) {
   for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
   return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"));
 }
+
+// ───────────── reunião no formato do Plano semanal ─────────────
+
+export interface InfoReuniao {
+  cumpriu: boolean | null; // null = não termina na semana
+  precisaCausa: boolean; // não cumpriu ou está atrasada
+  causa: string;
+  responsavel: string;
+  acao: string;
+}
+
+// O plano da semana em análise (mesmas seções e linhas do PDF "Plano semanal"), com o PPC e as
+// causas da própria semana, e o cumprimento / causa / responsável / ação de cada linha.
+export function montarReuniaoNoPlano(d: DadosPlano, semana: string, hoje: string, nomes: Nomes) {
+  const reuniao = montarReuniao(d.tarefas, semana, hoje, nomes);
+  const base = montarPlanoSemanal(d, semana, hoje);
+  const ppc = ppcSemanal(d.tarefas, semana, 8);
+  const plano: PlanoSemanal = {
+    ...base,
+    indicadores: { ...base.indicadores, ppcAnterior: reuniao.ppc },
+    ppc,
+    causas: reuniao.porCausa.map(([causa, qtd]) => ({ causa, qtd })),
+  };
+  const porId = new Map(reuniao.daSemana.map((l) => [l.tarefa.id, l]));
+  const tarefaPorId = new Map(d.tarefas.map((t) => [t.id, t]));
+  const info = new Map<string, InfoReuniao>();
+  for (const l of base.tarefas) {
+    const t = tarefaPorId.get(l.id);
+    if (!t) continue;
+    const r = porId.get(l.id);
+    const cumpriu = r ? r.cumpriu : null;
+    info.set(l.id, {
+      cumpriu,
+      precisaCausa: cumpriu === false || l.status === "atrasado",
+      causa: t.causa_nao_cumprimento.trim(),
+      responsavel: rotuloResponsavel(t, nomes),
+      acao: t.acao_corretiva.trim(),
+    });
+  }
+  return { plano, reuniao, info };
+}
+export type ReuniaoNoPlano = ReturnType<typeof montarReuniaoNoPlano>;

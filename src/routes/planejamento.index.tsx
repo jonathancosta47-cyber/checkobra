@@ -151,7 +151,7 @@ function Planejador({ emp }: { emp: Empreendimento }) {
           {aba === "reuniao" && (
             <ReuniaoSemanal
               emp={emp}
-              tarefas={dados.tarefas}
+              dados={dados}
               locais={locais}
               hoje={hoje}
               onTarefa={(t) =>
