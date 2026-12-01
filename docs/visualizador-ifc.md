@@ -67,6 +67,45 @@ maiores; se o plano for aumentado, defina `VITE_BIM_LIMITE_MB` na Vercel com o n
 
 ## Bundle
 
-As telas existentes não cresceram (pedaço inicial: 378,9 KB → 379,6 KB). O visualizador baixa só ao
-abrir: motor 3D 2,49 MB (562 KB gzip), worker do Fragments 1,33 MB (248 KB gzip), tela 14 KB; o
-conversor 3,97 MB (516 KB gzip) baixa só ao enviar um IFC; `.wasm` 1,7 MB.
+As telas existentes não cresceram (pedaço inicial: 378,9 KB → 379,5 KB). O visualizador baixa só ao
+abrir: motor 3D 2,49 MB (563 KB gzip), worker do Fragments 1,33 MB (248 KB gzip), tela 35 KB (11 KB
+gzip, com as partes 3 e 4); o conversor 3,97 MB (517 KB gzip) baixa só ao enviar um IFC; `.wasm` 1,7 MB.
+
+## Parte 2 — ligação com a estrutura
+
+- Ao converter, o worker também lê os `IfcBuildingStorey` (GlobalId, nome e elevação, convertida para
+  metros pela unidade do arquivo) e grava em `bim_pavimentos` com a sugestão de casamento com os
+  pavimentos do CheckObra: mesmo nome; mesmo pavimento ("5º PAV" = "Pavimento 5", "Entry Level" =
+  Térreo, "Sub Level" = Subsolo, "Roof" = Cobertura); e, o que sobrar, pela ordem de elevação. Numa
+  nova revisão, reaproveita o que a anterior já ligava.
+- Modelos BIM › Pavimentos: conferir e corrigir; "Criar estrutura a partir do IFC" quando a torre
+  (ou o empreendimento) não tem pavimentos.
+- Configurações › BIM: mapa categoria IFC → atividade do sequenciamento (`bim_mapa_categorias`), com
+  regras refinadas por palavras do nome/tipo (ex.: parede com "concreto" → estrutura). Sem linhas,
+  vale o mapa padrão (`MAPA_PADRAO` em `src/lib/bim-estrutura.ts`).
+- `bim_vinculos`: elemento (GlobalId) → tarefa, FVS, chamado de AT ou item do orçamento.
+
+## Parte 3 — 4D e cores
+
+"Colorir por" no visualizador (`src/lib/bim-4d.ts`): Last Planner (concluído, em andamento, atrasado,
+não iniciado — opção fantasma — e sem tarefa), com linha do tempo por semana e "reproduzir",
+planejado (datas) x real (avanços até a data); FVS (aprovada, com NC, em andamento, sem FVS); AT
+(chamados abertos por pavimento e reincidência no mesmo sistema); orçamento (valor do orçamento
+vigente por atividade em 5 faixas de uma cor). Vínculo manual tem prioridade sobre pavimento +
+atividade.
+
+## Parte 4 — ações
+
+Com um elemento selecionado: Ver tarefas, Programar (`/planejamento/sequencia?local=&atividade=`),
+Abrir FVS (`/fvs/nova?local=&atividade=`), Abrir chamado (`/at/novo?local=&atividade=&elemento=` —
+o elemento e o GlobalId vão para a descrição e o sistema é sugerido pela atividade), Item do
+orçamento e Vincular a…. No sentido contrário, a tarefa, a FVS e o chamado têm "Ver no modelo 3D"
+(`/bim/$modeloId?isolar=guid:…` ou `pav:…`). O botão "Imagem" compartilha (celular) ou baixa o PNG
+da vista atual.
+
+## Pendências conhecidas
+
+- Carregar por pavimento (baixar só parte do .frag) não foi feito: o Fragments já carrega sob demanda
+  o que está na tela; dá para isolar um pavimento pela árvore.
+- O teste completo logado (envio TUS ao Supabase de produção) depende de uma sessão real.
+- Orçamento no 4D é por atividade (os itens do orçamento não têm pavimento).

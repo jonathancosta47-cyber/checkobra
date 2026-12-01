@@ -240,6 +240,21 @@ export class Visualizador {
     await this.fragments.core.update(true);
   }
 
+  async idsPorGuids(modeloId: string, guids: string[]): Promise<number[]> {
+    const m = this.fragments.list.get(modeloId);
+    if (!m || !guids.length) return [];
+    return (await m.getLocalIdsByGuids(guids)).filter((x): x is number => x !== null);
+  }
+
+  // Enquadra só estes elementos (mantendo o ângulo da câmera).
+  async enquadrarItens(modeloId: string, ids: number[]) {
+    const m = this.fragments.list.get(modeloId);
+    if (!m || !ids.length) return this.enquadrar();
+    const caixa = await m.getMergedBox(ids);
+    if (caixa.isEmpty()) return this.enquadrar();
+    await this.mundo.camera.controls.fitToSphere(caixa.getBoundingSphere(new THREE.Sphere()), true);
+  }
+
   // ───────────── cores (Colorir por) ─────────────
 
   // Nome + tipo (para o mapa categoria → atividade) e GlobalId dos elementos, em lotes.

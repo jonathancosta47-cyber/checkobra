@@ -52,6 +52,7 @@ import { Etiqueta, Pagina, Pilulas, Progresso } from "@/components/modulos";
 import { CampoFotos } from "@/components/CampoFotos";
 import { SignaturePad } from "@/components/SignaturePad";
 import { AcoesPdf } from "@/components/AcoesPdf";
+import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { FvsRelatorio } from "@/components/FvsRelatorio";
 import { usePerfil } from "@/components/PerfilContext";
 
@@ -230,6 +231,12 @@ function Ficha({ id }: { id: string }) {
 
   return (
     <div className="space-y-4">
+      <VerNoModelo
+        empreendimentoId={f.empreendimentoId}
+        localId={f.localId}
+        tipo="fvs"
+        refId={f.id}
+      />
       {/* cabeçalho da ficha */}
       <section className="obra-card space-y-3 p-4">
         <div className="flex items-start justify-between gap-3">

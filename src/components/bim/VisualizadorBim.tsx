@@ -29,7 +29,9 @@ import {
   type SecaoPropriedades,
 } from "@/lib/bim";
 import type { InfoModelo, Selecao, Visualizador, Vista } from "@/lib/bim-visualizador";
-import { baixarArquivo as baixarBlob } from "@/lib/pdf";
+import { compartilharArquivo } from "@/lib/pdf";
+import { lerIsolar } from "@/lib/bim-acoes";
+import { AcoesElemento, type ElementoSelecionado } from "@/components/bim/AcoesElemento";
 import { hojeLocal } from "@/lib/last-planner";
 import { ColorirPor } from "@/components/bim/ColorirPor";
 
@@ -49,6 +51,7 @@ const VISTAS: { v: Vista; l: string }[] = [
 export default function VisualizadorBim({
   modeloIds = [],
   empreendimentoId,
+  isolar,
 }: {
   modeloIds?: string[];
   empreendimentoId?: string;
@@ -68,6 +71,7 @@ export default function VisualizadorBim({
   const [aba, setAba] = useState<"pav" | "cat">("pav");
   const [selecao, setSelecao] = useState<Selecao | null>(null);
   const [props, setProps] = useState<SecaoPropriedades[] | null>(null);
+  const [elemento, setElemento] = useState<ElementoSelecionado | null>(null);
   const [ferramenta, setFerramenta] = useState<"selecionar" | "medir">("selecionar");
   const [medida, setMedida] = useState<{ metros: number | null; pontos: number }>({
     metros: null,
@@ -162,25 +166,79 @@ export default function VisualizadorBim({
 
   // propriedades do selecionado
   const pavDoItem = useMemo(() => {
-    const r: Record<string, Map<number, string>> = {};
+    const r: Record<string, Map<number, { nome: string; storey: number }>> = {};
     for (const [id, info] of Object.entries(infos)) {
-      const mapa = new Map<number, string>();
+      const mapa = new Map<number, { nome: string; storey: number }>();
       for (const g of arvorePorPavimento(info.arvore, info.pavimentos, (x) =>
         info.categoriaDe.get(x),
       ))
-        for (const x of g.ids) mapa.set(x, g.rotulo);
+        for (const x of g.ids)
+          mapa.set(x, { nome: g.rotulo, storey: Number(g.chave.split(":")[1]) });
       r[id] = mapa;
     }
     return r;
   }, [infos]);
   useEffect(() => {
     setProps(null);
+    setElemento(null);
     if (!selecao || !viz.current) return;
     setPainel("props");
     void viz.current.dadosDoItem(selecao).then((d) => {
-      if (d) setProps(formatarPropriedades(d, pavDoItem[selecao.modeloId]?.get(selecao.localId)));
+      if (!d) return;
+      const pav = pavDoItem[selecao.modeloId]?.get(selecao.localId);
+      setProps(formatarPropriedades(d, pav?.nome));
+      const txt = (k: string) => {
+        const a = d[k];
+        return a && !Array.isArray(a) ? String(a.value ?? "") : "";
+      };
+      const m = modelos?.find((x) => x.id === selecao.modeloId);
+      if (m)
+        setElemento({
+          modeloId: m.id,
+          empreendimentoId: m.empreendimento_id,
+          localId: selecao.localId,
+          globalId: txt("_guid") || txt("GlobalId"),
+          categoria: infos[m.id]?.categoriaDe.get(selecao.localId) ?? txt("_category"),
+          nome: txt("Name"),
+          tipo: txt("ObjectType"),
+          storeyLocalId: pav?.storey ?? null,
+          pavimentoNome: pav?.nome ?? null,
+        });
     });
-  }, [selecao, pavDoItem]);
+  }, [selecao, pavDoItem]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Ver no modelo 3D" (?isolar=): isola os elementos vinculados ou o pavimento ligado
+  const isolado = useRef(false);
+  useEffect(() => {
+    const v = viz.current;
+    const alvo = lerIsolar(isolar);
+    if (!v || !alvo || isolado.current || !modelos?.length) return;
+    if (!modelos.every((m) => ["pronto", "erro"].includes(cargas[m.id]?.fase ?? ""))) return;
+    isolado.current = true;
+    void (async () => {
+      for (const m of modelos) {
+        const info = infos[m.id];
+        if (!info) continue;
+        let ids: number[] = [];
+        if (alvo.tipo === "guid") ids = await v.idsPorGuids(m.id, alvo.guids);
+        else {
+          const { pavimentosDosModelos } = await import("@/lib/bim-store");
+          const storeys = (await pavimentosDosModelos([m.id]))
+            .filter((p) => p.local_id === alvo.localId)
+            .map((p) => `pav:${p.storey_local_id}`);
+          ids = arvorePorPavimento(info.arvore, info.pavimentos, (x) => info.categoriaDe.get(x))
+            .filter((g) => storeys.includes(g.chave))
+            .flatMap((g) => g.ids);
+        }
+        if (!ids.length) continue;
+        await v.isolar(m.id, ids);
+        await v.enquadrarItens(m.id, ids);
+        if (alvo.tipo === "guid" && ids.length === 1)
+          await v.selecionar({ modeloId: m.id, localId: ids[0]! });
+        return;
+      }
+    })();
+  }, [isolar, modelos, cargas, infos]);
 
   const prontos = modelos?.filter((m) => cargas[m.id]?.fase === "pronto") ?? [];
   const carregando =
@@ -267,7 +325,12 @@ export default function VisualizadorBim({
             rotulo="Imagem"
             onClick={async () => {
               const b = await v?.capturarPng();
-              if (b) baixarBlob(b, `modelo-3d-${new Date().toISOString().slice(0, 10)}.png`);
+              if (b)
+                await compartilharArquivo(
+                  b,
+                  `modelo-3d-${new Date().toISOString().slice(0, 10)}.png`,
+                  "Vista do modelo 3D",
+                );
             }}
           >
             <Camera className="h-4 w-4" aria-hidden />
@@ -414,6 +477,7 @@ export default function VisualizadorBim({
                   <p className="text-sm text-obra-suave">Carregando propriedades…</p>
                 ) : (
                   <div className="space-y-4">
+                    {elemento && <AcoesElemento el={elemento} />}
                     {props.map((s) => (
                       <section key={s.titulo}>
                         <h3 className="mb-1 text-xs font-extrabold uppercase tracking-wide text-obra-suave">

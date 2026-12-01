@@ -23,6 +23,7 @@ import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { CampoFotos } from "@/components/CampoFotos";
 import { SignaturePad } from "@/components/SignaturePad";
 import { AcoesPdf } from "@/components/AcoesPdf";
+import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { OrderCheckIcon } from "@/components/OrderCheckIcon";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import { caminhoDoLocal, nomeDoCaminho, type Local } from "@/lib/empreendimentos";
@@ -376,6 +377,13 @@ function TelaChamado({ id }: { id: string }) {
       {podeGerir &&
         (c.parecer === "procedente" || c.parecer === "parcial") &&
         c.causa === "execucao" && <CobrancaEmpreiteiro c={c} />}
+
+      <VerNoModelo
+        empreendimentoId={c.empreendimento_id}
+        localId={c.local_id}
+        tipo="at"
+        refId={c.id}
+      />
 
       <section className="obra-card space-y-3 p-4" aria-labelledby="t-pdf">
         <h2 id="t-pdf" className="font-extrabold text-obra-grafite">
