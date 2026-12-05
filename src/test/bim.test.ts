@@ -17,6 +17,12 @@ import {
   validarArquivoIfc,
   validarCompactado,
   avisoConversaoPesada,
+  ehRecusaDeTamanho,
+  LimiteExcedido,
+  mensagemLimiteApp,
+  mensagemRecusaSupabase,
+  oferecePlanoB,
+  rotuloLimite,
   type NoEspacial,
 } from "@/lib/bim";
 
@@ -30,12 +36,14 @@ describe("arquivo", () => {
     expect(validarArquivoIfc("a.ifc", 0, 50 * MB)).toMatch(/vazio/);
     expect(validarArquivoIfc("a.ifc", 200 * MB, 50 * MB)).toBeNull(); // compactado deve caber
     expect(validarArquivoIfc("a.ifc", 400 * MB, 50 * MB)).toMatch(/cerca de 300 MB/);
+    expect(validarArquivoIfc("a.ifc", 400 * MB, limiteEnvioBytes("1024"))).toBeNull();
   });
   it("depois de compactar: confere o tamanho real; aviso de conversão pesada", () => {
-    expect(validarCompactado(200 * MB, 40 * MB, 50 * MB)).toBeNull();
-    expect(validarCompactado(280 * MB, 60 * MB, 50 * MB)).toBe(
-      "Compactado, o IFC ficou com 60 MB (de 280 MB) e o limite do plano é 50 MB por arquivo.",
+    expect(validarCompactado(40 * MB, 50 * MB)).toBeNull();
+    expect(validarCompactado(60 * MB, 50 * MB)).toBe(
+      "O IFC compactado ficou com 60 MB e o limite configurado no CheckObra é 50 MB. Peça ao administrador para aumentar VITE_BIM_LIMITE_MB (e o limite do Supabase).",
     );
+    expect(validarCompactado(60 * MB, limiteEnvioBytes("1024"))).toBeNull();
     expect(avisoConversaoPesada(500 * MB)).toMatch(/computador/);
     expect(avisoConversaoPesada(100 * MB)).toBeNull();
   });
@@ -47,6 +55,30 @@ describe("arquivo", () => {
     expect(formatarTamanho(250_000)).toBe("244 KB");
     expect(formatarTamanho(2.5 * MB)).toBe("2,5 MB");
     expect(formatarTamanho(120 * MB)).toBe("120 MB");
+    expect(formatarTamanho(1024 * MB)).toBe("1 GB");
+    expect(formatarTamanho(1536 * MB)).toBe("1,5 GB");
+    expect(rotuloLimite(limiteEnvioBytes("1024"))).toBe("Limite por arquivo: 1 GB");
+    expect(rotuloLimite(limiteEnvioBytes(undefined))).toBe("Limite por arquivo: 50 MB");
+  });
+  it("limite do app × recusa do Supabase", () => {
+    expect(mensagemLimiteApp(80 * MB, 50 * MB, "O modelo convertido")).toMatch(
+      /^O modelo convertido ficou com 80 MB e o limite configurado no CheckObra é 50 MB/,
+    );
+    expect(mensagemRecusaSupabase(120 * MB)).toBe(
+      "O Supabase recusou o arquivo: o limite global de arquivo do projeto é menor que 120 MB. Ajuste em Supabase › Storage › Settings › Global file size limit.",
+    );
+    expect(ehRecusaDeTamanho(413, "")).toBe(true);
+    expect(
+      ehRecusaDeTamanho(undefined, "tus: unexpected response, response text: Payload too large"),
+    ).toBe(true);
+    expect(ehRecusaDeTamanho(400, "The object exceeded the maximum allowed size")).toBe(true);
+    expect(ehRecusaDeTamanho(401, "invalid JWT")).toBe(false);
+    expect(ehRecusaDeTamanho(null, "Failed to fetch")).toBe(false);
+  });
+  it("plano B só para arquivo grande demais", () => {
+    expect(oferecePlanoB(new LimiteExcedido("x", "app"))).toBe(true);
+    expect(oferecePlanoB(new LimiteExcedido("x", "supabase"))).toBe(true);
+    expect(oferecePlanoB(new Error("rede"))).toBe(false);
   });
   it("cabeçalho e schema do IFC", () => {
     expect(pareceIfc("ISO-10303-21;\nHEADER;")).toBe(true);

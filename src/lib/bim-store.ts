@@ -2,7 +2,14 @@
 // retomável (TUS, pedaços de 6 MB) com progresso; baixar usa URL assinada.
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { caminhoArquivo, type Disciplina, type SchemaIfc } from "./bim";
+import {
+  caminhoArquivo,
+  ehRecusaDeTamanho,
+  LimiteExcedido,
+  mensagemRecusaSupabase,
+  type Disciplina,
+  type SchemaIfc,
+} from "./bim";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -118,7 +125,16 @@ export async function enviarArquivo(
         contentType: "application/octet-stream",
         cacheControl: "3600",
       },
-      onError: (e) => erro(e),
+      onError: (e) => {
+        const status = (
+          e as { originalResponse?: { getStatus(): number } | null }
+        ).originalResponse?.getStatus();
+        erro(
+          ehRecusaDeTamanho(status, e.message)
+            ? new LimiteExcedido(mensagemRecusaSupabase(corpo.size), "supabase")
+            : e,
+        );
+      },
       onProgress: (enviado, total) => onProgresso(total ? enviado / total : 0),
       onSuccess: () => ok(),
     });

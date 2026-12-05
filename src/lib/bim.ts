@@ -28,19 +28,56 @@ export const ROTULO_STATUS_MODELO: Record<StatusModelo, string> = {
 
 export const LIMITE_PADRAO_MB = 50; // limite global de arquivo do plano gratuito do Supabase
 
-// Limite de envio (MB): VITE_BIM_LIMITE_MB quando o plano do Supabase permitir mais.
+// Limite de envio (MB): VITE_BIM_LIMITE_MB (precisa ser ≤ Global file size limit do Supabase).
 export function limiteEnvioBytes(valorEnv?: string | undefined) {
   const n = Number(valorEnv);
   return (Number.isFinite(n) && n > 0 ? n : LIMITE_PADRAO_MB) * 1024 * 1024;
 }
+export const LIMITE_ENVIO = limiteEnvioBytes(
+  import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined,
+);
 
 export function formatarTamanho(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
   if (kb < 1024) return `${Math.round(kb)} KB`;
   const mb = kb / 1024;
+  if (mb >= 1024) {
+    const gb = mb / 1024;
+    return `${gb.toLocaleString("pt-BR", { maximumFractionDigits: gb < 10 ? 1 : 0 })} GB`;
+  }
   return `${mb.toLocaleString("pt-BR", { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
 }
+
+export const rotuloLimite = (limite: number) => `Limite por arquivo: ${formatarTamanho(limite)}`;
+
+// Arquivo grande demais. origem "app": passou do VITE_BIM_LIMITE_MB; "supabase": o Storage
+// recusou (Global file size limit menor). Nos dois casos dá para tentar o plano B (só o .frag).
+export class LimiteExcedido extends Error {
+  constructor(
+    mensagem: string,
+    readonly origem: "app" | "supabase",
+  ) {
+    super(mensagem);
+    this.name = "LimiteExcedido";
+  }
+}
+
+export const mensagemLimiteApp = (tamanho: number, limite: number, oQue = "O IFC compactado") =>
+  `${oQue} ficou com ${formatarTamanho(tamanho)} e o limite configurado no CheckObra é ${formatarTamanho(limite)}. Peça ao administrador para aumentar VITE_BIM_LIMITE_MB (e o limite do Supabase).`;
+
+export const mensagemRecusaSupabase = (tamanho: number) =>
+  `O Supabase recusou o arquivo: o limite global de arquivo do projeto é menor que ${formatarTamanho(tamanho)}. Ajuste em Supabase › Storage › Settings › Global file size limit.`;
+
+// Erro do upload (TUS) é a recusa de tamanho do Supabase? (HTTP 413 ou a mensagem do Storage)
+export function ehRecusaDeTamanho(status: number | null | undefined, mensagem: string) {
+  return (
+    status === 413 || /payload too large|exceeded the maximum allowed size|\b413\b/i.test(mensagem)
+  );
+}
+
+// Plano B: o IFC não coube, mas dá para tentar guardar só o modelo convertido.
+export const oferecePlanoB = (e: unknown) => e instanceof LimiteExcedido;
 
 // O IFC é compactado antes de enviar (cai para 10–25%): o limite do plano vale para o compactado.
 // Acima deste múltiplo do limite, nem compactado costuma caber.
@@ -52,18 +89,13 @@ export function validarArquivoIfc(nome: string, tamanho: number, limite: number)
     return "Escolha um arquivo .ifc (IFC exportado do Revit, ArchiCAD, Tekla…). Arquivos .ifczip não são aceitos: descompacte antes.";
   if (tamanho <= 0) return "O arquivo está vazio.";
   if (tamanho > maiorIfcAceito(limite))
-    return `O arquivo tem ${formatarTamanho(tamanho)}. Mesmo compactado ele não deve caber no limite de ${formatarTamanho(limite)} por arquivo do plano: o maior IFC aceito é de cerca de ${formatarTamanho(maiorIfcAceito(limite))}.`;
+    return `O arquivo tem ${formatarTamanho(tamanho)}. Mesmo compactado ele não deve caber no limite configurado no CheckObra (${formatarTamanho(limite)} por arquivo): o maior IFC aceito é de cerca de ${formatarTamanho(maiorIfcAceito(limite))}. Peça ao administrador para aumentar VITE_BIM_LIMITE_MB (e o limite do Supabase).`;
   return null;
 }
 
 // Depois de compactar: confere o tamanho real que vai para o Supabase.
-export function validarCompactado(
-  tamanhoOriginal: number,
-  tamanhoCompactado: number,
-  limite: number,
-): string | null {
-  if (tamanhoCompactado <= limite) return null;
-  return `Compactado, o IFC ficou com ${formatarTamanho(tamanhoCompactado)} (de ${formatarTamanho(tamanhoOriginal)}) e o limite do plano é ${formatarTamanho(limite)} por arquivo.`;
+export function validarCompactado(tamanhoCompactado: number, limite: number): string | null {
+  return tamanhoCompactado <= limite ? null : mensagemLimiteApp(tamanhoCompactado, limite);
 }
 
 // Converter IFCs muito grandes pesa na memória do navegador.

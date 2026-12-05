@@ -1,6 +1,6 @@
 // Conversão (IFC → Fragments, num Web Worker) e envio do .frag de um modelo; usado no envio novo
 // e no "Tentar de novo". Em erro, grava a mensagem no modelo (status "erro").
-import { formatarTamanho, limiteEnvioBytes, type FaseEnvio } from "./bim";
+import { LIMITE_ENVIO, mensagemLimiteApp, type FaseEnvio } from "./bim";
 import {
   atualizarModelo,
   baixarArquivo,
@@ -43,11 +43,8 @@ export async function converterEEnviar(
     );
     const { frag, pavimentos } = await promessa;
     onProgresso({ fase: "enviando_frag", fracao: 0 });
-    const limite = limiteEnvioBytes(import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined);
-    if (frag.byteLength > limite)
-      throw new Error(
-        `O modelo convertido ficou com ${formatarTamanho(frag.byteLength)} e passa do limite de ${formatarTamanho(limite)} por arquivo do plano.`,
-      );
+    if (frag.byteLength > LIMITE_ENVIO)
+      throw new Error(mensagemLimiteApp(frag.byteLength, LIMITE_ENVIO, "O modelo convertido"));
     const caminho = await enviarArquivo(
       m,
       "frag",

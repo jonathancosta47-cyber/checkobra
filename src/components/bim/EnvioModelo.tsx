@@ -1,6 +1,7 @@
 // Enviar IFC (admin/engenheiro): valida o arquivo, cria a revisão, envia o .ifc (retomável),
 // converte em Fragments num Web Worker e envia o .frag. Se a conversão falhar, guarda o erro
 // e permite tentar de novo (com o arquivo ainda aberto ou baixando o IFC já enviado).
+// Plano B: se o IFC não couber no limite, oferece enviar só o modelo convertido (sem o original).
 import { useRef, useState } from "react";
 import { FileUp, X } from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
@@ -8,7 +9,7 @@ import {
   DISCIPLINAS,
   formatarTamanho,
   lerSchemaIfc,
-  limiteEnvioBytes,
+  LIMITE_ENVIO as LIMITE,
   nomeSugerido,
   pareceIfc,
   progressoTotal,
@@ -17,14 +18,15 @@ import {
   validarCompactado,
   avisoConversaoPesada,
   maiorIfcAceito,
+  LimiteExcedido,
+  oferecePlanoB,
+  rotuloLimite,
   type Disciplina,
   type FaseEnvio,
 } from "@/lib/bim";
 import { atualizarModelo, criarModelo, enviarArquivo, type ModeloBim } from "@/lib/bim-store";
 import { converterEEnviar, type Progresso } from "@/lib/bim-envio";
 import { compactar } from "@/lib/bim-compactacao";
-
-const LIMITE = limiteEnvioBytes(import.meta.env["VITE_BIM_LIMITE_MB"] as string | undefined);
 
 export function EnvioModelo({
   empreendimentoId,
@@ -49,6 +51,7 @@ export function EnvioModelo({
   const [erro, setErro] = useState("");
   const [prog, setProg] = useState<Progresso | null>(null);
   const [modelo, setModelo] = useState<ModeloBim | null>(null);
+  const [planoB, setPlanoB] = useState(false);
   const ocupado = !!prog && prog.fase !== "erro" && prog.fase !== "pronto";
 
   const escolher = async (f: File | undefined) => {
@@ -65,11 +68,12 @@ export function EnvioModelo({
     if (!revisaoDe && !nome.trim()) setNome(nomeSugerido(f.name));
   };
 
-  const enviar = async () => {
+  const enviar = async (semIfc = false) => {
     if (!arquivo) return;
     if (!nome.trim()) return setErro("Dê um nome ao modelo.");
     if (!revisao.trim()) return setErro("Informe a revisão.");
     setErro("");
+    setPlanoB(false);
     try {
       setProg({ fase: "validando", fracao: 1 });
       const bytes = await arquivo.arrayBuffer();
@@ -86,11 +90,19 @@ export function EnvioModelo({
         }));
       setModelo(m);
       let atual = m;
-      if (!m.arquivo_ifc_path) {
+      if (semIfc) {
+        // plano B: o IFC original não vai para o Supabase (arquivo_ifc_path fica nulo)
+        atual = await atualizarModelo(m.id, {
+          schema_ifc: (schema as "IFC2X3" | "IFC4" | "IFC4X3" | null) ?? null,
+          status: "convertendo",
+          mensagem_erro: "",
+        });
+        setModelo(atual);
+      } else if (!m.arquivo_ifc_path) {
         setProg({ fase: "compactando", fracao: 0 });
         const gz = await compactar(arquivo);
-        const problema = validarCompactado(arquivo.size, gz.size, LIMITE);
-        if (problema) throw new Error(problema);
+        const problema = validarCompactado(gz.size, LIMITE);
+        if (problema) throw new LimiteExcedido(problema, "app");
         const reducao = `${formatarTamanho(arquivo.size)} → ${formatarTamanho(gz.size)}`;
         setProg({ fase: "enviando_ifc", fracao: 0, mensagem: `IFC compactado: ${reducao}` });
         const caminho = await enviarArquivo(m, "ifc.gz", gz, (f) =>
@@ -108,6 +120,7 @@ export function EnvioModelo({
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setProg({ fase: "erro", fracao: 0, mensagem: msg });
+      if (!semIfc && oferecePlanoB(e)) setPlanoB(true);
       if (/duplicate|unique/i.test(msg)) setErro("Já existe essa revisão para este modelo.");
     }
   };
@@ -143,10 +156,9 @@ export function EnvioModelo({
       </button>
       <p className="text-xs text-obra-suave">
         O IFC é compactado antes de enviar: cabem arquivos de até cerca de{" "}
-        {formatarTamanho(maiorIfcAceito(LIMITE))} (limite do plano: {formatarTamanho(LIMITE)} por
-        arquivo, já compactado).
-        {schema && ` Schema detectado: ${schema}.`}
+        {formatarTamanho(maiorIfcAceito(LIMITE))}.{schema && ` Schema detectado: ${schema}.`}
       </p>
+      <p className="text-xs text-obra-suave">{rotuloLimite(LIMITE)} (já compactado).</p>
       {arquivo && avisoConversaoPesada(arquivo.size) && (
         <p className="obra-aviso text-sm">{avisoConversaoPesada(arquivo.size)}</p>
       )}
@@ -220,6 +232,17 @@ export function EnvioModelo({
       >
         {prog?.fase === "erro" ? "Tentar de novo" : ocupado ? "Enviando…" : "Enviar e converter"}
       </button>
+      {planoB && !ocupado && (
+        <div className="space-y-1">
+          <button type="button" className="obra-btn-claro w-full" onClick={() => void enviar(true)}>
+            Enviar só o modelo convertido (sem guardar o IFC original)
+          </button>
+          <p className="text-xs text-obra-suave">
+            O modelo abre normalmente no 3D, mas o IFC original não poderá ser baixado nem
+            convertido de novo por aqui.
+          </p>
+        </div>
+      )}
     </section>
   );
 }
