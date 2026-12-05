@@ -220,6 +220,9 @@ function LinhaRevisao({
         <Etiqueta tom={TOM[status] ?? "aberta"}>
           {ROTULO_STATUS_MODELO[status] ?? m.status}
         </Etiqueta>
+        {!m.arquivo_ifc_path && status !== "enviando" && (
+          <Etiqueta tom="aberta">IFC original não guardado</Etiqueta>
+        )}
         <span className="text-xs text-obra-suave">
           {dataBr(m.created_at.slice(0, 10))} · IFC {formatarTamanho(m.tamanho)}
           {m.tamanho_frag ? ` · visualização ${formatarTamanho(m.tamanho_frag)}` : ""}
