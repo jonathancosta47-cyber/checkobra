@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, ChevronRight, FileBarChart, NotebookPen, Plus } from "lucide-react";
+import {
+  Building2,
+  ChevronRight,
+  FileBarChart,
+  NotebookPen,
+  Plus,
+  SquareKanban,
+} from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
@@ -9,6 +16,9 @@ import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { listarDiarios } from "@/lib/diario-store";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
+import { cartoesParaResumo } from "@/lib/projetos-store";
+import { contarAtrasados } from "@/lib/projetos";
+import { PROJETOS } from "@/lib/modules";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,6 +74,7 @@ function Inicio() {
           </Link>
         )}
         <RdoDeHoje />
+        <ResumoProjetos />
         {erro && (
           <div className="obra-card space-y-2 p-4">
             <p role="alert" className="obra-alerta-erro">
@@ -198,6 +209,52 @@ function RdoDeHoje() {
               : status === null
                 ? "Não preenchido"
                 : "…"}
+        </span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+    </Link>
+  );
+}
+
+// Gestão de Projetos do empreendimento atual: cartões abertos e atrasados.
+function ResumoProjetos() {
+  const { atual } = useEmpreendimentos();
+  const [n, setN] = useState<{ abertos: number; atrasados: number } | null>(null);
+  useEffect(() => {
+    if (!atual) return;
+    setN(null);
+    cartoesParaResumo(atual.id)
+      .then((cs) =>
+        setN({
+          abertos: cs.length,
+          atrasados: contarAtrasados(cs),
+        }),
+      )
+      .catch(() => setN(null));
+  }, [atual]);
+  if (!atual) return null;
+  return (
+    <Link to="/projetos" className="obra-card flex min-h-16 items-center gap-3 p-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <SquareKanban className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-extrabold text-obra-grafite">{PROJETOS.nome}</span>
+        <span className="block truncate text-sm text-obra-suave">
+          {atual.nome} ·{" "}
+          {n === null ? (
+            "…"
+          ) : (
+            <>
+              {n.abertos} {n.abertos === 1 ? "cartão aberto" : "cartões abertos"}
+              {n.atrasados > 0 && (
+                <span className="font-bold text-obra-nc">
+                  {" "}
+                  · {n.atrasados} {n.atrasados === 1 ? "atrasado" : "atrasados"}
+                </span>
+              )}
+            </>
+          )}
         </span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />

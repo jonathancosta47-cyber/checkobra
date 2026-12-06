@@ -1,7 +1,7 @@
 // Ações do elemento selecionado no visualizador: ver tarefas (Last Planner do pavimento +
 // atividade), programar (sequenciamento com local e atividade), abrir FVS, abrir chamado de AT
 // (com o elemento e o GlobalId anotados), ver item do orçamento e "Vincular a…" (tarefa, FVS,
-// chamado ou item do orçamento).
+// chamado ou item do orçamento) e "Criar apontamento" (cartão na Gestão de Projetos).
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -10,9 +10,12 @@ import {
   Headset,
   Link2,
   ListChecks,
+  MessageSquareWarning,
   Receipt,
   Trash2,
 } from "lucide-react";
+import { CriarApontamento } from "@/components/projetos/CriarApontamento";
+import { rotuloCategoria } from "@/lib/bim";
 import { usePerfil } from "@/components/PerfilContext";
 import {
   apagarVinculo,
@@ -62,7 +65,7 @@ interface Contexto {
   pavimentoDe: (id: string | null | undefined) => string | null;
 }
 
-type Painel = null | "tarefas" | "orcamento" | "vincular";
+type Painel = null | "tarefas" | "orcamento" | "vincular" | "apontamento";
 const ROTULO_TIPO: Record<TipoVinculo, string> = {
   tarefa: "Tarefa",
   fvs: "FVS",
@@ -197,7 +200,28 @@ export function AcoesElemento({ el }: { el: ElementoSelecionado }) {
           <Link2 className="h-4 w-4" aria-hidden /> Vincular a…{" "}
           {vinculos.length ? `(${vinculos.length})` : ""}
         </Botao>
+        <span className="col-span-2 grid">
+          <Botao
+            ativo={painel === "apontamento"}
+            onClick={() => setPainel(painel === "apontamento" ? null : "apontamento")}
+          >
+            <MessageSquareWarning className="h-4 w-4" aria-hidden /> Criar apontamento
+          </Botao>
+        </span>
       </div>
+
+      {painel === "apontamento" && (
+        <CriarApontamento
+          empreendimentoId={el.empreendimentoId}
+          modeloId={el.modeloId}
+          globalId={el.globalId}
+          tituloSugerido={`${rotuloCategoria(el.categoria)}${el.nome.trim() ? ` "${el.nome.trim()}"` : ""}${el.pavimentoNome ? ` · ${el.pavimentoNome}` : ""}`}
+          descricao={elemento}
+          localId={ctx.pavimento}
+          tarefaId={tarefas.length === 1 ? tarefas[0]!.id : null}
+          atividade={ctx.atividade}
+        />
+      )}
 
       {painel === "tarefas" &&
         (tarefas.length ? (

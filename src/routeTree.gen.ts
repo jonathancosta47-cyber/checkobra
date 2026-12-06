@@ -58,6 +58,10 @@ import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.ind
 import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
 import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
 import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento.sequencia'
+import { Route as ProjetosIndexRouteImport } from './routes/projetos.index'
+import { Route as ProjetosQuadroIdRouteImport } from './routes/projetos.$quadroId'
+import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disciplinas'
+import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
@@ -324,6 +328,26 @@ const PlanejamentoSequenciaRoute = PlanejamentoSequenciaRouteImport.update({
   path: '/planejamento/sequencia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjetosIndexRoute = ProjetosIndexRouteImport.update({
+  id: '/projetos/',
+  path: '/projetos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjetosQuadroIdRoute = ProjetosQuadroIdRouteImport.update({
+  id: '/projetos/$quadroId',
+  path: '/projetos/$quadroId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjetosDisciplinasRoute = ProjetosDisciplinasRouteImport.update({
+  id: '/projetos/disciplinas',
+  path: '/projetos/disciplinas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjetosRevisoesRoute = ProjetosRevisoesRouteImport.update({
+  id: '/projetos/revisoes',
+  path: '/projetos/revisoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
   id: '/sequenciamento/$codigo',
   path: '/sequenciamento/$codigo',
@@ -459,6 +483,9 @@ export interface FileRoutesByFullPath {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
+  '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
+  '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -471,6 +498,7 @@ export interface FileRoutesByFullPath {
   '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
+  '/projetos/': typeof ProjetosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -527,6 +555,9 @@ export interface FileRoutesByTo {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
+  '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
+  '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -539,6 +570,7 @@ export interface FileRoutesByTo {
   '/orcamento': typeof OrcamentoIndexRoute
   '/os': typeof OsIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
+  '/projetos': typeof ProjetosIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -596,6 +628,9 @@ export interface FileRoutesById {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
+  '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
+  '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -608,6 +643,7 @@ export interface FileRoutesById {
   '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
+  '/projetos/': typeof ProjetosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -666,6 +702,9 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/projetos/$quadroId'
+    | '/projetos/disciplinas'
+    | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -678,6 +717,7 @@ export interface FileRouteTypes {
     | '/orcamento/'
     | '/os/'
     | '/planejamento/'
+    | '/projetos/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -734,6 +774,9 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/projetos/$quadroId'
+    | '/projetos/disciplinas'
+    | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -746,6 +789,7 @@ export interface FileRouteTypes {
     | '/orcamento'
     | '/os'
     | '/planejamento'
+    | '/projetos'
     | '/vistorias'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -802,6 +846,9 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/projetos/$quadroId'
+    | '/projetos/disciplinas'
+    | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -814,6 +861,7 @@ export interface FileRouteTypes {
     | '/orcamento/'
     | '/os/'
     | '/planejamento/'
+    | '/projetos/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -871,6 +919,9 @@ export interface RootRouteChildren {
   PlanejamentoIdRoute: typeof PlanejamentoIdRoute
   PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
   PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
+  ProjetosQuadroIdRoute: typeof ProjetosQuadroIdRoute
+  ProjetosDisciplinasRoute: typeof ProjetosDisciplinasRoute
+  ProjetosRevisoesRoute: typeof ProjetosRevisoesRoute
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
@@ -883,6 +934,7 @@ export interface RootRouteChildren {
   OrcamentoIndexRoute: typeof OrcamentoIndexRoute
   OsIndexRoute: typeof OsIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
+  ProjetosIndexRoute: typeof ProjetosIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
   ConfiguracoesImportacoesOrcamentoRoute: typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -1244,6 +1296,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanejamentoSequenciaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projetos/': {
+      id: '/projetos/'
+      path: '/projetos'
+      fullPath: '/projetos/'
+      preLoaderRoute: typeof ProjetosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projetos/$quadroId': {
+      id: '/projetos/$quadroId'
+      path: '/projetos/$quadroId'
+      fullPath: '/projetos/$quadroId'
+      preLoaderRoute: typeof ProjetosQuadroIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projetos/disciplinas': {
+      id: '/projetos/disciplinas'
+      path: '/projetos/disciplinas'
+      fullPath: '/projetos/disciplinas'
+      preLoaderRoute: typeof ProjetosDisciplinasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projetos/revisoes': {
+      id: '/projetos/revisoes'
+      path: '/projetos/revisoes'
+      fullPath: '/projetos/revisoes'
+      preLoaderRoute: typeof ProjetosRevisoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sequenciamento/$codigo': {
       id: '/sequenciamento/$codigo'
       path: '/sequenciamento/$codigo'
@@ -1407,6 +1487,9 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejamentoIdRoute: PlanejamentoIdRoute,
   PlanejamentoNovaRoute: PlanejamentoNovaRoute,
   PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
+  ProjetosQuadroIdRoute: ProjetosQuadroIdRoute,
+  ProjetosDisciplinasRoute: ProjetosDisciplinasRoute,
+  ProjetosRevisoesRoute: ProjetosRevisoesRoute,
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
@@ -1419,6 +1502,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrcamentoIndexRoute: OrcamentoIndexRoute,
   OsIndexRoute: OsIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
+  ProjetosIndexRoute: ProjetosIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   ConfiguracoesImportacoesCronogramaRoute:
     ConfiguracoesImportacoesCronogramaRoute,

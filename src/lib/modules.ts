@@ -75,6 +75,17 @@ export const emDiario = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === DIARIO.lista || p.startsWith(DIARIO.lista + "/");
 };
+// Gestão de Projetos (quadros Kanban, apontamentos e revisões): fica no início e no menu do "+"
+// (a barra de baixo já está cheia).
+export const PROJETOS = {
+  nome: "Gestão de Projetos",
+  lista: "/projetos",
+  descricao: "Quadros Kanban, apontamentos de compatibilização e revisões",
+} as const;
+export const emProjetos = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === PROJETOS.lista || p.startsWith(PROJETOS.lista + "/");
+};
 export const emOrcamento = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === ORCAMENTO.lista || p.startsWith(ORCAMENTO.lista + "/");
