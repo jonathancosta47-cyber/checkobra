@@ -86,6 +86,16 @@ export const emProjetos = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === PROJETOS.lista || p.startsWith(PROJETOS.lista + "/");
 };
+// Gestão de Suprimentos (demandas de compra, lead time e pedidos): início e menu do "+".
+export const SUPRIMENTOS = {
+  nome: "Gestão de Suprimentos",
+  lista: "/suprimentos",
+  descricao: "Demandas de compra, lead time e pedidos",
+} as const;
+export const emSuprimentos = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === SUPRIMENTOS.lista || p.startsWith(SUPRIMENTOS.lista + "/");
+};
 export const emOrcamento = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === ORCAMENTO.lista || p.startsWith(ORCAMENTO.lista + "/");

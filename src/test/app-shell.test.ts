@@ -49,6 +49,8 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/projetos/abc")).toBe("Quadro de projetos");
     expect(tituloDaRota("/projetos/disciplinas")).toBe("Disciplinas e projetistas");
     expect(tituloDaRota("/projetos/revisoes")).toBe("Revisões de projeto");
+    expect(tituloDaRota("/suprimentos")).toBe("Gestão de Suprimentos");
+    expect(tituloDaRota("/configuracoes/suprimentos")).toBe("Suprimentos");
   });
 });
 

@@ -1,7 +1,8 @@
 // Kanban estilo Trello com @dnd-kit: colunas roláveis na horizontal, cartões arrastáveis entre listas
 // (mouse, toque com toque longo e teclado: Espaço pega/solta, setas movem, Esc cancela) e listas
-// reordenáveis pela alça do cabeçalho (só admin/engenheiro).
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+// reordenáveis pela alça do cabeçalho. Genérico: usado pela Gestão de Projetos e pela de Suprimentos
+// (cada módulo passa a face do cartão em renderCartao).
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   closestCorners,
   DndContext,
@@ -30,47 +31,59 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import { avisoWip, porOrdem } from "@/lib/projetos";
-import type { Cartao, Lista } from "@/lib/projetos-store";
-import { CartaoFace, type Contexto } from "./comum";
+
+export interface ListaKanban {
+  id: string;
+  nome: string;
+  ordem: number;
+  limite_wip: number | null;
+  conclusao: boolean;
+}
+export interface CartaoKanban {
+  id: string;
+  lista_id: string;
+  ordem: number;
+  titulo: string;
+}
+type CamposLista = Partial<Pick<ListaKanban, "nome" | "limite_wip" | "conclusao">>;
 
 const PREFIXO = "lista:";
 const ehLista = (id: UniqueIdentifier) => String(id).startsWith(PREFIXO);
 const idLista = (id: UniqueIdentifier) => String(id).slice(PREFIXO.length);
 
-export interface AcoesKanban {
+export interface AcoesKanban<C extends CartaoKanban, L extends ListaKanban> {
   onMover: (cartaoId: string, listaId: string, idsDaLista: string[]) => void;
   onReordenarListas: (idsListas: string[], movida: string) => void;
-  onAbrir: (cartao: Cartao) => void;
-  onAdicionar: (listaId: string, titulo: string) => Promise<void>;
-  onSalvarLista: (
-    lista: Lista,
-    campos: Partial<Pick<Lista, "nome" | "limite_wip" | "conclusao">>,
-  ) => Promise<void>;
-  onApagarLista: (lista: Lista) => Promise<void>;
+  onAbrir: (cartao: C) => void;
+  onAdicionar?: (listaId: string, titulo: string) => Promise<void>; // sem: não mostra "Adicionar cartão"
+  onSalvarLista: (lista: L, campos: CamposLista) => Promise<void>;
+  onApagarLista: (lista: L) => Promise<void>;
   onNovaLista: (nome: string) => Promise<void>;
 }
 
-function agrupar(listas: Lista[], cartoes: Cartao[]) {
+function agrupar(listas: ListaKanban[], cartoes: CartaoKanban[]) {
   const r: Record<string, string[]> = {};
   for (const l of listas) r[l.id] = [];
   for (const c of [...cartoes].sort(porOrdem)) r[c.lista_id]?.push(c.id);
   return r;
 }
 
-export function QuadroKanban({
+export function QuadroKanban<C extends CartaoKanban, L extends ListaKanban>({
   listas,
   cartoes,
   totalPorLista,
-  ctx,
+  renderCartao,
   podeGerenciar,
+  podeArrastar = true,
   acoes,
 }: {
-  listas: Lista[];
-  cartoes: Cartao[]; // já filtrados
+  listas: L[];
+  cartoes: C[]; // já filtrados
   totalPorLista: Record<string, number>; // sem filtro (para o WIP)
-  ctx: Contexto;
-  podeGerenciar: boolean;
-  acoes: AcoesKanban;
+  renderCartao: (c: C) => ReactNode;
+  podeGerenciar: boolean; // listas: criar, configurar, reordenar
+  podeArrastar?: boolean; // cartões
+  acoes: AcoesKanban<C, L>;
 }) {
   const ordenadas = useMemo(() => [...listas].sort(porOrdem), [listas]);
   const base = useMemo(() => agrupar(ordenadas, cartoes), [ordenadas, cartoes]);
@@ -228,8 +241,9 @@ export function QuadroKanban({
                 ids={itens[id] ?? []}
                 porId={porId}
                 total={totalPorLista[id] ?? 0}
-                ctx={ctx}
+                render={renderCartao}
                 podeGerenciar={podeGerenciar}
+                podeArrastar={podeArrastar}
                 acoes={acoes}
                 abrir={(c) => {
                   if (Date.now() - soltouEm.current > 250) acoes.onAbrir(c);
@@ -243,7 +257,7 @@ export function QuadroKanban({
       <DragOverlay>
         {cartaoAtivo ? (
           <div className="rounded-xl border border-obra-borda bg-obra-card p-3 shadow-obra ring-2 ring-obra-laranja">
-            <CartaoFace c={cartaoAtivo} ctx={ctx} />
+            {renderCartao(cartaoAtivo)}
           </div>
         ) : listaAtiva ? (
           <div className="w-72 rounded-2xl bg-obra-fundo p-3 font-extrabold text-obra-grafite shadow-obra">
@@ -255,24 +269,26 @@ export function QuadroKanban({
   );
 }
 
-function Coluna({
+function Coluna<C extends CartaoKanban, L extends ListaKanban>({
   lista,
   ids,
   porId,
   total,
-  ctx,
+  render,
   podeGerenciar,
+  podeArrastar,
   acoes,
   abrir,
 }: {
-  lista: Lista;
+  lista: L;
   ids: string[];
-  porId: Map<string, Cartao>;
+  porId: Map<string, C>;
   total: number;
-  ctx: Contexto;
+  render: (c: C) => ReactNode;
   podeGerenciar: boolean;
-  acoes: AcoesKanban;
-  abrir: (c: Cartao) => void;
+  podeArrastar: boolean;
+  acoes: AcoesKanban<C, L>;
+  abrir: (c: C) => void;
 }) {
   const {
     setNodeRef,
@@ -289,7 +305,7 @@ function Coluna({
     <section
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`flex max-h-[calc(100dvh-15rem)] w-[min(18rem,84vw)] shrink-0 snap-start flex-col rounded-2xl bg-obra-fundo ${
+      className={`relative flex max-h-[calc(100dvh-15rem)] w-[min(18rem,84vw)] shrink-0 snap-start flex-col rounded-2xl bg-obra-fundo ${
         isDragging ? "opacity-40" : ""
       }`}
       aria-label={`Lista ${lista.nome}`}
@@ -346,26 +362,39 @@ function Coluna({
         <ol className="min-h-12 flex-1 space-y-2 overflow-y-auto px-2 py-2">
           {ids.map((id) => {
             const c = porId.get(id);
-            return c ? <CartaoArrastavel key={id} c={c} ctx={ctx} abrir={abrir} /> : null;
+            return c ? (
+              <CartaoArrastavel
+                key={id}
+                c={c}
+                render={render}
+                abrir={abrir}
+                podeArrastar={podeArrastar}
+              />
+            ) : null;
           })}
         </ol>
       </SortableContext>
-      <AdicionarCartao onAdicionar={(t) => acoes.onAdicionar(lista.id, t)} />
+      {acoes.onAdicionar && (
+        <AdicionarCartao onAdicionar={(t) => acoes.onAdicionar!(lista.id, t)} />
+      )}
     </section>
   );
 }
 
-function CartaoArrastavel({
+function CartaoArrastavel<C extends CartaoKanban>({
   c,
-  ctx,
+  render,
   abrir,
+  podeArrastar,
 }: {
-  c: Cartao;
-  ctx: Contexto;
-  abrir: (c: Cartao) => void;
+  c: C;
+  render: (c: C) => ReactNode;
+  abrir: (c: C) => void;
+  podeArrastar: boolean;
 }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: c.id,
+    disabled: !podeArrastar,
   });
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter") {
@@ -387,10 +416,10 @@ function CartaoArrastavel({
         onKeyDown={teclado}
         onClick={() => abrir(c)}
         aria-roledescription="cartão arrastável"
-        aria-label={`${c.titulo}. Enter abre; Espaço pega para mover.`}
+        aria-label={`${c.titulo}. Enter abre${podeArrastar ? "; Espaço pega para mover" : ""}.`}
         className="cursor-pointer select-none rounded-xl border border-obra-borda bg-obra-card p-3 shadow-sm transition hover:border-obra-laranja focus-visible:outline-2 focus-visible:outline-obra-laranja"
       >
-        <CartaoFace c={c} ctx={ctx} />
+        {render(c)}
       </div>
     </li>
   );
@@ -472,10 +501,10 @@ function ConfigLista({
   onSalvar,
   onApagar,
 }: {
-  lista: Lista;
+  lista: ListaKanban;
   temCartoes: boolean;
   onFechar: () => void;
-  onSalvar: (c: Partial<Pick<Lista, "nome" | "limite_wip" | "conclusao">>) => Promise<void>;
+  onSalvar: (c: CamposLista) => Promise<void>;
   onApagar: () => Promise<void>;
 }) {
   const [nome, setNome] = useState(lista.nome);

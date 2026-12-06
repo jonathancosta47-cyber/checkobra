@@ -34,6 +34,7 @@ import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
 import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
+import { Route as ConfiguracoesSuprimentosRouteImport } from './routes/configuracoes.suprimentos'
 import { Route as DiarioIndexRouteImport } from './routes/diario.index'
 import { Route as DiarioDataRouteImport } from './routes/diario.$data'
 import { Route as DiarioHojeRouteImport } from './routes/diario.hoje'
@@ -63,6 +64,7 @@ import { Route as ProjetosQuadroIdRouteImport } from './routes/projetos.$quadroI
 import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disciplinas'
 import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
+import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
@@ -208,6 +210,12 @@ const ConfiguracoesSinapiRoute = ConfiguracoesSinapiRouteImport.update({
   path: '/configuracoes/sinapi',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesSuprimentosRoute =
+  ConfiguracoesSuprimentosRouteImport.update({
+    id: '/configuracoes/suprimentos',
+    path: '/configuracoes/suprimentos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DiarioIndexRoute = DiarioIndexRouteImport.update({
   id: '/diario/',
   path: '/diario/',
@@ -353,6 +361,11 @@ const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
   path: '/sequenciamento/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuprimentosIndexRoute = SuprimentosIndexRouteImport.update({
+  id: '/suprimentos/',
+  path: '/suprimentos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
   id: '/vistorias/',
   path: '/vistorias/',
@@ -465,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -499,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
+  '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -537,6 +552,7 @@ export interface FileRoutesByTo {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -571,6 +587,7 @@ export interface FileRoutesByTo {
   '/os': typeof OsIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/projetos': typeof ProjetosIndexRoute
+  '/suprimentos': typeof SuprimentosIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -610,6 +627,7 @@ export interface FileRoutesById {
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
+  '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -644,6 +662,7 @@ export interface FileRoutesById {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
+  '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -684,6 +703,7 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/configuracoes/suprimentos'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -718,6 +738,7 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/projetos/'
+    | '/suprimentos/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -756,6 +777,7 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/configuracoes/suprimentos'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -790,6 +812,7 @@ export interface FileRouteTypes {
     | '/os'
     | '/planejamento'
     | '/projetos'
+    | '/suprimentos'
     | '/vistorias'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -828,6 +851,7 @@ export interface FileRouteTypes {
     | '/configuracoes/padrao'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
+    | '/configuracoes/suprimentos'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -862,6 +886,7 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/projetos/'
+    | '/suprimentos/'
     | '/vistorias/'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
@@ -901,6 +926,7 @@ export interface RootRouteChildren {
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
   ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
+  ConfiguracoesSuprimentosRoute: typeof ConfiguracoesSuprimentosRoute
   DiarioDataRoute: typeof DiarioDataRoute
   DiarioHojeRoute: typeof DiarioHojeRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
@@ -935,6 +961,7 @@ export interface RootRouteChildren {
   OsIndexRoute: typeof OsIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   ProjetosIndexRoute: typeof ProjetosIndexRoute
+  SuprimentosIndexRoute: typeof SuprimentosIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
   ConfiguracoesImportacoesOrcamentoRoute: typeof ConfiguracoesImportacoesOrcamentoRoute
@@ -1126,6 +1153,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/sinapi'
       fullPath: '/configuracoes/sinapi'
       preLoaderRoute: typeof ConfiguracoesSinapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/suprimentos': {
+      id: '/configuracoes/suprimentos'
+      path: '/configuracoes/suprimentos'
+      fullPath: '/configuracoes/suprimentos'
+      preLoaderRoute: typeof ConfiguracoesSuprimentosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diario/': {
@@ -1331,6 +1365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SequenciamentoCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suprimentos/': {
+      id: '/suprimentos/'
+      path: '/suprimentos'
+      fullPath: '/suprimentos/'
+      preLoaderRoute: typeof SuprimentosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vistorias/': {
       id: '/vistorias/'
       path: '/vistorias'
@@ -1469,6 +1510,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
   ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
+  ConfiguracoesSuprimentosRoute: ConfiguracoesSuprimentosRoute,
   DiarioDataRoute: DiarioDataRoute,
   DiarioHojeRoute: DiarioHojeRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,
@@ -1503,6 +1545,7 @@ const rootRouteChildren: RootRouteChildren = {
   OsIndexRoute: OsIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   ProjetosIndexRoute: ProjetosIndexRoute,
+  SuprimentosIndexRoute: SuprimentosIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   ConfiguracoesImportacoesCronogramaRoute:
     ConfiguracoesImportacoesCronogramaRoute,

@@ -2,6 +2,7 @@ import { listarDiarios } from "@/lib/diario-store";
 import { CamposAtraso } from "@/components/CamposAtraso";
 import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { PendenciasProjeto } from "@/components/projetos/PendenciasProjeto";
+import { SuprimentosDaTarefa } from "@/components/suprimentos/SuprimentosDaTarefa";
 import { useCadastrosAtraso } from "@/components/cadastros-atraso";
 import { salvarAtraso } from "@/lib/reuniao-store";
 import { datasImpraticaveis, sugerirCausaClima } from "@/lib/diario-integracoes";
@@ -191,6 +192,8 @@ function Detalhe({
       />
 
       <PendenciasProjeto tarefaId={t.id} />
+
+      <SuprimentosDaTarefa tarefaId={t.id} />
 
       <Restricoes
         tarefa={t}

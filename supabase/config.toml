@@ -1,1 +1,6 @@
 project_id = "chekobra"
+
+# Gestão de Suprimentos: a função confere a sessão por conta própria (o aviso diário do pg_cron
+# entra com o cabeçalho x-cron-secret, sem JWT de usuário).
+[functions.enviar-email-suprimentos]
+verify_jwt = false

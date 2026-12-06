@@ -6,6 +6,7 @@ import {
   FileBarChart,
   NotebookPen,
   Plus,
+  ShoppingCart,
   SquareKanban,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
@@ -18,7 +19,9 @@ import { listarDiarios } from "@/lib/diario-store";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { cartoesParaResumo } from "@/lib/projetos-store";
 import { contarAtrasados } from "@/lib/projetos";
-import { PROJETOS } from "@/lib/modules";
+import { PROJETOS, SUPRIMENTOS } from "@/lib/modules";
+import { demandasParaResumo } from "@/lib/suprimentos-store";
+import { resumoInicioSup } from "@/lib/suprimentos";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -74,7 +77,10 @@ function Inicio() {
           </Link>
         )}
         <RdoDeHoje />
-        <ResumoProjetos />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ResumoProjetos />
+          <ResumoSuprimentos />
+        </div>
         {erro && (
           <div className="obra-card space-y-2 p-4">
             <p role="alert" className="obra-alerta-erro">
@@ -251,6 +257,51 @@ function ResumoProjetos() {
                 <span className="font-bold text-obra-nc">
                   {" "}
                   · {n.atrasados} {n.atrasados === 1 ? "atrasado" : "atrasados"}
+                </span>
+              )}
+            </>
+          )}
+        </span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+    </Link>
+  );
+}
+
+// Gestão de Suprimentos: demandas abertas, a pedir esta semana e atrasadas (do empreendimento atual;
+// suprimentos e admin veem todas as obras).
+function ResumoSuprimentos() {
+  const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
+  const todas = perfil.papel === "suprimentos" || perfil.papel === "admin_empresa";
+  const [n, setN] = useState<ReturnType<typeof resumoInicioSup> | null>(null);
+  useEffect(() => {
+    if (!atual && !todas) return;
+    setN(null);
+    demandasParaResumo(todas ? null : (atual?.id ?? null))
+      .then((ds) => setN(resumoInicioSup(ds)))
+      .catch(() => setN(null));
+  }, [atual, todas]);
+  if (!atual && !todas) return null;
+  return (
+    <Link to="/suprimentos" className="obra-card flex min-h-16 items-center gap-3 p-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <ShoppingCart className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-extrabold text-obra-grafite">{SUPRIMENTOS.nome}</span>
+        <span className="block truncate text-sm text-obra-suave">
+          {todas ? "Todas as obras" : atual?.nome} ·{" "}
+          {n === null ? (
+            "…"
+          ) : (
+            <>
+              {n.abertas} {n.abertas === 1 ? "aberta" : "abertas"}
+              {n.aPedirSemana > 0 && <> · {n.aPedirSemana} a pedir na semana</>}
+              {n.atrasadas > 0 && (
+                <span className="font-bold text-obra-nc">
+                  {" "}
+                  · {n.atrasadas} {n.atrasadas === 1 ? "atrasada" : "atrasadas"}
                 </span>
               )}
             </>
