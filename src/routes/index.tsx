@@ -22,6 +22,7 @@ import { contarAtrasados } from "@/lib/projetos";
 import { PROJETOS, SUPRIMENTOS } from "@/lib/modules";
 import { demandasParaResumo } from "@/lib/suprimentos-store";
 import { resumoInicioSup } from "@/lib/suprimentos";
+import { useAssinatura } from "@/components/assinatura-contexto";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -54,6 +55,7 @@ const STATUS: Record<
 
 function Inicio() {
   const perfil = usePerfil();
+  const { liberado } = useAssinatura();
   const { lista, erro, recarregar } = useEmpreendimentos();
   const [fotos, setFotos] = useState<Record<string, string>>({});
   const [progresso, setProgresso] = useState<
@@ -76,11 +78,13 @@ function Inicio() {
             <Plus className="h-5 w-5" aria-hidden /> Novo empreendimento
           </Link>
         )}
-        <RdoDeHoje />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ResumoProjetos />
-          <ResumoSuprimentos />
-        </div>
+        {liberado("diario_obra") && <RdoDeHoje />}
+        {(liberado("projetos") || liberado("suprimentos")) && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {liberado("projetos") && <ResumoProjetos />}
+            {liberado("suprimentos") && <ResumoSuprimentos />}
+          </div>
+        )}
         {erro && (
           <div className="obra-card space-y-2 p-4">
             <p role="alert" className="obra-alerta-erro">

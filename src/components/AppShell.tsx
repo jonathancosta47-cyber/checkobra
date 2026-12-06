@@ -11,6 +11,7 @@ import {
   Plus,
   NotebookPen,
   Settings,
+  ShieldCheck,
   SquareKanban,
   ShoppingCart,
   X,
@@ -38,6 +39,14 @@ import { SequenciamentoProvider } from "@/components/SequenciamentoContext";
 import { DIREITA, ESQUERDA, type ItemBarra } from "@/components/barra-itens";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
+import { moduloDaRota as moduloDoPlano } from "@/lib/assinatura";
+import { souMaster } from "@/lib/assinatura-store";
+import {
+  AssinaturaProvider,
+  FaixaAssinatura,
+  ModuloBloqueado,
+} from "@/components/AssinaturaContext";
+import { useAssinatura } from "@/components/assinatura-contexto";
 import {
   EmpreendimentoProvider,
   EscolherEmpreendimento,
@@ -66,6 +75,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/projetos", "Gestão de Projetos"],
   ["/suprimentos", "Gestão de Suprimentos"],
   ["/configuracoes/suprimentos", "Suprimentos"],
+  ["/configuracoes/assinatura", "Assinatura"],
   ["/bim/", "Modelo 3D"],
   ["/bim", "Modelos 3D"],
   ["/diario/", "Diário de obra"],
@@ -121,34 +131,46 @@ export function AppShell({ session, children }: { session: FieldSession; childre
   const { pathname } = useLocation();
   const { perfil, carregando, erro, recarregar } = usePerfilCarregado();
   const titulo = tituloDaRota(pathname);
+  const [master, setMaster] = useState(false);
+  useEffect(() => {
+    void souMaster().then(setMaster);
+  }, [session.userId]);
 
   if (perfil)
     return (
       <PerfilValor perfil={perfil}>
-        <EmpreendimentoProvider>
-          <SequenciamentoProvider>
-            <Moldura
-              pathname={pathname}
-              cabecalho={
-                <AppHeader
-                  title={titulo}
-                  subtitulo={perfil.empresaNome}
-                  seletor={<SeletorEmpreendimento />}
-                  configuracoes={gerencia(perfil.papel)}
-                />
-              }
-            >
-              {children}
-            </Moldura>
-          </SequenciamentoProvider>
-        </EmpreendimentoProvider>
+        <AssinaturaProvider>
+          <EmpreendimentoProvider>
+            <SequenciamentoProvider>
+              <Moldura
+                pathname={pathname}
+                cabecalho={
+                  <>
+                    <FaixaAssinatura />
+                    <AppHeader
+                      title={titulo}
+                      subtitulo={perfil.empresaNome}
+                      seletor={<SeletorEmpreendimento />}
+                      configuracoes={gerencia(perfil.papel)}
+                      master={master}
+                    />
+                  </>
+                }
+              >
+                <ConteudoDoPlano pathname={pathname} empresa={perfil.empresaNome}>
+                  {children}
+                </ConteudoDoPlano>
+              </Moldura>
+            </SequenciamentoProvider>
+          </EmpreendimentoProvider>
+        </AssinaturaProvider>
       </PerfilValor>
     );
   return (
     <Moldura
       pathname={pathname}
       semNav
-      cabecalho={<AppHeader title="CheckObra" subtitulo={session.email} />}
+      cabecalho={<AppHeader title="CheckObra" subtitulo={session.email} master={master} />}
     >
       <main className="mx-auto w-full max-w-3xl px-4 pb-6">
         <div className="relative z-10 -mt-7">
@@ -172,6 +194,23 @@ export function AppShell({ session, children }: { session: FieldSession; childre
       </main>
     </Moldura>
   );
+}
+
+// Módulo fora do plano: em vez da tela, o aviso "Este módulo não faz parte do seu plano".
+function ConteudoDoPlano({
+  pathname,
+  empresa,
+  children,
+}: {
+  pathname: string;
+  empresa: string;
+  children: ReactNode;
+}) {
+  const { liberado, carregando } = useAssinatura();
+  const modulo = moduloDoPlano(pathname);
+  if (modulo && !carregando && !liberado(modulo))
+    return <ModuloBloqueado modulo={modulo} empresa={empresa} />;
+  return <>{children}</>;
 }
 
 function Moldura({
@@ -199,11 +238,13 @@ function AppHeader({
   subtitulo,
   seletor,
   configuracoes,
+  master,
 }: {
   title: string;
   subtitulo: string;
   seletor?: ReactNode;
   configuracoes?: boolean;
+  master?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -233,6 +274,16 @@ function AppHeader({
             <h1 className="truncate text-lg font-extrabold leading-tight">{title}</h1>
             <p className="truncate text-xs font-semibold opacity-80">{subtitulo}</p>
           </Link>
+          {master && (
+            <a
+              href="/admin"
+              className="obra-icone-btn"
+              aria-label="Painel master"
+              title="Painel master"
+            >
+              <ShieldCheck className="h-5 w-5" aria-hidden />
+            </a>
+          )}
           <button
             type="button"
             className="obra-icone-btn"
@@ -306,7 +357,8 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   const pathname = bruto.replace(/\/+$/, "") || "/";
   const navigate = useNavigate();
   const perfil = usePerfil();
-  const barra = itensDaBarra(ESQUERDA, DIREITA, gerencia(perfil.papel));
+  const { liberado } = useAssinatura();
+  const barra = itensDaBarra(ESQUERDA, DIREITA, gerencia(perfil.papel), liberado);
   const [menu, setMenu] = useState(false);
   const destino = destinoDoMais(pathname);
   useEffect(() => setMenu(false), [pathname]);
@@ -398,6 +450,17 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   );
 }
 
+const MODULO_DO_MENU: Record<string, string> = {
+  at: "assistencia_tecnica",
+  rdo: "diario_obra",
+  proj: "projetos",
+  sup: "suprimentos",
+  vistorias: "vistorias",
+  fvs: "fvs",
+  lp: "planejamento",
+  orc: "orcamento",
+};
+
 // Menu do "+" na Início e em Relatórios: escolher o que criar.
 function MenuNovo({ onClose }: { onClose: () => void }) {
   const primeiro = useRef<HTMLAnchorElement>(null);
@@ -409,6 +472,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   const perfil = usePerfil();
   const { atual } = useEmpreendimentos();
+  const { liberado } = useAssinatura();
   const onde = atual ? ` em ${atual.nome}` : "";
   const opcoes: {
     chave: string;
@@ -498,6 +562,10 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
         ]
       : []),
   ];
+  // só o que faz parte do plano
+  const visiveis = opcoes.filter(
+    (o) => !MODULO_DO_MENU[o.chave] || liberado(MODULO_DO_MENU[o.chave]!),
+  );
   return (
     <div
       className="no-print fixed inset-0 z-30"
@@ -516,7 +584,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
         style={{ bottom: "calc(var(--obra-nav-altura) + env(safe-area-inset-bottom) + 1.25rem)" }}
       >
         <ul className="obra-card space-y-1 p-2">
-          {opcoes.map((o, k) => {
+          {visiveis.map((o, k) => {
             const Icone = o.Icone;
             return (
               <li key={o.chave}>

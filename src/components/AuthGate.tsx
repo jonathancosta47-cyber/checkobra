@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
 import { getSession, isPublicPath, onSessionChange, type FieldSession } from "@/lib/field-auth";
 import { AppShell } from "@/components/AppShell";
+import { AdminShell } from "@/components/admin/AdminShell";
 
 // A sessão do Supabase fica no navegador, então a checagem só acontece no cliente.
 // Até lá, páginas protegidas não aparecem (evita mostrar conteúdo e depois redirecionar).
@@ -33,5 +34,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (isPublic) return <>{children}</>;
   if (!session) return null;
+  // painel do administrador master: layout próprio, fora da moldura das obras
+  if (telaAtual === "/admin" || telaAtual.startsWith("/admin/"))
+    return <AdminShell session={session}>{children}</AdminShell>;
   return <AppShell session={session}>{children}</AppShell>;
 }
