@@ -11,6 +11,7 @@ import {
   Plus,
   NotebookPen,
   Settings,
+  SquareKanban,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import {
   MODULOS,
   ORCAMENTO,
   PLANEJAMENTO,
+  PROJETOS,
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { SequenciamentoProvider } from "@/components/SequenciamentoContext";
@@ -56,6 +58,10 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/", "Tarefa"],
   ["/planejamento", "Last Planner"],
   ["/relatorios", "Relatórios"],
+  ["/projetos/disciplinas", "Disciplinas e projetistas"],
+  ["/projetos/revisoes", "Revisões de projeto"],
+  ["/projetos/", "Quadro de projetos"],
+  ["/projetos", "Gestão de Projetos"],
   ["/bim/", "Modelo 3D"],
   ["/bim", "Modelos 3D"],
   ["/diario/", "Diário de obra"],
@@ -409,6 +415,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       | "/planejamento/nova"
       | "/empreendimentos/novo"
       | "/orcamento"
+      | "/projetos"
       | "/diario/hoje";
     rotulo: string;
     desc: string;
@@ -438,6 +445,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       rotulo: "RDO de hoje",
       desc: `Diário de obra: clima, efetivo e atividades${onde}`,
       Icone: NotebookPen,
+    },
+    {
+      chave: "proj",
+      to: "/projetos",
+      rotulo: PROJETOS.nome,
+      desc: `${PROJETOS.descricao}${onde}`,
+      Icone: SquareKanban,
     },
     {
       chave: "vistorias",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tituloDaRota } from "@/components/AppShell";
-import { destinoDoMais } from "@/lib/modules";
+import { destinoDoMais, emProjetos } from "@/lib/modules";
 
 describe("título do cabeçalho", () => {
   it("mostra o nome da tela de acordo com a rota", () => {
@@ -45,6 +45,10 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/planejamento/nova")).toBe("Nova tarefa");
     expect(tituloDaRota("/planejamento/abc")).toBe("Tarefa");
     expect(tituloDaRota("/planejamento/sequencia")).toBe("Sequenciamento");
+    expect(tituloDaRota("/projetos")).toBe("Gestão de Projetos");
+    expect(tituloDaRota("/projetos/abc")).toBe("Quadro de projetos");
+    expect(tituloDaRota("/projetos/disciplinas")).toBe("Disciplinas e projetistas");
+    expect(tituloDaRota("/projetos/revisoes")).toBe("Revisões de projeto");
   });
 });
 
@@ -54,5 +58,8 @@ describe("botão + no Last Planner", () => {
     expect(destinoDoMais("/planejamento/abc")).toBe("/planejamento/nova");
     expect(destinoDoMais("/planejamentos")).toBeNull();
     expect(destinoDoMais("/")).toBeNull();
+    expect(destinoDoMais("/projetos")).toBeNull(); // o + abre o menu
+    expect(emProjetos("/projetos/abc")).toBe(true);
+    expect(emProjetos("/projetosx")).toBe(false);
   });
 });

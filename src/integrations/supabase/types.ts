@@ -3064,6 +3064,595 @@ export type Database = {
           },
         ];
       };
+      proj_anexos: {
+        Row: {
+          caminho: string;
+          cartao_id: string;
+          created_at: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          nome: string;
+          tamanho: number;
+          tipo_mime: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caminho: string;
+          cartao_id: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Update: {
+          caminho?: string;
+          cartao_id?: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome?: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_anexos_empresa_id_cartao_id_fkey";
+            columns: ["empresa_id", "cartao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_cartoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_anexos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_cartoes: {
+        Row: {
+          arquivado: boolean;
+          codigo_sequencia: string;
+          concluido_em: string | null;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          disciplina_id: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          etiquetas: string[];
+          id: string;
+          ifc_guid: string;
+          lista_id: string;
+          local_id: string | null;
+          modelo_bim_id: string | null;
+          ordem: number;
+          prazo: string | null;
+          prioridade: string;
+          quadro_id: string;
+          responsavel_id: string | null;
+          tarefa_id: string | null;
+          tipo: string;
+          titulo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivado?: boolean;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          disciplina_id?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          etiquetas?: string[];
+          id?: string;
+          ifc_guid?: string;
+          lista_id: string;
+          local_id?: string | null;
+          modelo_bim_id?: string | null;
+          ordem?: number;
+          prazo?: string | null;
+          prioridade?: string;
+          quadro_id: string;
+          responsavel_id?: string | null;
+          tarefa_id?: string | null;
+          tipo?: string;
+          titulo: string;
+          updated_at?: string;
+        };
+        Update: {
+          arquivado?: boolean;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          disciplina_id?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          etiquetas?: string[];
+          id?: string;
+          ifc_guid?: string;
+          lista_id?: string;
+          local_id?: string | null;
+          modelo_bim_id?: string | null;
+          ordem?: number;
+          prazo?: string | null;
+          prioridade?: string;
+          quadro_id?: string;
+          responsavel_id?: string | null;
+          tarefa_id?: string | null;
+          tipo?: string;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_disciplina_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "disciplina_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_disciplinas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_local_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_quadro_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "quadro_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_quadros";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_tarefa_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_modelo_bim_id_fkey";
+            columns: ["empresa_id", "modelo_bim_id"];
+            isOneToOne: false;
+            referencedRelation: "bim_modelos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_quadro_id_lista_id_fkey";
+            columns: ["empresa_id", "quadro_id", "lista_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_listas";
+            referencedColumns: ["empresa_id", "quadro_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_checklist_itens: {
+        Row: {
+          cartao_id: string;
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          feito: boolean;
+          id: string;
+          ordem: number;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cartao_id: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          feito?: boolean;
+          id?: string;
+          ordem?: number;
+          texto: string;
+        };
+        Update: {
+          cartao_id?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          feito?: boolean;
+          id?: string;
+          ordem?: number;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_checklist_itens_empresa_id_cartao_id_fkey";
+            columns: ["empresa_id", "cartao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_cartoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_checklist_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_comentarios: {
+        Row: {
+          autor_id: string | null;
+          cartao_id: string;
+          created_at: string;
+          editado_em: string | null;
+          empresa_id: string;
+          id: string;
+          mencoes: string[];
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          cartao_id: string;
+          created_at?: string;
+          editado_em?: string | null;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          texto: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          cartao_id?: string;
+          created_at?: string;
+          editado_em?: string | null;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_comentarios_empresa_id_cartao_id_fkey";
+            columns: ["empresa_id", "cartao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_cartoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_comentarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_disciplinas: {
+        Row: {
+          cor: string;
+          created_at: string;
+          email: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          empresa_projetista: string;
+          id: string;
+          nome: string;
+          ordem: number;
+          responsavel: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cor?: string;
+          created_at?: string;
+          email?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          empresa_projetista?: string;
+          id?: string;
+          nome: string;
+          ordem?: number;
+          responsavel?: string;
+          updated_at?: string;
+        };
+        Update: {
+          cor?: string;
+          created_at?: string;
+          email?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          empresa_projetista?: string;
+          id?: string;
+          nome?: string;
+          ordem?: number;
+          responsavel?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_disciplinas_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_disciplinas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_historico: {
+        Row: {
+          cartao_id: string;
+          de_lista_id: string | null;
+          de_nome: string;
+          em: string;
+          empresa_id: string;
+          id: string;
+          para_lista_id: string | null;
+          para_nome: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cartao_id: string;
+          de_lista_id?: string | null;
+          de_nome?: string;
+          em?: string;
+          empresa_id: string;
+          id?: string;
+          para_lista_id?: string | null;
+          para_nome?: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          cartao_id?: string;
+          de_lista_id?: string | null;
+          de_nome?: string;
+          em?: string;
+          empresa_id?: string;
+          id?: string;
+          para_lista_id?: string | null;
+          para_nome?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_historico_empresa_id_cartao_id_fkey";
+            columns: ["empresa_id", "cartao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_cartoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_historico_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_listas: {
+        Row: {
+          conclusao: boolean;
+          created_at: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          limite_wip: number | null;
+          nome: string;
+          ordem: number;
+          quadro_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conclusao?: boolean;
+          created_at?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          limite_wip?: number | null;
+          nome: string;
+          ordem?: number;
+          quadro_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          conclusao?: boolean;
+          created_at?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          limite_wip?: number | null;
+          nome?: string;
+          ordem?: number;
+          quadro_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_listas_empresa_id_empreendimento_id_quadro_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "quadro_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_quadros";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_listas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_quadros: {
+        Row: {
+          arquivado: boolean;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          modelo: string;
+          nome: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivado?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          modelo?: string;
+          nome: string;
+          updated_at?: string;
+        };
+        Update: {
+          arquivado?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          modelo?: string;
+          nome?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_quadros_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_quadros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      proj_revisoes: {
+        Row: {
+          arquivo_nome: string;
+          arquivo_path: string | null;
+          codigo: string;
+          created_at: string;
+          data: string;
+          disciplina_id: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          observacao: string;
+          revisao: string;
+          status: string;
+          tamanho: number;
+          titulo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_nome?: string;
+          arquivo_path?: string | null;
+          codigo: string;
+          created_at?: string;
+          data?: string;
+          disciplina_id?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          observacao?: string;
+          revisao?: string;
+          status?: string;
+          tamanho?: number;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Update: {
+          arquivo_nome?: string;
+          arquivo_path?: string | null;
+          codigo?: string;
+          created_at?: string;
+          data?: string;
+          disciplina_id?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          observacao?: string;
+          revisao?: string;
+          status?: string;
+          tamanho?: number;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_revisoes_empresa_id_empreendimento_id_disciplina_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "disciplina_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_disciplinas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_revisoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_revisoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rdo_assinaturas: {
         Row: {
           assinado_em: string;
@@ -4040,7 +4629,9 @@ export type Database = {
       pode_ver_arquivo_at: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_bim: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_arquivo_projeto: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_rdo: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_cartao_proj: { Args: { p_cartao: string }; Returns: boolean };
       pode_ver_chamado: { Args: { p_chamado: string }; Returns: boolean };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
@@ -4049,6 +4640,16 @@ export type Database = {
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
       pode_ver_modelo_bim: { Args: { p_modelo: string }; Returns: boolean };
       pode_ver_rdo: { Args: { p_diario: string }; Returns: boolean };
+      proj_criar_quadro: {
+        Args: {
+          p_descricao?: string;
+          p_empreendimento: string;
+          p_modelo?: string;
+          p_nome: string;
+        };
+        Returns: string;
+      };
+      proj_rebalancear: { Args: { p_lista: string }; Returns: undefined };
       reabrir_rdo: {
         Args: { p_diario: string; p_motivo: string };
         Returns: undefined;
