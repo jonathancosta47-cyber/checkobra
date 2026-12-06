@@ -43,7 +43,8 @@ export function moduloDaRota(pathname: string): Modulo | null {
 
 // Last Planner (planejamento de curto prazo): fica fora dos 3 módulos de registros.
 export const PLANEJAMENTO = {
-  nome: "Last Planner",
+  nome: "Prazo",
+  descricao: "Last Planner",
   lista: "/planejamento",
   novo: "/planejamento/nova",
   novoRotulo: "Nova tarefa",
@@ -55,7 +56,8 @@ export const emPlanejamento = (pathname: string) => {
 
 // Orçamento e Medições (só admin e engenheiro): também fora dos 3 módulos de registros.
 export const ORCAMENTO = {
-  nome: "Orçamento e Medições",
+  nome: "Custo",
+  descricao: "Orçamento e Medições",
   lista: "/orcamento",
   novo: "/orcamento/novo",
   novoRotulo: "Novo orçamento",
@@ -78,9 +80,9 @@ export const emDiario = (pathname: string) => {
 // Gestão de Projetos (quadros Kanban, apontamentos e revisões): fica no início e no menu do "+"
 // (a barra de baixo já está cheia).
 export const PROJETOS = {
-  nome: "Gestão de Projetos",
+  nome: "Projetos",
   lista: "/projetos",
-  descricao: "Quadros Kanban, apontamentos de compatibilização e revisões",
+  descricao: "Quadros Kanban, modelos BIM, revisões e disciplinas",
 } as const;
 export const emProjetos = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
@@ -119,7 +121,7 @@ export function itensDaBarra<T extends { soGerencia?: boolean; modulos?: string[
   return {
     esquerda: e,
     direita: d,
-    colunas: `repeat(${e.length},minmax(0,1fr)) 5.25rem repeat(${d.length},minmax(0,1fr))`,
+    colunas: `repeat(${e.length},minmax(0,1fr)) 4.5rem repeat(${d.length},minmax(0,1fr))`,
   };
 }
 
@@ -155,6 +157,22 @@ export const ABAS_ORCAMENTO: { v: AbaOrcamento; l: string; pronta: boolean; desc
         "Programação dos pagamentos das medições aprovadas: vencimentos, fluxo de caixa por semana e mês e previsto x realizado.",
     },
   ];
+
+// Qualidade (Vistorias + FVS): o "+" abre o menu curto "Nova vistoria" / "Nova FVS".
+export const QUALIDADE = { lista: "/qualidade", nome: "Qualidade" } as const;
+export const emQualidade = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === QUALIDADE.lista || p.startsWith(QUALIDADE.lista + "/");
+};
+
+// Pendências do ícone Qualidade: vistorias com pendência + FVS com NC (dos módulos liberados).
+export const pendenciasQualidade = (
+  vistorias: Delivery[],
+  fvs: InspecaoResumo[],
+  liberado: (modulo: string) => boolean = () => true,
+) =>
+  (liberado("vistorias") ? vistorias.filter(vistoriaPendente).length : 0) +
+  (liberado("fvs") ? fvs.filter(fvsPendente).length : 0);
 
 // Para onde o "+" leva; null = abrir o menu de escolha (Início e Configurações).
 export const destinoDoMais = (pathname: string) => {

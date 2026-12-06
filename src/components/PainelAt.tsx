@@ -163,8 +163,8 @@ export function PainelAt({
                   </span>
                 </span>
                 <Link
-                  to="/fvs"
-                  search={{ atividade: l.codigo }}
+                  to="/qualidade"
+                  search={{ aba: "fvs", atividade: l.codigo }}
                   className="obra-btn-claro shrink-0 text-sm"
                 >
                   Ver FVS

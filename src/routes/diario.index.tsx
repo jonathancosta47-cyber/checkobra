@@ -26,7 +26,7 @@ import {
 import type { Empreendimento } from "@/lib/empreendimentos";
 
 export const Route = createFileRoute("/diario/")({
-  head: () => ({ meta: [{ title: "Diário de obra — CheckObra" }] }),
+  head: () => ({ meta: [{ title: "RDO · Diário de Obra — CheckObra" }] }),
   component: Page,
 });
 

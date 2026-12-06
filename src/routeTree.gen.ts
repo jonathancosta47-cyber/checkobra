@@ -70,6 +70,7 @@ import { Route as ProjetosIndexRouteImport } from './routes/projetos.index'
 import { Route as ProjetosQuadroIdRouteImport } from './routes/projetos.$quadroId'
 import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disciplinas'
 import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes'
+import { Route as QualidadeIndexRouteImport } from './routes/qualidade.index'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
@@ -400,6 +401,11 @@ const ProjetosRevisoesRoute = ProjetosRevisoesRouteImport.update({
   path: '/projetos/revisoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QualidadeIndexRoute = QualidadeIndexRouteImport.update({
+  id: '/qualidade/',
+  path: '/qualidade/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
   id: '/sequenciamento/$codigo',
   path: '/sequenciamento/$codigo',
@@ -575,6 +581,7 @@ export interface FileRoutesByFullPath {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
+  '/qualidade/': typeof QualidadeIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -658,6 +665,7 @@ export interface FileRoutesByTo {
   '/os': typeof OsIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/projetos': typeof ProjetosIndexRoute
+  '/qualidade': typeof QualidadeIndexRoute
   '/suprimentos': typeof SuprimentosIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -742,6 +750,7 @@ export interface FileRoutesById {
   '/os/': typeof OsIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
+  '/qualidade/': typeof QualidadeIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -827,6 +836,7 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/projetos/'
+    | '/qualidade/'
     | '/suprimentos/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
@@ -910,6 +920,7 @@ export interface FileRouteTypes {
     | '/os'
     | '/planejamento'
     | '/projetos'
+    | '/qualidade'
     | '/suprimentos'
     | '/vistorias'
     | '/admin/assinantes/$empresaId'
@@ -993,6 +1004,7 @@ export interface FileRouteTypes {
     | '/os/'
     | '/planejamento/'
     | '/projetos/'
+    | '/qualidade/'
     | '/suprimentos/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
@@ -1077,6 +1089,7 @@ export interface RootRouteChildren {
   OsIndexRoute: typeof OsIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   ProjetosIndexRoute: typeof ProjetosIndexRoute
+  QualidadeIndexRoute: typeof QualidadeIndexRoute
   SuprimentosIndexRoute: typeof SuprimentosIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   AdminAssinantesEmpresaIdRoute: typeof AdminAssinantesEmpresaIdRoute
@@ -1525,6 +1538,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjetosRevisoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qualidade/': {
+      id: '/qualidade/'
+      path: '/qualidade'
+      fullPath: '/qualidade/'
+      preLoaderRoute: typeof QualidadeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sequenciamento/$codigo': {
       id: '/sequenciamento/$codigo'
       path: '/sequenciamento/$codigo'
@@ -1733,6 +1753,7 @@ const rootRouteChildren: RootRouteChildren = {
   OsIndexRoute: OsIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   ProjetosIndexRoute: ProjetosIndexRoute,
+  QualidadeIndexRoute: QualidadeIndexRoute,
   SuprimentosIndexRoute: SuprimentosIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   AdminAssinantesEmpresaIdRoute: AdminAssinantesEmpresaIdRoute,

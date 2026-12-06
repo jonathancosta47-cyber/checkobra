@@ -298,3 +298,14 @@ export async function apagarVinculo(id: string) {
   const { error } = await supabase.from("bim_vinculos").delete().eq("id", id);
   falhou(error);
 }
+
+// Nº de modelos (não revisões) prontos do empreendimento (card Projetos da tela de início).
+export async function contarModelosProntos(empreendimentoId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("bim_modelos")
+    .select("grupo_id")
+    .eq("empreendimento_id", empreendimentoId)
+    .eq("status", "pronto");
+  falhou(error);
+  return new Set((data ?? []).map((m) => m.grupo_id)).size;
+}

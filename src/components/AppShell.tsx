@@ -26,6 +26,7 @@ import {
   itensDaBarra,
   emPlanejamento,
   emDiario,
+  emQualidade,
   DIARIO,
   moduloDaRota,
   MODULOS,
@@ -36,10 +37,11 @@ import {
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { SequenciamentoProvider } from "@/components/SequenciamentoContext";
-import { DIREITA, ESQUERDA, type ItemBarra } from "@/components/barra-itens";
+import { DIREITA, ESQUERDA, itemAtivo, type ItemBarra } from "@/components/barra-itens";
+import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
 import { PerfilValor, SemEmpresa, usePerfil, usePerfilCarregado } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
-import { moduloDaRota as moduloDoPlano } from "@/lib/assinatura";
+import { modulosDaRota } from "@/lib/assinatura";
 import { souMaster } from "@/lib/assinatura-store";
 import {
   AssinaturaProvider,
@@ -67,25 +69,24 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento/nova", "Nova tarefa"],
   ["/planejamento/sequencia", "Sequenciamento"],
   ["/planejamento/", "Tarefa"],
-  ["/planejamento", "Last Planner"],
+  ["/planejamento", "Prazo"],
   ["/relatorios", "Relatórios"],
-  ["/projetos/disciplinas", "Disciplinas e projetistas"],
-  ["/projetos/revisoes", "Revisões de projeto"],
   ["/projetos/", "Quadro de projetos"],
-  ["/projetos", "Gestão de Projetos"],
+  ["/projetos", "Projetos"],
+  ["/qualidade", "Qualidade"],
   ["/suprimentos", "Gestão de Suprimentos"],
   ["/configuracoes/suprimentos", "Suprimentos"],
   ["/configuracoes/assinatura", "Assinatura"],
   ["/bim/", "Modelo 3D"],
   ["/bim", "Modelos 3D"],
-  ["/diario/", "Diário de obra"],
-  ["/diario", "Diário de obra"],
+  ["/diario/", "RDO"],
+  ["/diario", "RDO"],
   ["/orcamento/novo", "Novo orçamento"],
   ["/orcamento/contratos/novo", "Novo contrato"],
   ["/orcamento/contratos/", "Contrato"],
   ["/orcamento/medicoes/", "Boletim de medição"],
   ["/orcamento/", "Orçamento"],
-  ["/orcamento", "Orçamento e Medições"],
+  ["/orcamento", "Custo"],
   ["/configuracoes/modelos/novo", "Novo modelo de FVS"],
   ["/configuracoes/modelos/", "Modelo de FVS"],
   ["/configuracoes/modelos", "Modelos de FVS"],
@@ -207,9 +208,9 @@ function ConteudoDoPlano({
   children: ReactNode;
 }) {
   const { liberado, carregando } = useAssinatura();
-  const modulo = moduloDoPlano(pathname);
-  if (modulo && !carregando && !liberado(modulo))
-    return <ModuloBloqueado modulo={modulo} empresa={empresa} />;
+  const modulos = modulosDaRota(pathname);
+  if (modulos && !carregando && !modulos.some((m) => liberado(m)))
+    return <ModuloBloqueado modulo={modulos[0]!} empresa={empresa} />;
   return <>{children}</>;
 }
 
@@ -350,9 +351,6 @@ function SeletorEmpreendimento() {
 
 type Item = ItemBarra;
 
-const estaEm = (pathname: string, to: Item["to"]) =>
-  pathname === to || pathname.startsWith(to + "/");
-
 function BottomNav({ pathname: bruto }: { pathname: string }) {
   const pathname = bruto.replace(/\/+$/, "") || "/";
   const navigate = useNavigate();
@@ -360,23 +358,38 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   const { liberado } = useAssinatura();
   const barra = itensDaBarra(ESQUERDA, DIREITA, gerencia(perfil.papel), liberado);
   const [menu, setMenu] = useState(false);
-  const destino = destinoDoMais(pathname);
+  const qualidade = emQualidade(pathname);
+  const destino = qualidade ? null : destinoDoMais(pathname);
+  const pendencias = usePendenciasQualidade(
+    barra.direita.some((i) => i.contador === "qualidade"),
+    liberado,
+  );
   useEffect(() => setMenu(false), [pathname]);
 
   const item = (i: Item) => {
-    const ativo = estaEm(pathname, i.to);
+    const ativo = itemAtivo(pathname, i);
     const Icon = i.icon;
+    const n = i.contador === "qualidade" ? pendencias : 0;
     return (
       <Link
         key={i.to}
         to={i.to}
         aria-current={ativo ? "page" : undefined}
-        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
+        aria-label={n ? `${i.label}, ${n} ${n === 1 ? "pendência" : "pendências"}` : undefined}
+        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold tracking-tight transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
       >
         <span
-          className={`flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}
+          className={`relative flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}
         >
           <Icon className="h-5 w-5" aria-hidden strokeWidth={ativo ? 2.5 : 2} />
+          {n > 0 && (
+            <span
+              aria-hidden
+              className="absolute -right-0.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-obra-nc px-1 text-[10px] font-extrabold leading-none text-white"
+            >
+              {n > 99 ? "99+" : n}
+            </span>
+          )}
         </span>
         <span className="max-w-full truncate">{i.label}</span>
       </Link>
@@ -384,21 +397,28 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
   };
 
   const modulo = moduloDaRota(pathname);
-  const rotuloMais = modulo
-    ? MODULOS[modulo].novoRotulo
-    : emPlanejamento(pathname)
-      ? PLANEJAMENTO.novoRotulo
-      : emDiario(pathname)
-        ? DIARIO.novoRotulo
-        : emContratos(pathname)
-          ? CONTRATO.novoRotulo
-          : emOrcamento(pathname)
-            ? ORCAMENTO.novoRotulo
-            : "Novo";
+  const rotuloMais = qualidade
+    ? "Novo"
+    : modulo
+      ? MODULOS[modulo].novoRotulo
+      : emPlanejamento(pathname)
+        ? PLANEJAMENTO.novoRotulo
+        : emDiario(pathname)
+          ? DIARIO.novoRotulo
+          : emContratos(pathname)
+            ? CONTRATO.novoRotulo
+            : emOrcamento(pathname)
+              ? ORCAMENTO.novoRotulo
+              : "Novo";
 
   return (
     <>
-      {menu && <MenuNovo onClose={() => setMenu(false)} />}
+      {menu &&
+        (qualidade ? (
+          <MenuQualidade onClose={() => setMenu(false)} />
+        ) : (
+          <MenuNovo onClose={() => setMenu(false)} />
+        ))}
       <nav
         aria-label="Navegação principal"
         className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-card shadow-[0_-8px_24px_-12px_oklch(0.235_0_0/0.25)]"
@@ -414,7 +434,13 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
           <div className="flex flex-col items-center">
             <button
               type="button"
-              aria-label={destino ? rotuloMais : "Criar novo: escolher módulo"}
+              aria-label={
+                destino
+                  ? rotuloMais
+                  : qualidade
+                    ? "Nova vistoria ou nova FVS"
+                    : "Criar novo: escolher módulo"
+              }
               aria-haspopup={destino ? undefined : "dialog"}
               aria-expanded={destino ? undefined : menu}
               onClick={() =>
@@ -548,14 +574,14 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
           {
             chave: "lp",
             to: "/planejamento/nova" as const,
-            rotulo: "Nova tarefa (Last Planner)",
+            rotulo: "Nova tarefa (Prazo)",
             desc: `Programação semanal${onde}`,
             Icone: CalendarRange,
           },
           {
             chave: "orc",
             to: "/orcamento" as const,
-            rotulo: "Orçamento",
+            rotulo: "Custo",
             desc: `Planilha com SINAPI e BDI${onde}`,
             Icone: Calculator,
           },
@@ -588,6 +614,77 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
             const Icone = o.Icone;
             return (
               <li key={o.chave}>
+                <Link
+                  ref={k === 0 ? primeiro : undefined}
+                  to={o.to}
+                  onClick={onClose}
+                  className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-obra-fundo focus:bg-obra-fundo"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+                    <Icone className="h-5 w-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-extrabold text-obra-grafite">{o.rotulo}</span>
+                    <span className="block truncate text-xs text-obra-suave">{o.desc}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// "+" dentro de Qualidade: só "Nova vistoria" e "Nova FVS" (dos módulos do plano).
+function MenuQualidade({ onClose }: { onClose: () => void }) {
+  const { liberado } = useAssinatura();
+  const primeiro = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    primeiro.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const opcoes = [
+    {
+      to: "/vistorias/nova" as const,
+      rotulo: MODULOS.vistorias.novoRotulo,
+      desc: "Entrega de unidade: cômodos e pendências",
+      Icone: ICONE_MODULO.vistorias,
+      modulo: "vistorias",
+    },
+    {
+      to: "/fvs/nova" as const,
+      rotulo: MODULOS.fvs.novoRotulo,
+      desc: "Verificação de serviço",
+      Icone: ICONE_MODULO.fvs,
+      modulo: "fvs",
+    },
+  ].filter((o) => liberado(o.modulo));
+  return (
+    <div
+      className="no-print fixed inset-0 z-30"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nova vistoria ou nova FVS"
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-obra-grafite/40"
+        aria-label="Fechar menu"
+        onClick={onClose}
+      />
+      <div
+        className="absolute inset-x-0 mx-auto max-w-lg px-3"
+        style={{ bottom: "calc(var(--obra-nav-altura) + env(safe-area-inset-bottom) + 1.25rem)" }}
+      >
+        <ul className="obra-card space-y-1 p-2">
+          {opcoes.map((o, k) => {
+            const Icone = o.Icone;
+            return (
+              <li key={o.to}>
                 <Link
                   ref={k === 0 ? primeiro : undefined}
                   to={o.to}

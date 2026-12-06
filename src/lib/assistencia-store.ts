@@ -655,3 +655,14 @@ export async function removerCobrancaDaMedicao(cobrancaId: string) {
   const { error } = await supabase.rpc("remover_cobranca_da_medicao", { p_cobranca: cobrancaId });
   falhou(error);
 }
+
+// Chamados em aberto do empreendimento (card da tela de início).
+export async function contarChamadosAbertos(empreendimentoId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("at_chamados")
+    .select("id", { count: "exact", head: true })
+    .eq("empreendimento_id", empreendimentoId)
+    .not("status", "in", "(concluido,cancelado,improcedente)");
+  falhou(error);
+  return count ?? 0;
+}

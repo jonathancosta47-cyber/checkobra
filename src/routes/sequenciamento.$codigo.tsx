@@ -132,7 +132,11 @@ function Visao({ emp, codigo }: { emp: Empreendimento; codigo: string }) {
                 ))}
               </ul>
             )}
-            <Link to="/fvs" search={{ atividade: codigo }} className="obra-link text-sm">
+            <Link
+              to="/qualidade"
+              search={{ aba: "fvs", atividade: codigo }}
+              className="obra-link text-sm"
+            >
               Ver todas as FVS da atividade
             </Link>
           </Secao>
