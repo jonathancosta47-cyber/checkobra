@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, FileStack, Users } from "lucide-react";
 import { Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
-import { QuadroKanban, type AcoesKanban } from "@/components/projetos/QuadroKanban";
+import { QuadroKanban, type AcoesKanban } from "@/components/kanban/QuadroKanban";
 import { DetalheCartao } from "@/components/projetos/DetalheCartao";
 import { FiltrosCartoes } from "@/components/projetos/FiltrosCartoes";
 import { CartaoFace, SeloPrazo, type Contexto } from "@/components/projetos/comum";
@@ -172,7 +172,7 @@ function TelaQuadro() {
     }
   };
 
-  const acoes: AcoesKanban = {
+  const acoes: AcoesKanban<Cartao, Lista> = {
     onMover: (id, lista, ids) => void mover(id, lista, ids),
     onReordenarListas: (ids, movida) => void reordenarListas(ids, movida),
     onAbrir: (c) => void navigate({ search: (s) => ({ ...s, cartao: c.id }) }),
@@ -277,7 +277,7 @@ function TelaQuadro() {
             listas={listas}
             cartoes={visiveis}
             totalPorLista={totalPorLista}
-            ctx={ctx}
+            renderCartao={(c) => <CartaoFace c={c} ctx={ctx} />}
             podeGerenciar={podeGerenciar}
             acoes={acoes}
           />

@@ -12,6 +12,7 @@ import {
   NotebookPen,
   Settings,
   SquareKanban,
+  ShoppingCart,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import {
   ORCAMENTO,
   PLANEJAMENTO,
   PROJETOS,
+  SUPRIMENTOS,
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
 import { SequenciamentoProvider } from "@/components/SequenciamentoContext";
@@ -62,6 +64,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/projetos/revisoes", "Revisões de projeto"],
   ["/projetos/", "Quadro de projetos"],
   ["/projetos", "Gestão de Projetos"],
+  ["/suprimentos", "Gestão de Suprimentos"],
+  ["/configuracoes/suprimentos", "Suprimentos"],
   ["/bim/", "Modelo 3D"],
   ["/bim", "Modelos 3D"],
   ["/diario/", "Diário de obra"],
@@ -416,6 +420,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       | "/empreendimentos/novo"
       | "/orcamento"
       | "/projetos"
+      | "/suprimentos"
       | "/diario/hoje";
     rotulo: string;
     desc: string;
@@ -452,6 +457,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       rotulo: PROJETOS.nome,
       desc: `${PROJETOS.descricao}${onde}`,
       Icone: SquareKanban,
+    },
+    {
+      chave: "sup",
+      to: "/suprimentos",
+      rotulo: SUPRIMENTOS.nome,
+      desc: `${SUPRIMENTOS.descricao}${onde}`,
+      Icone: ShoppingCart,
     },
     {
       chave: "vistorias",

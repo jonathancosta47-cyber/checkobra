@@ -1,0 +1,367 @@
+// Edge Function "enviar-email-suprimentos" (Deno): envia os e-mails da Gestão de Suprimentos pelo
+// Resend e grava cada envio em sup_envios_email.
+//   POST { tipo: "config" }                                 → { configurado } (a tela mostra o aviso)
+//   POST { tipo: "demanda", demanda_id, responsavel_id?, destinatarios_ids?, emails?, mensagem? }
+//   POST { tipo: "status", demanda_id, evento: "pedido_emitido" | "entregue" }  (aviso ao solicitante)
+//   POST { tipo: "diario" } com o cabeçalho x-cron-secret                      (pg_cron, 7h)
+// Secrets: RESEND_API_KEY, EMAIL_REMETENTE, APP_URL (opcional) e SUP_CRON_SECRET. As chamadas da
+// tela usam a sessão de quem clicou (a função confere se a pessoa vê a demanda); verify_jwt fica
+// desligado no config.toml porque o cron entra com o segredo próprio.
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import {
+  montarEmailDemanda,
+  montarEmailDiario,
+  montarEmailStatus,
+  normalizarEmails,
+  selecionarAvisosDiarios,
+  type DemandaAviso,
+  type DemandaEmail,
+  type EmailMontado,
+} from "../_shared/suprimentos-email.ts";
+
+declare const Deno: {
+  env: { get(nome: string): string | undefined };
+  serve: (h: (r: Request) => Response | Promise<Response>) => void;
+};
+
+const env = (n: string) => Deno.env.get(n)?.trim() ?? "";
+const SUPABASE_URL = env("SUPABASE_URL");
+const ANON = env("SUPABASE_ANON_KEY") || env("SUPABASE_PUBLISHABLE_KEY");
+const SERVICE = env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_SECRET_KEY");
+const APP_URL = env("APP_URL") || "https://checkobra-cyan.vercel.app";
+const NAO_CONFIGURADO =
+  "Envio de e-mail não configurado: falta cadastrar RESEND_API_KEY e EMAIL_REMETENTE nos secrets do Supabase.";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-cron-secret",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+
+const hojeBrasilia = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const configurado = () => !!env("RESEND_API_KEY") && !!env("EMAIL_REMETENTE");
+
+async function enviarResend(para: string[], copia: string[], e: EmailMontado) {
+  if (!configurado()) return { ok: false, erro: NAO_CONFIGURADO };
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env("RESEND_API_KEY")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env("EMAIL_REMETENTE"),
+      to: para,
+      ...(copia.length ? { cc: copia } : {}),
+      subject: e.assunto,
+      html: e.html,
+      text: e.texto,
+    }),
+  });
+  if (r.ok) return { ok: true, erro: "" };
+  const corpo = await r.text().catch(() => "");
+  return { ok: false, erro: `Resend ${r.status}: ${corpo.slice(0, 400)}` };
+}
+
+async function registrar(
+  admin: SupabaseClient,
+  r: {
+    empresa_id: string;
+    demanda_id: string | null;
+    tipo: string;
+    destinatarios: string[];
+    assunto: string;
+    ok: boolean;
+    erro: string;
+    enviado_por: string | null;
+  },
+) {
+  await admin.from("sup_envios_email").insert({
+    empresa_id: r.empresa_id,
+    demanda_id: r.demanda_id,
+    tipo: r.tipo,
+    destinatarios: r.destinatarios,
+    assunto: r.assunto.slice(0, 300),
+    status: r.ok ? "enviado" : "falhou",
+    erro: r.erro.slice(0, 1000),
+    enviado_por: r.enviado_por,
+  });
+}
+
+async function emailDe(admin: SupabaseClient, perfilId: string | null | undefined) {
+  if (!perfilId) return null;
+  const { data } = await admin.auth.admin.getUserById(perfilId);
+  return data.user?.email?.toLowerCase() ?? null;
+}
+
+// Demanda com itens, obra e nomes, lida com a sessão de quem pediu (RLS) ou como serviço.
+async function lerDemanda(cliente: SupabaseClient, id: string) {
+  const { data, error } = await cliente
+    .from("sup_demandas")
+    .select(
+      "*, sup_demanda_itens(descricao, unidade, quantidade, especificacao, ordem), empreendimentos(nome)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as Record<string, unknown> & {
+    id: string;
+    empresa_id: string;
+    numero: number;
+    titulo: string;
+    solicitante_id: string | null;
+    responsavel_id: string | null;
+    sup_demanda_itens: {
+      descricao: string;
+      unidade: string;
+      quantidade: number;
+      especificacao: string;
+      ordem: number;
+    }[];
+    empreendimentos: { nome: string } | null;
+  };
+}
+
+async function nomes(admin: SupabaseClient, ids: (string | null | undefined)[]) {
+  const validos = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!validos.length) return new Map<string, string>();
+  const { data } = await admin.from("perfis").select("id, nome").in("id", validos);
+  return new Map((data ?? []).map((p: { id: string; nome: string }) => [p.id, p.nome]));
+}
+
+function paraEmail(
+  d: NonNullable<Awaited<ReturnType<typeof lerDemanda>>>,
+  n: Map<string, string>,
+): DemandaEmail {
+  const s = (k: string) => (d[k] as string | null | undefined) ?? null;
+  return {
+    id: d.id,
+    numero: d.numero,
+    titulo: d.titulo,
+    obra: d.empreendimentos?.nome ?? "",
+    prioridade: s("prioridade") ?? "media",
+    solicitante: (d.solicitante_id && n.get(d.solicitante_id)) || "",
+    responsavel: (d.responsavel_id && n.get(d.responsavel_id)) || "",
+    data_necessaria: s("data_necessaria"),
+    lead_time_dias: (d["lead_time_dias"] as number | null) ?? null,
+    data_limite_pedido: s("data_limite_pedido"),
+    data_pedido: s("data_pedido"),
+    data_prevista_entrega: s("data_prevista_entrega"),
+    data_entrega_real: s("data_entrega_real"),
+    fornecedor: s("fornecedor") ?? "",
+    numero_pedido: s("numero_pedido") ?? "",
+    observacoes: s("observacoes") ?? "",
+    descricao: s("descricao") ?? "",
+    itens: [...(d.sup_demanda_itens ?? [])]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map((i) => ({
+        descricao: i.descricao,
+        unidade: i.unidade,
+        quantidade: Number(i.quantidade),
+        especificacao: i.especificacao,
+      })),
+  };
+}
+
+async function usuarioDaRequisicao(req: Request) {
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const cliente = createClient(SUPABASE_URL, ANON, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false },
+  });
+  const { data } = await cliente.auth.getUser(token);
+  return data.user ? { id: data.user.id, cliente } : null;
+}
+
+const iguais = (a: string, b: string) => {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ erro: "Use POST." }, 405);
+  let corpo: Record<string, unknown>;
+  try {
+    corpo = await req.json();
+  } catch {
+    return json({ erro: "Corpo inválido." }, 400);
+  }
+  const admin = createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false } });
+  const tipo = String(corpo["tipo"] ?? "");
+
+  // ── aviso diário (pg_cron) ──
+  if (tipo === "diario") {
+    const segredo = env("SUP_CRON_SECRET");
+    if (!segredo || !iguais(req.headers.get("x-cron-secret") ?? "", segredo))
+      return json({ erro: "Não autorizado." }, 401);
+    const hoje = hojeBrasilia();
+    const { data: cfgs } = await admin
+      .from("sup_config")
+      .select("empresa_id, aviso_diario, email_setor");
+    let enviados = 0;
+    for (const cfg of cfgs ?? []) {
+      await admin.rpc("sup_sincronizar_restricoes_empresa", { p_empresa: cfg.empresa_id });
+      if (!cfg.aviso_diario) continue;
+      const { data: ds } = await admin
+        .from("sup_demandas")
+        .select(
+          "id, numero, titulo, responsavel_id, data_limite_pedido, data_pedido, data_prevista_entrega, data_entrega_real, arquivado, sup_listas(etapa), empreendimentos(nome)",
+        )
+        .eq("empresa_id", cfg.empresa_id)
+        .eq("arquivado", false)
+        .is("data_entrega_real", null);
+      const avisos: DemandaAviso[] = (ds ?? []).map((d: Record<string, unknown>) => ({
+        id: d["id"] as string,
+        numero: d["numero"] as number,
+        titulo: d["titulo"] as string,
+        obra: (d["empreendimentos"] as { nome: string } | null)?.nome ?? "",
+        responsavel_id: (d["responsavel_id"] as string | null) ?? null,
+        data_limite_pedido: (d["data_limite_pedido"] as string | null) ?? null,
+        data_pedido: (d["data_pedido"] as string | null) ?? null,
+        data_prevista_entrega: (d["data_prevista_entrega"] as string | null) ?? null,
+        data_entrega_real: null,
+        encerrada: ["entregue", "cancelada"].includes(
+          (d["sup_listas"] as { etapa: string | null } | null)?.etapa ?? "",
+        ),
+      }));
+      const grupos = selecionarAvisosDiarios(avisos, hoje);
+      const n = await nomes(admin, [...grupos.keys()]);
+      for (const [resp, grupo] of grupos) {
+        const para = await emailDe(admin, resp);
+        if (!para) continue;
+        const copia = cfg.email_setor && cfg.email_setor !== para ? [cfg.email_setor] : [];
+        const e = montarEmailDiario(grupo, { appUrl: APP_URL, hoje, nome: n.get(resp) ?? "" });
+        const r = await enviarResend([para], copia, e);
+        if (r.ok) enviados++;
+        for (const d of [...grupo.pedir, ...grupo.entregasAtrasadas])
+          await registrar(admin, {
+            empresa_id: cfg.empresa_id,
+            demanda_id: d.id,
+            tipo: "diario",
+            destinatarios: [para, ...copia],
+            assunto: e.assunto,
+            ok: r.ok,
+            erro: r.erro,
+            enviado_por: null,
+          });
+      }
+    }
+    return json({ ok: true, enviados, configurado: configurado() });
+  }
+
+  // ── chamadas da tela: precisam da sessão ──
+  const usuario = await usuarioDaRequisicao(req);
+  if (!usuario) return json({ erro: "Faça login de novo." }, 401);
+  if (tipo === "config")
+    return json({ configurado: configurado(), mensagem: configurado() ? "" : NAO_CONFIGURADO });
+
+  const demandaId = String(corpo["demanda_id"] ?? "");
+  const d = await lerDemanda(usuario.cliente, demandaId); // RLS: só quem vê a demanda
+  if (!d) return json({ erro: "Demanda não encontrada ou sem acesso." }, 404);
+  const { data: cfg } = await admin
+    .from("sup_config")
+    .select("email_setor, aviso_pedido_emitido, aviso_entregue")
+    .eq("empresa_id", d.empresa_id)
+    .maybeSingle();
+
+  if (tipo === "status") {
+    const evento = corpo["evento"] === "entregue" ? "entregue" : "pedido_emitido";
+    const ligado =
+      evento === "entregue" ? cfg?.aviso_entregue !== false : cfg?.aviso_pedido_emitido !== false;
+    if (!ligado) return json({ ok: true, ignorado: "aviso desligado nas configurações" });
+    const para = await emailDe(admin, d.solicitante_id);
+    if (!para) return json({ ok: true, ignorado: "solicitante sem e-mail" });
+    const n = await nomes(admin, [d.solicitante_id, d.responsavel_id]);
+    const e = montarEmailStatus(paraEmail(d, n), evento, { appUrl: APP_URL });
+    const r = await enviarResend([para], [], e);
+    await registrar(admin, {
+      empresa_id: d.empresa_id,
+      demanda_id: d.id,
+      tipo: evento,
+      destinatarios: [para],
+      assunto: e.assunto,
+      ok: r.ok,
+      erro: r.erro,
+      enviado_por: usuario.id,
+    });
+    return r.ok
+      ? json({ ok: true })
+      : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+  }
+
+  if (tipo === "demanda") {
+    // responsável e destinatários: só pessoas da mesma empresa
+    const ids = [
+      ...new Set(
+        [corpo["responsavel_id"], ...((corpo["destinatarios_ids"] as unknown[]) ?? [])].filter(
+          (x): x is string => typeof x === "string" && !!x,
+        ),
+      ),
+    ];
+    const { data: pessoas } = ids.length
+      ? await admin.from("perfis").select("id, empresa_id, ativo").in("id", ids)
+      : { data: [] as { id: string; empresa_id: string; ativo: boolean }[] };
+    const daEmpresa = (pessoas ?? [])
+      .filter((p) => p.empresa_id === d.empresa_id && p.ativo)
+      .map((p) => p.id);
+    const livres = normalizarEmails(
+      String((corpo["emails"] as string[] | undefined)?.join(",") ?? ""),
+    );
+    if (livres.invalidos.length)
+      return json({ erro: `E-mail inválido: ${livres.invalidos.join(", ")}` }, 400);
+    const para = [
+      ...new Set([
+        ...(await Promise.all(daEmpresa.map((id) => emailDe(admin, id)))).filter(
+          (x): x is string => !!x,
+        ),
+        ...livres.validos,
+      ]),
+    ];
+    if (!para.length) return json({ erro: "Escolha o responsável ou informe um e-mail." }, 400);
+    const responsavel =
+      typeof corpo["responsavel_id"] === "string" &&
+      daEmpresa.includes(corpo["responsavel_id"] as string)
+        ? (corpo["responsavel_id"] as string)
+        : null;
+    if (responsavel && responsavel !== d.responsavel_id) {
+      await admin.from("sup_demandas").update({ responsavel_id: responsavel }).eq("id", d.id);
+      d.responsavel_id = responsavel;
+    }
+    const copia = cfg?.email_setor && !para.includes(cfg.email_setor) ? [cfg.email_setor] : [];
+    const n = await nomes(admin, [d.solicitante_id, d.responsavel_id]);
+    const e = montarEmailDemanda(paraEmail(d, n), {
+      appUrl: APP_URL,
+      hoje: hojeBrasilia(),
+      mensagem: String(corpo["mensagem"] ?? "").slice(0, 2000),
+    });
+    if (corpo["previa"] === true)
+      return json({ previa: e, para, copia, configurado: configurado() });
+    const r = await enviarResend(para, copia, e);
+    await registrar(admin, {
+      empresa_id: d.empresa_id,
+      demanda_id: d.id,
+      tipo: "manual",
+      destinatarios: [...para, ...copia],
+      assunto: e.assunto,
+      ok: r.ok,
+      erro: r.erro,
+      enviado_por: usuario.id,
+    });
+    return r.ok
+      ? json({ ok: true, para, copia })
+      : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+  }
+
+  return json({ erro: "Tipo de envio desconhecido." }, 400);
+});

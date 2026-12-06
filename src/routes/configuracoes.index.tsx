@@ -15,6 +15,7 @@ import {
   NotebookPen,
   CircleAlert,
   Box,
+  ShoppingCart,
 } from "lucide-react";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
@@ -37,6 +38,7 @@ type Opcao = {
     | "/configuracoes/diario"
     | "/configuracoes/causas"
     | "/configuracoes/bim"
+    | "/configuracoes/suprimentos"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -79,6 +81,12 @@ const OPCOES: Opcao[] = [
     titulo: "Diário de obra",
     desc: "Regra de dia impraticável e frentes com alerta de chuva",
     Icone: NotebookPen,
+  },
+  {
+    to: "/configuracoes/suprimentos",
+    titulo: "Suprimentos",
+    desc: "Lead times de compra, folga, avisos por e-mail e compradores",
+    Icone: ShoppingCart,
   },
   {
     to: "/configuracoes/sequenciamento",

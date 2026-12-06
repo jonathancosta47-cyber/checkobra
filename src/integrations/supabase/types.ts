@@ -2124,6 +2124,7 @@ export type Database = {
           empresa_id: string;
           id: string;
           responsavel: string;
+          sup_demanda_id: string | null;
           tarefa_id: string;
           tipo: string;
           updated_at: string;
@@ -2139,6 +2140,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           responsavel?: string;
+          sup_demanda_id?: string | null;
           tarefa_id: string;
           tipo?: string;
           updated_at?: string;
@@ -2153,6 +2155,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           responsavel?: string;
+          sup_demanda_id?: string | null;
           tarefa_id?: string;
           tipo?: string;
           updated_at?: string;
@@ -2170,6 +2173,13 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_restricoes_sup_demanda_id_fkey";
+            columns: ["sup_demanda_id"];
+            isOneToOne: true;
+            referencedRelation: "sup_demandas";
             referencedColumns: ["id"];
           },
         ];
@@ -4536,6 +4546,673 @@ export type Database = {
         };
         Relationships: [];
       };
+      sup_anexos: {
+        Row: {
+          caminho: string;
+          categoria: string;
+          created_at: string;
+          demanda_id: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          nome: string;
+          tamanho: number;
+          tipo_mime: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caminho: string;
+          categoria?: string;
+          created_at?: string;
+          demanda_id: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Update: {
+          caminho?: string;
+          categoria?: string;
+          created_at?: string;
+          demanda_id?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome?: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_anexos_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_anexos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_comentarios: {
+        Row: {
+          autor_id: string | null;
+          created_at: string;
+          demanda_id: string;
+          empresa_id: string;
+          id: string;
+          mencoes: string[];
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          created_at?: string;
+          demanda_id: string;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          texto: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          created_at?: string;
+          demanda_id?: string;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_comentarios_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_comentarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_config: {
+        Row: {
+          aviso_diario: boolean;
+          aviso_entregue: boolean;
+          aviso_pedido_emitido: boolean;
+          dias_uteis: boolean;
+          email_setor: string;
+          empresa_id: string;
+          folga_dias: number;
+          lead_time_padrao: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aviso_diario?: boolean;
+          aviso_entregue?: boolean;
+          aviso_pedido_emitido?: boolean;
+          dias_uteis?: boolean;
+          email_setor?: string;
+          empresa_id?: string;
+          folga_dias?: number;
+          lead_time_padrao?: number;
+          updated_at?: string;
+        };
+        Update: {
+          aviso_diario?: boolean;
+          aviso_entregue?: boolean;
+          aviso_pedido_emitido?: boolean;
+          dias_uteis?: boolean;
+          email_setor?: string;
+          empresa_id?: string;
+          folga_dias?: number;
+          lead_time_padrao?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_config_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_cotacoes: {
+        Row: {
+          anexo_nome: string;
+          anexo_path: string | null;
+          condicao_pagamento: string;
+          created_at: string;
+          criado_por: string | null;
+          demanda_id: string;
+          empresa_id: string;
+          escolhida: boolean;
+          fornecedor: string;
+          id: string;
+          observacao: string;
+          prazo_entrega_dias: number | null;
+          valor: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          anexo_nome?: string;
+          anexo_path?: string | null;
+          condicao_pagamento?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          demanda_id: string;
+          empresa_id?: string;
+          escolhida?: boolean;
+          fornecedor: string;
+          id?: string;
+          observacao?: string;
+          prazo_entrega_dias?: number | null;
+          valor?: number | null;
+        };
+        Update: {
+          anexo_nome?: string;
+          anexo_path?: string | null;
+          condicao_pagamento?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          demanda_id?: string;
+          empresa_id?: string;
+          escolhida?: boolean;
+          fornecedor?: string;
+          id?: string;
+          observacao?: string;
+          prazo_entrega_dias?: number | null;
+          valor?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_cotacoes_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_cotacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_demanda_itens: {
+        Row: {
+          created_at: string;
+          demanda_id: string;
+          descricao: string;
+          empresa_id: string;
+          especificacao: string;
+          id: string;
+          insumo_codigo: string;
+          ordem: number;
+          quantidade: number;
+          quantidade_entregue: number;
+          unidade: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          demanda_id: string;
+          descricao: string;
+          empresa_id?: string;
+          especificacao?: string;
+          id?: string;
+          insumo_codigo?: string;
+          ordem?: number;
+          quantidade: number;
+          quantidade_entregue?: number;
+          unidade?: string;
+        };
+        Update: {
+          created_at?: string;
+          demanda_id?: string;
+          descricao?: string;
+          empresa_id?: string;
+          especificacao?: string;
+          id?: string;
+          insumo_codigo?: string;
+          ordem?: number;
+          quantidade?: number;
+          quantidade_entregue?: number;
+          unidade?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_demanda_itens_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_demanda_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_demandas: {
+        Row: {
+          arquivado: boolean;
+          categoria: string;
+          codigo_sequencia: string;
+          concluido_em: string | null;
+          created_at: string;
+          data_entrega_real: string | null;
+          data_limite_pedido: string | null;
+          data_necessaria: string | null;
+          data_pedido: string | null;
+          data_prevista_entrega: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          fornecedor: string;
+          id: string;
+          lead_time_dias: number | null;
+          lista_id: string;
+          local_entrega: string;
+          numero: number;
+          numero_pedido: string;
+          observacoes: string;
+          orcamento_item_id: string | null;
+          ordem: number;
+          prioridade: string;
+          quadro_id: string;
+          responsavel_id: string | null;
+          solicitante_id: string | null;
+          tarefa_id: string | null;
+          titulo: string;
+          updated_at: string;
+          valor_comprado: number | null;
+          valor_estimado: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivado?: boolean;
+          categoria?: string;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          data_entrega_real?: string | null;
+          data_limite_pedido?: string | null;
+          data_necessaria?: string | null;
+          data_pedido?: string | null;
+          data_prevista_entrega?: string | null;
+          descricao?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          fornecedor?: string;
+          id?: string;
+          lead_time_dias?: number | null;
+          lista_id: string;
+          local_entrega?: string;
+          numero?: number;
+          numero_pedido?: string;
+          observacoes?: string;
+          orcamento_item_id?: string | null;
+          ordem?: number;
+          prioridade?: string;
+          quadro_id: string;
+          responsavel_id?: string | null;
+          solicitante_id?: string | null;
+          tarefa_id?: string | null;
+          titulo: string;
+          updated_at?: string;
+          valor_comprado?: number | null;
+          valor_estimado?: number | null;
+        };
+        Update: {
+          arquivado?: boolean;
+          categoria?: string;
+          codigo_sequencia?: string;
+          concluido_em?: string | null;
+          created_at?: string;
+          data_entrega_real?: string | null;
+          data_limite_pedido?: string | null;
+          data_necessaria?: string | null;
+          data_pedido?: string | null;
+          data_prevista_entrega?: string | null;
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          fornecedor?: string;
+          id?: string;
+          lead_time_dias?: number | null;
+          lista_id?: string;
+          local_entrega?: string;
+          numero?: number;
+          numero_pedido?: string;
+          observacoes?: string;
+          orcamento_item_id?: string | null;
+          ordem?: number;
+          prioridade?: string;
+          quadro_id?: string;
+          responsavel_id?: string | null;
+          solicitante_id?: string | null;
+          tarefa_id?: string | null;
+          titulo?: string;
+          updated_at?: string;
+          valor_comprado?: number | null;
+          valor_estimado?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_demandas_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_empresa_id_empreendimento_id_tarefa_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_empresa_id_quadro_id_lista_id_fkey";
+            columns: ["empresa_id", "quadro_id", "lista_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_listas";
+            referencedColumns: ["empresa_id", "quadro_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_orcamento_item_id_fkey";
+            columns: ["orcamento_item_id"];
+            isOneToOne: false;
+            referencedRelation: "orcamento_itens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sup_demandas_solicitante_id_fkey";
+            columns: ["solicitante_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_envios_email: {
+        Row: {
+          assunto: string;
+          demanda_id: string | null;
+          destinatarios: string[];
+          empresa_id: string;
+          enviado_em: string;
+          enviado_por: string | null;
+          erro: string;
+          id: string;
+          status: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assunto?: string;
+          demanda_id?: string | null;
+          destinatarios?: string[];
+          empresa_id: string;
+          enviado_em?: string;
+          enviado_por?: string | null;
+          erro?: string;
+          id?: string;
+          status: string;
+          tipo?: string;
+        };
+        Update: {
+          assunto?: string;
+          demanda_id?: string | null;
+          destinatarios?: string[];
+          empresa_id?: string;
+          enviado_em?: string;
+          enviado_por?: string | null;
+          erro?: string;
+          id?: string;
+          status?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_envios_email_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_envios_email_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_historico: {
+        Row: {
+          de_lista_id: string | null;
+          de_nome: string;
+          demanda_id: string;
+          em: string;
+          empresa_id: string;
+          id: string;
+          para_lista_id: string | null;
+          para_nome: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          de_lista_id?: string | null;
+          de_nome?: string;
+          demanda_id: string;
+          em?: string;
+          empresa_id: string;
+          id?: string;
+          para_lista_id?: string | null;
+          para_nome?: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          de_lista_id?: string | null;
+          de_nome?: string;
+          demanda_id?: string;
+          em?: string;
+          empresa_id?: string;
+          id?: string;
+          para_lista_id?: string | null;
+          para_nome?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_historico_empresa_id_demanda_id_fkey";
+            columns: ["empresa_id", "demanda_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_demandas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sup_historico_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_lead_times: {
+        Row: {
+          categoria: string;
+          empresa_id: string;
+          id: string;
+          insumo_codigo: string;
+          insumo_descricao: string;
+          palavras: string;
+          prazo_aprovacao: number;
+          prazo_cotacao: number;
+          prazo_entrega: number;
+          total: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          categoria: string;
+          empresa_id?: string;
+          id?: string;
+          insumo_codigo?: string;
+          insumo_descricao?: string;
+          palavras?: string;
+          prazo_aprovacao?: number;
+          prazo_cotacao?: number;
+          prazo_entrega?: number;
+          total?: never;
+          updated_at?: string;
+        };
+        Update: {
+          categoria?: string;
+          empresa_id?: string;
+          id?: string;
+          insumo_codigo?: string;
+          insumo_descricao?: string;
+          palavras?: string;
+          prazo_aprovacao?: number;
+          prazo_cotacao?: number;
+          prazo_entrega?: number;
+          total?: never;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_lead_times_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sup_listas: {
+        Row: {
+          conclusao: boolean;
+          created_at: string;
+          empresa_id: string;
+          etapa: string | null;
+          id: string;
+          limite_wip: number | null;
+          nome: string;
+          ordem: number;
+          quadro_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conclusao?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          etapa?: string | null;
+          id?: string;
+          limite_wip?: number | null;
+          nome: string;
+          ordem?: number;
+          quadro_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          conclusao?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          etapa?: string | null;
+          id?: string;
+          limite_wip?: number | null;
+          nome?: string;
+          ordem?: number;
+          quadro_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_listas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sup_listas_empresa_id_quadro_id_fkey";
+            columns: ["empresa_id", "quadro_id"];
+            isOneToOne: false;
+            referencedRelation: "sup_quadros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      sup_quadros: {
+        Row: {
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Update: {
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sup_quadros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       super_admins: {
         Row: {
           created_at: string;
@@ -4621,6 +5298,7 @@ export type Database = {
         Args: { p_nome: string };
         Returns: boolean;
       };
+      pode_editar_demanda: { Args: { p_demanda: string }; Returns: boolean };
       pode_editar_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
       pode_usar_arquivo_pagamento: {
         Args: { p_nome: string };
@@ -4631,8 +5309,17 @@ export type Database = {
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_projeto: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_rdo: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_arquivo_suprimentos: {
+        Args: { p_nome: string };
+        Returns: boolean;
+      };
       pode_ver_cartao_proj: { Args: { p_cartao: string }; Returns: boolean };
       pode_ver_chamado: { Args: { p_chamado: string }; Returns: boolean };
+      pode_ver_demanda: { Args: { p_demanda: string }; Returns: boolean };
+      pode_ver_demandas_de: {
+        Args: { p_empreendimento: string };
+        Returns: boolean;
+      };
       pode_ver_empreendimento: {
         Args: { p_empreendimento: string };
         Returns: boolean;
@@ -4682,6 +5369,17 @@ export type Database = {
         Returns: undefined;
       };
       sou_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sup_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sup_hoje: { Args: Record<PropertyKey, never>; Returns: string };
+      sup_preparar: { Args: Record<PropertyKey, never>; Returns: string };
+      sup_sincronizar_restricoes: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      sup_sincronizar_restricoes_empresa: {
+        Args: { p_empresa: string };
+        Returns: number;
+      };
       tem_papel: {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };
         Returns: boolean;
@@ -4690,7 +5388,7 @@ export type Database = {
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
     Enums: {
-      papel_usuario: "admin_empresa" | "engenheiro" | "inspetor";
+      papel_usuario: "admin_empresa" | "engenheiro" | "inspetor" | "suprimentos";
       resultado_item: "C" | "NC" | "NA";
       status_inspecao: "rascunho" | "concluida" | "cancelada";
       status_nc: "aberta" | "em_correcao" | "resolvida" | "verificada";
@@ -4820,7 +5518,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      papel_usuario: ["admin_empresa", "engenheiro", "inspetor"],
+      papel_usuario: ["admin_empresa", "engenheiro", "inspetor", "suprimentos"],
       resultado_item: ["C", "NC", "NA"],
       status_inspecao: ["rascunho", "concluida", "cancelada"],
       status_nc: ["aberta", "em_correcao", "resolvida", "verificada"],
