@@ -17,16 +17,23 @@ export type ItemBarra = {
   label: string;
   icon: LucideIcon;
   soGerencia?: boolean; // só admin e engenheiro (o inspetor não vê)
+  modulos?: string[]; // aparece se algum destes módulos estiver liberado no plano
 };
 
 export const ESQUERDA: ItemBarra[] = [
   // Diário de Obra no lugar de Início; a Início abre pelo nome da empresa no cabeçalho
-  { to: "/diario", label: "Diário", icon: NotebookPen },
-  { to: "/planejamento", label: "Planejar", icon: CalendarRange },
-  { to: "/orcamento", label: "Orçar", icon: Calculator, soGerencia: true },
+  { to: "/diario", label: "Diário", icon: NotebookPen, modulos: ["diario_obra"] },
+  { to: "/planejamento", label: "Planejar", icon: CalendarRange, modulos: ["planejamento"] },
+  {
+    to: "/orcamento",
+    label: "Orçar",
+    icon: Calculator,
+    soGerencia: true,
+    modulos: ["orcamento", "medicoes"],
+  },
 ];
 export const DIREITA: ItemBarra[] = [
-  { to: "/vistorias", label: "Vistorias", icon: Building2 },
-  { to: "/fvs", label: "FVS", icon: ClipboardCheck },
-  { to: "/at", label: "AT", icon: Headset },
+  { to: "/vistorias", label: "Vistorias", icon: Building2, modulos: ["vistorias"] },
+  { to: "/fvs", label: "FVS", icon: ClipboardCheck, modulos: ["fvs"] },
+  { to: "/at", label: "AT", icon: Headset, modulos: ["assistencia_tecnica"] },
 ];

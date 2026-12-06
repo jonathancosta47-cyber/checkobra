@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tituloDaRota } from "@/components/AppShell";
-import { destinoDoMais, emProjetos } from "@/lib/modules";
+import { destinoDoMais, emProjetos, itensDaBarra } from "@/lib/modules";
+import { DIREITA, ESQUERDA } from "@/components/barra-itens";
 
 describe("título do cabeçalho", () => {
   it("mostra o nome da tela de acordo com a rota", () => {
@@ -51,6 +52,7 @@ describe("título do cabeçalho", () => {
     expect(tituloDaRota("/projetos/revisoes")).toBe("Revisões de projeto");
     expect(tituloDaRota("/suprimentos")).toBe("Gestão de Suprimentos");
     expect(tituloDaRota("/configuracoes/suprimentos")).toBe("Suprimentos");
+    expect(tituloDaRota("/configuracoes/assinatura")).toBe("Assinatura");
   });
 });
 
@@ -63,5 +65,28 @@ describe("botão + no Last Planner", () => {
     expect(destinoDoMais("/projetos")).toBeNull(); // o + abre o menu
     expect(emProjetos("/projetos/abc")).toBe(true);
     expect(emProjetos("/projetosx")).toBe(false);
+  });
+});
+
+describe("barra de baixo conforme o plano", () => {
+  const rotas = (b: { esquerda: { to: string }[]; direita: { to: string }[] }) =>
+    [...b.esquerda, ...b.direita].map((i) => i.to);
+  it("com todos os módulos: os 6 itens para a gerência, 5 para o inspetor", () => {
+    expect(rotas(itensDaBarra(ESQUERDA, DIREITA, true))).toEqual([
+      "/diario",
+      "/planejamento",
+      "/orcamento",
+      "/vistorias",
+      "/fvs",
+      "/at",
+    ]);
+    expect(rotas(itensDaBarra(ESQUERDA, DIREITA, false))).not.toContain("/orcamento");
+  });
+  it("sem módulos no plano: os itens somem e a grade se ajusta", () => {
+    const so = new Set(["fvs", "medicoes"]);
+    const b = itensDaBarra(ESQUERDA, DIREITA, true, (m) => so.has(m));
+    expect(rotas(b)).toEqual(["/orcamento", "/fvs"]); // Orçar aparece com Medições
+    expect(b.colunas).toBe("repeat(1,minmax(0,1fr)) 5.25rem repeat(1,minmax(0,1fr))");
+    expect(rotas(itensDaBarra(ESQUERDA, DIREITA, true, () => false))).toEqual([]);
   });
 });

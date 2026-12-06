@@ -17,6 +17,12 @@ import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as AcompanharTokenRouteImport } from './routes/acompanhar.$token'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAuditoriaRouteImport } from './routes/admin.auditoria'
+import { Route as AdminConfiguracoesRouteImport } from './routes/admin.configuracoes'
+import { Route as AdminModulosRouteImport } from './routes/admin.modulos'
+import { Route as AdminNovaEmpresaRouteImport } from './routes/admin.nova-empresa'
+import { Route as AdminPlanosRouteImport } from './routes/admin.planos'
 import { Route as ApiClimaRouteImport } from './routes/api.clima'
 import { Route as AtIndexRouteImport } from './routes/at.index'
 import { Route as AtIdRouteImport } from './routes/at.$id'
@@ -24,6 +30,7 @@ import { Route as AtNovoRouteImport } from './routes/at.novo'
 import { Route as BimIndexRouteImport } from './routes/bim.index'
 import { Route as BimModeloIdRouteImport } from './routes/bim.$modeloId'
 import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
+import { Route as ConfiguracoesAssinaturaRouteImport } from './routes/configuracoes.assinatura'
 import { Route as ConfiguracoesAssistenciaRouteImport } from './routes/configuracoes.assistencia'
 import { Route as ConfiguracoesBimRouteImport } from './routes/configuracoes.bim'
 import { Route as ConfiguracoesCausasRouteImport } from './routes/configuracoes.causas'
@@ -68,6 +75,8 @@ import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
+import { Route as AdminAssinantesIndexRouteImport } from './routes/admin.assinantes.index'
+import { Route as AdminAssinantesEmpresaIdRouteImport } from './routes/admin.assinantes.$empresaId'
 import { Route as ConfiguracoesImportacoesIndexRouteImport } from './routes/configuracoes.importacoes.index'
 import { Route as ConfiguracoesImportacoesCronogramaRouteImport } from './routes/configuracoes.importacoes.cronograma'
 import { Route as ConfiguracoesImportacoesOrcamentoRouteImport } from './routes/configuracoes.importacoes.orcamento'
@@ -122,6 +131,36 @@ const AcompanharTokenRoute = AcompanharTokenRouteImport.update({
   path: '/acompanhar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAuditoriaRoute = AdminAuditoriaRouteImport.update({
+  id: '/admin/auditoria',
+  path: '/admin/auditoria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
+  id: '/admin/configuracoes',
+  path: '/admin/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminModulosRoute = AdminModulosRouteImport.update({
+  id: '/admin/modulos',
+  path: '/admin/modulos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminNovaEmpresaRoute = AdminNovaEmpresaRouteImport.update({
+  id: '/admin/nova-empresa',
+  path: '/admin/nova-empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPlanosRoute = AdminPlanosRouteImport.update({
+  id: '/admin/planos',
+  path: '/admin/planos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiClimaRoute = ApiClimaRouteImport.update({
   id: '/api/clima',
   path: '/api/clima',
@@ -155,6 +194,11 @@ const BimModeloIdRoute = BimModeloIdRouteImport.update({
 const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
   id: '/configuracoes/',
   path: '/configuracoes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesAssinaturaRoute = ConfiguracoesAssinaturaRouteImport.update({
+  id: '/configuracoes/assinatura',
+  path: '/configuracoes/assinatura',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesAssistenciaRoute =
@@ -381,6 +425,17 @@ const VistoriasNovaRoute = VistoriasNovaRouteImport.update({
   path: '/vistorias/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAssinantesIndexRoute = AdminAssinantesIndexRouteImport.update({
+  id: '/admin/assinantes/',
+  path: '/admin/assinantes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAssinantesEmpresaIdRoute =
+  AdminAssinantesEmpresaIdRouteImport.update({
+    id: '/admin/assinantes/$empresaId',
+    path: '/admin/assinantes/$empresaId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ConfiguracoesImportacoesIndexRoute =
   ConfiguracoesImportacoesIndexRouteImport.update({
     id: '/configuracoes/importacoes/',
@@ -464,10 +519,16 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/modulos': typeof AdminModulosRoute
+  '/admin/nova-empresa': typeof AdminNovaEmpresaRoute
+  '/admin/planos': typeof AdminPlanosRoute
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
+  '/configuracoes/assinatura': typeof ConfiguracoesAssinaturaRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
@@ -503,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/admin/': typeof AdminIndexRoute
   '/at/': typeof AtIndexRoute
   '/bim/': typeof BimIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
@@ -515,6 +577,7 @@ export interface FileRoutesByFullPath {
   '/projetos/': typeof ProjetosIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
+  '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
@@ -525,6 +588,7 @@ export interface FileRoutesByFullPath {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/admin/assinantes/': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
@@ -538,10 +602,16 @@ export interface FileRoutesByTo {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/modulos': typeof AdminModulosRoute
+  '/admin/nova-empresa': typeof AdminNovaEmpresaRoute
+  '/admin/planos': typeof AdminPlanosRoute
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
+  '/configuracoes/assinatura': typeof ConfiguracoesAssinaturaRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
@@ -577,6 +647,7 @@ export interface FileRoutesByTo {
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/admin': typeof AdminIndexRoute
   '/at': typeof AtIndexRoute
   '/bim': typeof BimIndexRoute
   '/configuracoes': typeof ConfiguracoesIndexRoute
@@ -589,6 +660,7 @@ export interface FileRoutesByTo {
   '/projetos': typeof ProjetosIndexRoute
   '/suprimentos': typeof SuprimentosIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
+  '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
@@ -599,6 +671,7 @@ export interface FileRoutesByTo {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/admin/assinantes': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id': typeof EmpreendimentosIdIndexRoute
@@ -613,10 +686,16 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/relatorios': typeof RelatoriosRoute
   '/acompanhar/$token': typeof AcompanharTokenRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/modulos': typeof AdminModulosRoute
+  '/admin/nova-empresa': typeof AdminNovaEmpresaRoute
+  '/admin/planos': typeof AdminPlanosRoute
   '/api/clima': typeof ApiClimaRoute
   '/at/$id': typeof AtIdRoute
   '/at/novo': typeof AtNovoRoute
   '/bim/$modeloId': typeof BimModeloIdRoute
+  '/configuracoes/assinatura': typeof ConfiguracoesAssinaturaRoute
   '/configuracoes/assistencia': typeof ConfiguracoesAssistenciaRoute
   '/configuracoes/bim': typeof ConfiguracoesBimRoute
   '/configuracoes/causas': typeof ConfiguracoesCausasRoute
@@ -652,6 +731,7 @@ export interface FileRoutesById {
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
+  '/admin/': typeof AdminIndexRoute
   '/at/': typeof AtIndexRoute
   '/bim/': typeof BimIndexRoute
   '/configuracoes/': typeof ConfiguracoesIndexRoute
@@ -664,6 +744,7 @@ export interface FileRoutesById {
   '/projetos/': typeof ProjetosIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
+  '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
   '/configuracoes/importacoes/orcamento': typeof ConfiguracoesImportacoesOrcamentoRoute
   '/configuracoes/importacoes/sinapi': typeof ConfiguracoesImportacoesSinapiRoute
@@ -674,6 +755,7 @@ export interface FileRoutesById {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/admin/assinantes/': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
   '/empreendimentos/$id/': typeof EmpreendimentosIdIndexRoute
@@ -689,10 +771,16 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/admin/auditoria'
+    | '/admin/configuracoes'
+    | '/admin/modulos'
+    | '/admin/nova-empresa'
+    | '/admin/planos'
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/bim/$modeloId'
+    | '/configuracoes/assinatura'
     | '/configuracoes/assistencia'
     | '/configuracoes/bim'
     | '/configuracoes/causas'
@@ -728,6 +816,7 @@ export interface FileRouteTypes {
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/admin/'
     | '/at/'
     | '/bim/'
     | '/configuracoes/'
@@ -740,6 +829,7 @@ export interface FileRouteTypes {
     | '/projetos/'
     | '/suprimentos/'
     | '/vistorias/'
+    | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
@@ -750,6 +840,7 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/admin/assinantes/'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
@@ -763,10 +854,16 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/admin/auditoria'
+    | '/admin/configuracoes'
+    | '/admin/modulos'
+    | '/admin/nova-empresa'
+    | '/admin/planos'
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/bim/$modeloId'
+    | '/configuracoes/assinatura'
     | '/configuracoes/assistencia'
     | '/configuracoes/bim'
     | '/configuracoes/causas'
@@ -802,6 +899,7 @@ export interface FileRouteTypes {
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/admin'
     | '/at'
     | '/bim'
     | '/configuracoes'
@@ -814,6 +912,7 @@ export interface FileRouteTypes {
     | '/projetos'
     | '/suprimentos'
     | '/vistorias'
+    | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
@@ -824,6 +923,7 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/admin/assinantes'
     | '/configuracoes/importacoes'
     | '/configuracoes/modelos'
     | '/empreendimentos/$id'
@@ -837,10 +937,16 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/relatorios'
     | '/acompanhar/$token'
+    | '/admin/auditoria'
+    | '/admin/configuracoes'
+    | '/admin/modulos'
+    | '/admin/nova-empresa'
+    | '/admin/planos'
     | '/api/clima'
     | '/at/$id'
     | '/at/novo'
     | '/bim/$modeloId'
+    | '/configuracoes/assinatura'
     | '/configuracoes/assistencia'
     | '/configuracoes/bim'
     | '/configuracoes/causas'
@@ -876,6 +982,7 @@ export interface FileRouteTypes {
     | '/sequenciamento/$codigo'
     | '/vistorias/$id'
     | '/vistorias/nova'
+    | '/admin/'
     | '/at/'
     | '/bim/'
     | '/configuracoes/'
@@ -888,6 +995,7 @@ export interface FileRouteTypes {
     | '/projetos/'
     | '/suprimentos/'
     | '/vistorias/'
+    | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
     | '/configuracoes/importacoes/orcamento'
     | '/configuracoes/importacoes/sinapi'
@@ -898,6 +1006,7 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/admin/assinantes/'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
     | '/empreendimentos/$id/'
@@ -912,10 +1021,16 @@ export interface RootRouteChildren {
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RelatoriosRoute: typeof RelatoriosRoute
   AcompanharTokenRoute: typeof AcompanharTokenRoute
+  AdminAuditoriaRoute: typeof AdminAuditoriaRoute
+  AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminModulosRoute: typeof AdminModulosRoute
+  AdminNovaEmpresaRoute: typeof AdminNovaEmpresaRoute
+  AdminPlanosRoute: typeof AdminPlanosRoute
   ApiClimaRoute: typeof ApiClimaRoute
   AtIdRoute: typeof AtIdRoute
   AtNovoRoute: typeof AtNovoRoute
   BimModeloIdRoute: typeof BimModeloIdRoute
+  ConfiguracoesAssinaturaRoute: typeof ConfiguracoesAssinaturaRoute
   ConfiguracoesAssistenciaRoute: typeof ConfiguracoesAssistenciaRoute
   ConfiguracoesBimRoute: typeof ConfiguracoesBimRoute
   ConfiguracoesCausasRoute: typeof ConfiguracoesCausasRoute
@@ -951,6 +1066,7 @@ export interface RootRouteChildren {
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
+  AdminIndexRoute: typeof AdminIndexRoute
   AtIndexRoute: typeof AtIndexRoute
   BimIndexRoute: typeof BimIndexRoute
   ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
@@ -963,6 +1079,7 @@ export interface RootRouteChildren {
   ProjetosIndexRoute: typeof ProjetosIndexRoute
   SuprimentosIndexRoute: typeof SuprimentosIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
+  AdminAssinantesEmpresaIdRoute: typeof AdminAssinantesEmpresaIdRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
   ConfiguracoesImportacoesOrcamentoRoute: typeof ConfiguracoesImportacoesOrcamentoRoute
   ConfiguracoesImportacoesSinapiRoute: typeof ConfiguracoesImportacoesSinapiRoute
@@ -973,6 +1090,7 @@ export interface RootRouteChildren {
   OrcamentoContratosIdRoute: typeof OrcamentoContratosIdRoute
   OrcamentoContratosNovoRoute: typeof OrcamentoContratosNovoRoute
   OrcamentoMedicoesIdRoute: typeof OrcamentoMedicoesIdRoute
+  AdminAssinantesIndexRoute: typeof AdminAssinantesIndexRoute
   ConfiguracoesImportacoesIndexRoute: typeof ConfiguracoesImportacoesIndexRoute
   ConfiguracoesModelosIndexRoute: typeof ConfiguracoesModelosIndexRoute
   EmpreendimentosIdIndexRoute: typeof EmpreendimentosIdIndexRoute
@@ -1036,6 +1154,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcompanharTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/auditoria': {
+      id: '/admin/auditoria'
+      path: '/admin/auditoria'
+      fullPath: '/admin/auditoria'
+      preLoaderRoute: typeof AdminAuditoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/configuracoes': {
+      id: '/admin/configuracoes'
+      path: '/admin/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AdminConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/modulos': {
+      id: '/admin/modulos'
+      path: '/admin/modulos'
+      fullPath: '/admin/modulos'
+      preLoaderRoute: typeof AdminModulosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/nova-empresa': {
+      id: '/admin/nova-empresa'
+      path: '/admin/nova-empresa'
+      fullPath: '/admin/nova-empresa'
+      preLoaderRoute: typeof AdminNovaEmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/planos': {
+      id: '/admin/planos'
+      path: '/admin/planos'
+      fullPath: '/admin/planos'
+      preLoaderRoute: typeof AdminPlanosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/clima': {
       id: '/api/clima'
       path: '/api/clima'
@@ -1083,6 +1243,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes/'
       preLoaderRoute: typeof ConfiguracoesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/assinatura': {
+      id: '/configuracoes/assinatura'
+      path: '/configuracoes/assinatura'
+      fullPath: '/configuracoes/assinatura'
+      preLoaderRoute: typeof ConfiguracoesAssinaturaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/assistencia': {
@@ -1393,6 +1560,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VistoriasNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/assinantes/': {
+      id: '/admin/assinantes/'
+      path: '/admin/assinantes'
+      fullPath: '/admin/assinantes/'
+      preLoaderRoute: typeof AdminAssinantesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/assinantes/$empresaId': {
+      id: '/admin/assinantes/$empresaId'
+      path: '/admin/assinantes/$empresaId'
+      fullPath: '/admin/assinantes/$empresaId'
+      preLoaderRoute: typeof AdminAssinantesEmpresaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configuracoes/importacoes/': {
       id: '/configuracoes/importacoes/'
       path: '/configuracoes/importacoes'
@@ -1496,10 +1677,16 @@ const rootRouteChildren: RootRouteChildren = {
   RedefinirSenhaRoute: RedefinirSenhaRoute,
   RelatoriosRoute: RelatoriosRoute,
   AcompanharTokenRoute: AcompanharTokenRoute,
+  AdminAuditoriaRoute: AdminAuditoriaRoute,
+  AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminModulosRoute: AdminModulosRoute,
+  AdminNovaEmpresaRoute: AdminNovaEmpresaRoute,
+  AdminPlanosRoute: AdminPlanosRoute,
   ApiClimaRoute: ApiClimaRoute,
   AtIdRoute: AtIdRoute,
   AtNovoRoute: AtNovoRoute,
   BimModeloIdRoute: BimModeloIdRoute,
+  ConfiguracoesAssinaturaRoute: ConfiguracoesAssinaturaRoute,
   ConfiguracoesAssistenciaRoute: ConfiguracoesAssistenciaRoute,
   ConfiguracoesBimRoute: ConfiguracoesBimRoute,
   ConfiguracoesCausasRoute: ConfiguracoesCausasRoute,
@@ -1535,6 +1722,7 @@ const rootRouteChildren: RootRouteChildren = {
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
+  AdminIndexRoute: AdminIndexRoute,
   AtIndexRoute: AtIndexRoute,
   BimIndexRoute: BimIndexRoute,
   ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
@@ -1547,6 +1735,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjetosIndexRoute: ProjetosIndexRoute,
   SuprimentosIndexRoute: SuprimentosIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
+  AdminAssinantesEmpresaIdRoute: AdminAssinantesEmpresaIdRoute,
   ConfiguracoesImportacoesCronogramaRoute:
     ConfiguracoesImportacoesCronogramaRoute,
   ConfiguracoesImportacoesOrcamentoRoute:
@@ -1559,6 +1748,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrcamentoContratosIdRoute: OrcamentoContratosIdRoute,
   OrcamentoContratosNovoRoute: OrcamentoContratosNovoRoute,
   OrcamentoMedicoesIdRoute: OrcamentoMedicoesIdRoute,
+  AdminAssinantesIndexRoute: AdminAssinantesIndexRoute,
   ConfiguracoesImportacoesIndexRoute: ConfiguracoesImportacoesIndexRoute,
   ConfiguracoesModelosIndexRoute: ConfiguracoesModelosIndexRoute,
   EmpreendimentosIdIndexRoute: EmpreendimentosIdIndexRoute,

@@ -103,12 +103,17 @@ export const emOrcamento = (pathname: string) => {
 
 // Barra inferior: itens que a pessoa vê (o inspetor não vê os "só gerência") e a grade
 // (colunas iguais dos dois lados + o "+" de largura fixa no meio), pela quantidade real de itens.
-export function itensDaBarra<T extends { soGerencia?: boolean }>(
+// Com `liberado`, some o item cujo módulo não faz parte do plano.
+export function itensDaBarra<T extends { soGerencia?: boolean; modulos?: string[] }>(
   esquerda: T[],
   direita: T[],
   podeGerenciar: boolean,
+  liberado: (modulo: string) => boolean = () => true,
 ) {
-  const filtrar = (l: T[]) => l.filter((i) => !i.soGerencia || podeGerenciar);
+  const filtrar = (l: T[]) =>
+    l.filter(
+      (i) => (!i.soGerencia || podeGerenciar) && (!i.modulos || i.modulos.some((m) => liberado(m))),
+    );
   const e = filtrar(esquerda);
   const d = filtrar(direita);
   return {

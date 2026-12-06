@@ -16,7 +16,11 @@ import {
   CircleAlert,
   Box,
   ShoppingCart,
+  CreditCard,
 } from "lucide-react";
+import { usePerfil } from "@/components/PerfilContext";
+import { useAssinatura } from "@/components/assinatura-contexto";
+import { moduloDaRota } from "@/lib/assinatura";
 import { Pagina } from "@/components/modulos";
 import { SoGerencia, useSuperAdmin } from "@/components/AcessoConfig";
 
@@ -39,6 +43,7 @@ type Opcao = {
     | "/configuracoes/causas"
     | "/configuracoes/bim"
     | "/configuracoes/suprimentos"
+    | "/configuracoes/assinatura"
     | "/relatorios"
     | "/configuracoes/padrao";
   titulo: string;
@@ -140,9 +145,28 @@ function Page() {
 
 function Opcoes() {
   const superAdmin = useSuperAdmin();
+  const perfil = usePerfil();
+  const { liberado } = useAssinatura();
+  // só as configurações dos módulos do plano; a Assinatura, para o admin da empresa
+  const doPlano: Opcao[] = [
+    ...(perfil.papel === "admin_empresa"
+      ? [
+          {
+            to: "/configuracoes/assinatura" as const,
+            titulo: "Assinatura",
+            desc: "Plano, módulos incluídos, vencimento e uso dos limites",
+            Icone: CreditCard,
+          },
+        ]
+      : []),
+    ...OPCOES.filter((o) => {
+      const m = moduloDaRota(o.to);
+      return !m || liberado(m);
+    }),
+  ];
   const lista = superAdmin
     ? [
-        ...OPCOES,
+        ...doPlano,
         {
           to: "/configuracoes/padrao" as const,
           titulo: "Modelos padrão (super admin)",
@@ -150,7 +174,7 @@ function Opcoes() {
           Icone: Globe,
         },
       ]
-    : OPCOES;
+    : doPlano;
   return (
     <ul className="obra-card divide-y divide-obra-borda overflow-hidden">
       {lista.map(({ to, titulo, desc, Icone }) => (

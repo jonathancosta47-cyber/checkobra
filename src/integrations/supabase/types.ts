@@ -33,6 +33,73 @@ export type Database = {
   };
   public: {
     Tables: {
+      assinaturas: {
+        Row: {
+          ciclo: string;
+          created_at: string;
+          empresa_id: string;
+          fim_teste: string | null;
+          gateway: string;
+          id: string;
+          id_assinatura_gateway: string;
+          id_cliente_gateway: string;
+          inicio: string;
+          observacoes: string;
+          plano_id: string;
+          status: string;
+          updated_at: string;
+          vence_em: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ciclo?: string;
+          created_at?: string;
+          empresa_id: string;
+          fim_teste?: string | null;
+          gateway?: string;
+          id?: string;
+          id_assinatura_gateway?: string;
+          id_cliente_gateway?: string;
+          inicio?: string;
+          observacoes?: string;
+          plano_id: string;
+          status?: string;
+          updated_at?: string;
+          vence_em?: string | null;
+        };
+        Update: {
+          ciclo?: string;
+          created_at?: string;
+          empresa_id?: string;
+          fim_teste?: string | null;
+          gateway?: string;
+          id?: string;
+          id_assinatura_gateway?: string;
+          id_cliente_gateway?: string;
+          inicio?: string;
+          observacoes?: string;
+          plano_id?: string;
+          status?: string;
+          updated_at?: string;
+          vence_em?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assinaturas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assinaturas_plano_id_fkey";
+            columns: ["plano_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       at_chamados: {
         Row: {
           aberto_em: string;
@@ -1498,6 +1565,91 @@ export type Database = {
           },
         ];
       };
+      empresa_limites: {
+        Row: {
+          armazenamento_gb: number | null;
+          empresa_id: string;
+          max_empreendimentos: number | null;
+          max_modelos_bim: number | null;
+          max_usuarios: number | null;
+          motivo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          armazenamento_gb?: number | null;
+          empresa_id: string;
+          max_empreendimentos?: number | null;
+          max_modelos_bim?: number | null;
+          max_usuarios?: number | null;
+          motivo?: string;
+          updated_at?: string;
+        };
+        Update: {
+          armazenamento_gb?: number | null;
+          empresa_id?: string;
+          max_empreendimentos?: number | null;
+          max_modelos_bim?: number | null;
+          max_usuarios?: number | null;
+          motivo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "empresa_limites_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      empresa_modulos: {
+        Row: {
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          liberado: boolean;
+          modulo_chave: string;
+          motivo: string;
+          valido_ate: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          empresa_id: string;
+          id?: string;
+          liberado: boolean;
+          modulo_chave: string;
+          motivo?: string;
+          valido_ate?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          liberado?: boolean;
+          modulo_chave?: string;
+          motivo?: string;
+          valido_ate?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "empresa_modulos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "empresa_modulos_modulo_chave_fkey";
+            columns: ["modulo_chave"];
+            isOneToOne: false;
+            referencedRelation: "modulos";
+            referencedColumns: ["chave"];
+          },
+        ];
+      };
       empresas: {
         Row: {
           cnpj: string | null;
@@ -2689,6 +2841,37 @@ export type Database = {
           },
         ];
       };
+      modulos: {
+        Row: {
+          ativo_na_plataforma: boolean;
+          chave: string;
+          descricao: string;
+          essencial: boolean;
+          grupo: string;
+          nome: string;
+          ordem: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo_na_plataforma?: boolean;
+          chave: string;
+          descricao?: string;
+          essencial?: boolean;
+          grupo?: string;
+          nome: string;
+          ordem?: number;
+        };
+        Update: {
+          ativo_na_plataforma?: boolean;
+          chave?: string;
+          descricao?: string;
+          essencial?: boolean;
+          grupo?: string;
+          nome?: string;
+          ordem?: number;
+        };
+        Relationships: [];
+      };
       nao_conformidades: {
         Row: {
           aberta_por: string | null;
@@ -3070,6 +3253,186 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plano_modulos: {
+        Row: {
+          modulo_chave: string;
+          plano_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          modulo_chave: string;
+          plano_id: string;
+        };
+        Update: {
+          modulo_chave?: string;
+          plano_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plano_modulos_modulo_chave_fkey";
+            columns: ["modulo_chave"];
+            isOneToOne: false;
+            referencedRelation: "modulos";
+            referencedColumns: ["chave"];
+          },
+          {
+            foreignKeyName: "plano_modulos_plano_id_fkey";
+            columns: ["plano_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      planos: {
+        Row: {
+          armazenamento_gb: number | null;
+          ativo: boolean;
+          created_at: string;
+          descricao: string;
+          id: string;
+          max_empreendimentos: number | null;
+          max_modelos_bim: number | null;
+          max_usuarios: number | null;
+          nome: string;
+          ordem: number;
+          preco_anual: number | null;
+          preco_mensal: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          armazenamento_gb?: number | null;
+          ativo?: boolean;
+          created_at?: string;
+          descricao?: string;
+          id?: string;
+          max_empreendimentos?: number | null;
+          max_modelos_bim?: number | null;
+          max_usuarios?: number | null;
+          nome: string;
+          ordem?: number;
+          preco_anual?: number | null;
+          preco_mensal?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          armazenamento_gb?: number | null;
+          ativo?: boolean;
+          created_at?: string;
+          descricao?: string;
+          id?: string;
+          max_empreendimentos?: number | null;
+          max_modelos_bim?: number | null;
+          max_usuarios?: number | null;
+          nome?: string;
+          ordem?: number;
+          preco_anual?: number | null;
+          preco_mensal?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      plataforma_admins: {
+        Row: {
+          ativo: boolean;
+          criado_em: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          criado_em?: string;
+          user_id: string;
+        };
+        Update: {
+          ativo?: boolean;
+          criado_em?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      plataforma_auditoria: {
+        Row: {
+          acao: string;
+          antes: Json | null;
+          depois: Json | null;
+          em: string;
+          empresa_id: string | null;
+          id: string;
+          tabela: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          acao: string;
+          antes?: Json | null;
+          depois?: Json | null;
+          em?: string;
+          empresa_id?: string | null;
+          id?: string;
+          tabela: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          acao?: string;
+          antes?: Json | null;
+          depois?: Json | null;
+          em?: string;
+          empresa_id?: string | null;
+          id?: string;
+          tabela?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plataforma_auditoria_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plataforma_config: {
+        Row: {
+          carencia_dias: number;
+          dias_teste_padrao: number;
+          email_comercial: string;
+          id: boolean;
+          plano_padrao_id: string | null;
+          updated_at: string;
+          whatsapp_comercial: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carencia_dias?: number;
+          dias_teste_padrao?: number;
+          email_comercial?: string;
+          id?: boolean;
+          plano_padrao_id?: string | null;
+          updated_at?: string;
+          whatsapp_comercial?: string;
+        };
+        Update: {
+          carencia_dias?: number;
+          dias_teste_padrao?: number;
+          email_comercial?: string;
+          id?: boolean;
+          plano_padrao_id?: string | null;
+          updated_at?: string;
+          whatsapp_comercial?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plataforma_config_plano_padrao_id_fkey";
+            columns: ["plano_padrao_id"];
+            isOneToOne: false;
+            referencedRelation: "planos";
             referencedColumns: ["id"];
           },
         ];
@@ -5235,12 +5598,56 @@ export type Database = {
     };
     Functions: {
       aceitar_convite: { Args: { p_nome_usuario?: string }; Returns: string };
+      admin_criar_empresa: {
+        Args: {
+          p_cnpj: string;
+          p_dias_teste: number;
+          p_email_admin: string;
+          p_nome: string;
+          p_plano: string;
+        };
+        Returns: string;
+      };
+      admin_empresas: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ciclo: string;
+          cnpj: string;
+          created_at: string;
+          empreendimentos: number;
+          fim_teste: string;
+          id: string;
+          nome: string;
+          plano: string;
+          plano_id: string;
+          status: string;
+          usuarios: number;
+          vence_em: string;
+        }[];
+      };
+      admin_resumo: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_uso: { Args: { p_empresa: string }; Returns: Json };
+      admin_usuarios: {
+        Args: { p_empresa: string };
+        Returns: {
+          ativo: boolean;
+          email: string;
+          nome: string;
+          papel: string;
+          ultimo_acesso: string;
+        }[];
+      };
       aplicar_aditivo: { Args: { p_aditivo: string }; Returns: undefined };
+      assinatura_em_dia: { Args: { p_empresa: string }; Returns: boolean };
       at_transicao_valida: {
         Args: { de: string; para: string };
         Returns: boolean;
       };
       bloqueios_exclusao_orcamento: { Args: { p_id: string }; Returns: Json };
+      bucket_permitido: {
+        Args: { p_bucket: string; p_escrita: boolean };
+        Returns: boolean;
+      };
       caminho_da_fvs: { Args: { p_nome: string }; Returns: string };
       chamado_publico: { Args: { p_token: string }; Returns: Json };
       criar_empreendimento: {
@@ -5266,6 +5673,8 @@ export type Database = {
         Args: { p_modelo_id: string; p_nome?: string };
         Returns: string;
       };
+      eh_admin_master: { Args: Record<PropertyKey, never>; Returns: boolean };
+      empresa_pode_escrever: { Args: { p_empresa: string }; Returns: boolean };
       excluir_importacao_insumos: {
         Args: { p_importacao: string };
         Returns: Json;
@@ -5279,16 +5688,35 @@ export type Database = {
         Args: { p_codigo: string; p_empresa: string };
         Returns: boolean;
       };
+      limite_empresa: {
+        Args: { p_chave: string; p_empresa: string };
+        Returns: number;
+      };
       liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
       medido_aprovado_antes: {
         Args: { p_contrato_item: string; p_numero: number };
         Returns: number;
       };
+      meu_modulo_contratado: { Args: { p_modulo: string }; Returns: boolean };
       meu_papel: {
         Args: Record<PropertyKey, never>;
         Returns: Database["public"]["Enums"]["papel_usuario"];
       };
+      meus_modulos: { Args: Record<PropertyKey, never>; Returns: string[] };
+      minha_assinatura: { Args: Record<PropertyKey, never>; Returns: Json };
       minha_empresa_id: { Args: Record<PropertyKey, never>; Returns: string };
+      minha_empresa_pode_escrever: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      modulo_contratado: {
+        Args: { p_empresa: string; p_modulo: string };
+        Returns: boolean;
+      };
+      modulo_liberado: {
+        Args: { p_empresa: string; p_modulo: string };
+        Returns: boolean;
+      };
       nome_do_local: { Args: { p_local: string }; Returns: string };
       nova_versao_orcamento: { Args: { p_orcamento: string }; Returns: string };
       novo_token_publico: { Args: Record<PropertyKey, never>; Returns: string };
@@ -5327,6 +5755,7 @@ export type Database = {
       pode_ver_inspecao: { Args: { p_inspecao: string }; Returns: boolean };
       pode_ver_modelo_bim: { Args: { p_modelo: string }; Returns: boolean };
       pode_ver_rdo: { Args: { p_diario: string }; Returns: boolean };
+      posso_gravar_modulo: { Args: { p_modulo: string }; Returns: boolean };
       proj_criar_quadro: {
         Args: {
           p_descricao?: string;
@@ -5384,6 +5813,7 @@ export type Database = {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };
         Returns: boolean;
       };
+      uso_empresa: { Args: { p_empresa: string }; Returns: Json };
       usos_do_insumo: { Args: { p_id: string }; Returns: Json };
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
