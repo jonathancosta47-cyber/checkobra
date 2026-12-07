@@ -243,10 +243,17 @@ const ROTAS: [prefixo: string, modulo: string][] = [
 ];
 
 export function moduloDaRota(pathname: string): string | null {
+  return modulosDaRota(pathname)?.[0] ?? null;
+}
+
+// Telas que valem para mais de um módulo abrem se qualquer um estiver liberado.
+export function modulosDaRota(pathname: string): string[] | null {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (/^\/empreendimentos\/[^/]+\/modelos$/.test(p)) return "bim";
+  if (p === "/qualidade") return ["vistorias", "fvs"];
+  if (p === "/projetos") return ["projetos", "bim"];
+  if (/^\/empreendimentos\/[^/]+\/modelos$/.test(p)) return ["bim"];
   const hit = ROTAS.find(([pre]) => p === pre || p.startsWith(pre + "/"));
-  return hit ? hit[1] : null;
+  return hit ? [hit[1]] : null;
 }
 
 // ───────────── painel master ─────────────

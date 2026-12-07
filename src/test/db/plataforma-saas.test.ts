@@ -80,7 +80,7 @@ describe("seed e autocadastro", () => {
     );
     const a = await um<{ status: string; plano: string; dias: number }>(
       db,
-      "select a.status, p.nome plano, (a.fim_teste - current_date) dias from assinaturas a join planos p on p.id = a.plano_id where a.empresa_id = $1",
+      "select a.status, p.nome plano, (a.fim_teste - sup_hoje()) dias from assinaturas a join planos p on p.id = a.plano_id where a.empresa_id = $1",
       [nova.id],
     );
     expect(a).toEqual({ status: "teste", plano: "Construtora", dias: 14 });
@@ -172,7 +172,7 @@ describe("plano sem Suprimentos, extra até uma data e suspensão", () => {
   it("extra até uma data libera; data vencida não", async () => {
     await q(
       MASTER,
-      "insert into empresa_modulos (empresa_id, modulo_chave, liberado, valido_ate, motivo) values ($1, 'suprimentos', true, current_date + 10, 'teste do módulo')",
+      "insert into empresa_modulos (empresa_id, modulo_chave, liberado, valido_ate, motivo) values ($1, 'suprimentos', true, sup_hoje() + 10, 'teste do módulo')",
       [EMPRESA_A],
     );
     expect(await meusModulos(ENG_A)).toContain("suprimentos");
@@ -180,7 +180,7 @@ describe("plano sem Suprimentos, extra até uma data e suspensão", () => {
     expect((await novaDemanda(ENG_A)).rows).toHaveLength(1);
     await q(
       MASTER,
-      "update empresa_modulos set valido_ate = current_date - 1 where empresa_id = $1",
+      "update empresa_modulos set valido_ate = sup_hoje() - 1 where empresa_id = $1",
       [EMPRESA_A],
     );
     expect(await meusModulos(ENG_A)).not.toContain("suprimentos");
@@ -227,17 +227,17 @@ describe("plano sem Suprimentos, extra até uma data e suspensão", () => {
   it("inadimplente: dentro da carência grava; depois fica só leitura; teste vencido também", async () => {
     await q(
       MASTER,
-      "update assinaturas set status = 'inadimplente', vence_em = current_date - 3 where empresa_id = $1",
+      "update assinaturas set status = 'inadimplente', vence_em = sup_hoje() - 3 where empresa_id = $1",
       [EMPRESA_A],
     );
     expect((await novaDemanda(ENG_A)).rows).toHaveLength(1);
-    await q(MASTER, "update assinaturas set vence_em = current_date - 30 where empresa_id = $1", [
+    await q(MASTER, "update assinaturas set vence_em = sup_hoje() - 30 where empresa_id = $1", [
       EMPRESA_A,
     ]);
     expect(await resultado(novaDemanda(ENG_A))).toBe("42501");
     await q(
       MASTER,
-      "update assinaturas set status = 'teste', fim_teste = current_date - 1 where empresa_id = $1",
+      "update assinaturas set status = 'teste', fim_teste = sup_hoje() - 1 where empresa_id = $1",
       [EMPRESA_A],
     );
     expect(await resultado(novaDemanda(ENG_A))).toBe("42501");
@@ -323,7 +323,7 @@ describe("limites e auditoria", () => {
     ).rows[0]!.id;
     const a = await um<{ status: string; plano_id: string; dias: number }>(
       db,
-      "select status, plano_id, fim_teste - current_date dias from assinaturas where empresa_id = $1",
+      "select status, plano_id, fim_teste - sup_hoje() dias from assinaturas where empresa_id = $1",
       [id],
     );
     expect(a).toEqual({ status: "teste", plano_id: planoId, dias: 30 });

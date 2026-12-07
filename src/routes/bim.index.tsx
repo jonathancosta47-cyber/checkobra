@@ -1,7 +1,7 @@
-import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, redirect } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 
-// Vários modelos do empreendimento juntos (arquitetura + estrutura + instalações).
+// Vários modelos do empreendimento juntos (arquitetura + estrutura + instalações), em tela cheia.
 const VisualizadorBim = lazy(() => import("@/components/bim/VisualizadorBim"));
 
 export const Route = createFileRoute("/bim/")({
@@ -10,6 +10,11 @@ export const Route = createFileRoute("/bim/")({
     typeof s["empreendimento"] === "string" && s["empreendimento"]
       ? { empreendimento: s["empreendimento"] }
       : {},
+  // sem empreendimento: a lista de modelos agora é a aba "Modelos BIM" de Projetos
+  beforeLoad: ({ search }) => {
+    if (!search.empreendimento)
+      throw redirect({ to: "/projetos", search: { aba: "modelos" }, replace: true });
+  },
   component: Page,
 });
 

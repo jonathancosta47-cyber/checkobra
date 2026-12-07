@@ -6,8 +6,9 @@ import {
   FileBarChart,
   NotebookPen,
   Plus,
+  Headset,
+  Layers,
   ShoppingCart,
-  SquareKanban,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
@@ -18,6 +19,8 @@ import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { listarDiarios } from "@/lib/diario-store";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { cartoesParaResumo } from "@/lib/projetos-store";
+import { contarModelosProntos } from "@/lib/bim-store";
+import { contarChamadosAbertos } from "@/lib/assistencia-store";
 import { contarAtrasados } from "@/lib/projetos";
 import { PROJETOS, SUPRIMENTOS } from "@/lib/modules";
 import { demandasParaResumo } from "@/lib/suprimentos-store";
@@ -79,9 +82,15 @@ function Inicio() {
           </Link>
         )}
         {liberado("diario_obra") && <RdoDeHoje />}
-        {(liberado("projetos") || liberado("suprimentos")) && (
+        {(liberado("projetos") ||
+          liberado("bim") ||
+          liberado("suprimentos") ||
+          liberado("assistencia_tecnica")) && (
           <div className="grid gap-4 sm:grid-cols-2">
-            {liberado("projetos") && <ResumoProjetos />}
+            {(liberado("projetos") || liberado("bim")) && (
+              <ResumoProjetos quadros={liberado("projetos")} modelos={liberado("bim")} />
+            )}
+            {liberado("assistencia_tecnica") && <ResumoAt />}
             {liberado("suprimentos") && <ResumoSuprimentos />}
           </div>
         )}
@@ -226,45 +235,73 @@ function RdoDeHoje() {
   );
 }
 
-// Gestão de Projetos do empreendimento atual: cartões abertos e atrasados.
-function ResumoProjetos() {
+// Projetos (Gestão de Projetos + BIM) do empreendimento atual: cartões abertos e atrasados e nº
+// de modelos.
+function ResumoProjetos({ quadros, modelos }: { quadros: boolean; modelos: boolean }) {
   const { atual } = useEmpreendimentos();
-  const [n, setN] = useState<{ abertos: number; atrasados: number } | null>(null);
+  const [n, setN] = useState<{ abertos: number; atrasados: number; modelos: number } | null>(null);
   useEffect(() => {
     if (!atual) return;
     setN(null);
-    cartoesParaResumo(atual.id)
-      .then((cs) =>
-        setN({
-          abertos: cs.length,
-          atrasados: contarAtrasados(cs),
-        }),
-      )
-      .catch(() => setN(null));
-  }, [atual]);
+    Promise.all([
+      quadros ? cartoesParaResumo(atual.id).catch(() => []) : Promise.resolve([]),
+      modelos ? contarModelosProntos(atual.id).catch(() => 0) : Promise.resolve(0),
+    ]).then(([cs, m]) => setN({ abertos: cs.length, atrasados: contarAtrasados(cs), modelos: m }));
+  }, [atual, quadros, modelos]);
   if (!atual) return null;
+  const partes =
+    n === null
+      ? null
+      : [
+          ...(quadros
+            ? [`${n.abertos} ${n.abertos === 1 ? "cartão aberto" : "cartões abertos"}`]
+            : []),
+          ...(modelos ? [`${n.modelos} ${n.modelos === 1 ? "modelo" : "modelos"}`] : []),
+        ];
   return (
     <Link to="/projetos" className="obra-card flex min-h-16 items-center gap-3 p-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
-        <SquareKanban className="h-6 w-6" aria-hidden />
+        <Layers className="h-6 w-6" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-extrabold text-obra-grafite">{PROJETOS.nome}</span>
         <span className="block truncate text-sm text-obra-suave">
-          {atual.nome} ·{" "}
-          {n === null ? (
-            "…"
-          ) : (
-            <>
-              {n.abertos} {n.abertos === 1 ? "cartão aberto" : "cartões abertos"}
-              {n.atrasados > 0 && (
-                <span className="font-bold text-obra-nc">
-                  {" "}
-                  · {n.atrasados} {n.atrasados === 1 ? "atrasado" : "atrasados"}
-                </span>
-              )}
-            </>
+          {atual.nome} · {partes === null ? "…" : partes.join(" · ")}
+          {n && quadros && n.atrasados > 0 && (
+            <span className="font-bold text-obra-nc">
+              {" "}
+              · {n.atrasados} {n.atrasados === 1 ? "atrasado" : "atrasados"}
+            </span>
           )}
+        </span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
+    </Link>
+  );
+}
+
+// Assistência Técnica (saiu da barra de baixo): chamados em aberto do empreendimento atual.
+function ResumoAt() {
+  const { atual } = useEmpreendimentos();
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (!atual) return;
+    setN(null);
+    contarChamadosAbertos(atual.id)
+      .then(setN)
+      .catch(() => setN(null));
+  }, [atual]);
+  if (!atual) return null;
+  return (
+    <Link to="/at" className="obra-card flex min-h-16 items-center gap-3 p-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <Headset className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-extrabold text-obra-grafite">Assistência Técnica</span>
+        <span className="block truncate text-sm text-obra-suave">
+          {atual.nome} ·{" "}
+          {n === null ? "…" : `${n} ${n === 1 ? "chamado em aberto" : "chamados em aberto"}`}
         </span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />

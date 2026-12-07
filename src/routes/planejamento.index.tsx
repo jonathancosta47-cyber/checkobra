@@ -41,7 +41,7 @@ import { BuscaCard, Pagina, Pilulas, SeletorFiltro } from "@/components/modulos"
 export const Route = createFileRoute("/planejamento/")({
   head: () => ({
     meta: [
-      { title: "Last Planner — CheckObra" },
+      { title: "Prazo · Last Planner — CheckObra" },
       {
         name: "description",
         content:

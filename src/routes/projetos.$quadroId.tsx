@@ -231,10 +231,18 @@ function TelaQuadro() {
               <p className="truncate text-sm text-obra-suave">{quadro.descricao}</p>
             )}
           </div>
-          <Link to="/projetos/disciplinas" className="obra-btn-claro min-h-11 px-3 text-sm">
+          <Link
+            to="/projetos"
+            search={{ aba: "disciplinas" }}
+            className="obra-btn-claro min-h-11 px-3 text-sm"
+          >
             <Users className="h-4 w-4" aria-hidden /> Disciplinas
           </Link>
-          <Link to="/projetos/revisoes" className="obra-btn-claro min-h-11 px-3 text-sm">
+          <Link
+            to="/projetos"
+            search={{ aba: "revisoes" }}
+            className="obra-btn-claro min-h-11 px-3 text-sm"
+          >
             <FileStack className="h-4 w-4" aria-hidden /> Revisões
           </Link>
         </div>

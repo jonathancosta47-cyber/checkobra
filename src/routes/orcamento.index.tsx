@@ -31,7 +31,7 @@ export const Route = createFileRoute("/orcamento/")({
   // ?aviso= mensagem depois de excluir um orçamento na planilha
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
     typeof s["aviso"] === "string" ? { aviso: s["aviso"].slice(0, 300) } : {},
-  head: () => ({ meta: [{ title: "Orçamento e Medições — CheckObra" }] }),
+  head: () => ({ meta: [{ title: "Custo · Orçamento e Medições — CheckObra" }] }),
   component: Page,
 });
 
