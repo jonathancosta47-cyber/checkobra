@@ -3,31 +3,26 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AuthGate } from "@/components/AuthGate";
+import { ehErroDeVersao, recarregarParaVersaoNova } from "@/lib/atualizacao";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-obra-fundo px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <h1 className="text-7xl font-extrabold text-obra-grafite">404</h1>
+        <h2 className="mt-4 text-xl font-extrabold text-obra-grafite">Página não encontrada</h2>
+        <p className="mt-2 text-sm text-obra-suave">O endereço não existe ou mudou de lugar.</p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-obra-laranja-texto-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
+          <Link to="/" className="obra-btn px-6">
+            Ir para o início
           </Link>
         </div>
       </div>
@@ -35,34 +30,32 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
+// Erro numa tela. Se for o app antigo pedindo um pedaço de código que não existe mais (versão
+// nova publicada com o app aberto em segundo plano), recarrega sozinho para pegar a versão nova.
+function ErrorComponent({ error }: ErrorComponentProps) {
+  const versao = ehErroDeVersao(error);
+  useEffect(() => {
+    if (versao) recarregarParaVersaoNova();
+    else console.error(error);
+  }, [versao, error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-obra-fundo px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+        <h1 className="text-xl font-extrabold text-obra-grafite">
+          {versao ? "Atualizando o CheckObra…" : "Esta tela não carregou"}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-2 text-sm text-obra-suave">
+          {versao
+            ? "Saiu uma versão nova do app. Se não atualizar sozinho, toque em Tentar de novo."
+            : "Algo deu errado. Tente de novo ou volte para o início."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-obra-laranja-texto-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
+          <button type="button" onClick={() => window.location.reload()} className="obra-btn px-6">
+            Tentar de novo
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
+          <a href="/" className="obra-btn-claro px-6">
+            Ir para o início
           </a>
         </div>
       </div>
@@ -117,6 +110,22 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // versão nova publicada com o app aberto: o Vite avisa quando um pedaço antigo não carrega
+  useEffect(() => {
+    const preload = (e: Event) => {
+      e.preventDefault();
+      recarregarParaVersaoNova();
+    };
+    const rejeicao = (e: PromiseRejectionEvent) => {
+      if (ehErroDeVersao(e.reason)) recarregarParaVersaoNova();
+    };
+    window.addEventListener("vite:preloadError", preload);
+    window.addEventListener("unhandledrejection", rejeicao);
+    return () => {
+      window.removeEventListener("vite:preloadError", preload);
+      window.removeEventListener("unhandledrejection", rejeicao);
+    };
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
