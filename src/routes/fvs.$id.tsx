@@ -230,7 +230,7 @@ function Ficha({ id }: { id: string }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-4">
       <VerNoModelo
         empreendimentoId={f.empreendimentoId}
         localId={f.localId}
@@ -242,12 +242,14 @@ function Ficha({ id }: { id: string }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-obra-laranja-texto">{numeroFvs(f.numero)}</p>
-            <h2 className="text-xl font-extrabold leading-tight text-obra-grafite">
+            <h2 className="text-xl font-extrabold leading-tight text-obra-grafite [overflow-wrap:anywhere]">
               {f.modelo}{" "}
               <span className="text-sm font-bold text-obra-suave">v{f.modeloVersao}</span>
             </h2>
-            <p className="text-sm text-obra-suave">{f.obra}</p>
-            <p className="text-sm font-semibold text-obra-grafite">{f.local}</p>
+            <p className="text-sm text-obra-suave [overflow-wrap:anywhere]">{f.obra}</p>
+            <p className="text-sm font-semibold text-obra-grafite [overflow-wrap:anywhere]">
+              {f.local}
+            </p>
             {f.tarefaId && (
               <Link
                 to="/planejamento/$id"
@@ -569,10 +571,14 @@ function Item({
     <li className={`obra-card overflow-hidden ${nc ? "ring-2 ring-obra-nc/50" : ""}`}>
       <div className="space-y-3 p-4">
         <div>
-          <p className="font-extrabold text-obra-grafite">
+          <p className="font-extrabold text-obra-grafite [overflow-wrap:anywhere]">
             <span className="text-obra-suave">{n}.</span> {r.texto}
           </p>
-          {r.criterio && <p className="mt-0.5 text-sm text-obra-suave">Critério: {r.criterio}</p>}
+          {r.criterio && (
+            <p className="mt-0.5 text-sm text-obra-suave [overflow-wrap:anywhere]">
+              Critério: {r.criterio}
+            </p>
+          )}
           {r.exige_foto && (
             <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-obra-bege px-2 py-0.5 text-xs font-bold text-obra-grafite">
               <Camera className="h-3.5 w-3.5" aria-hidden /> Exige foto

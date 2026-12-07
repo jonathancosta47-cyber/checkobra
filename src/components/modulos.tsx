@@ -212,7 +212,7 @@ export function CardItem({
   progresso: number;
 }) {
   return (
-    <li>
+    <li className="min-w-0">
       <LinkRegistro
         modulo={modulo}
         id={id}

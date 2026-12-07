@@ -1,45 +1,48 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowLeftRight,
   Building2,
+  CalendarClock,
   ChevronRight,
+  CircleDollarSign,
   FileBarChart,
-  NotebookPen,
-  Plus,
   Headset,
   Layers,
+  NotebookPen,
+  Plus,
+  ShieldCheck,
   ShoppingCart,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
 import { Etiqueta, Pagina, Progresso } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
-import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import { EscolherEmpreendimento, useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { listarDiarios } from "@/lib/diario-store";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { cartoesParaResumo } from "@/lib/projetos-store";
 import { contarModelosProntos } from "@/lib/bim-store";
 import { contarChamadosAbertos } from "@/lib/assistencia-store";
 import { contarAtrasados } from "@/lib/projetos";
-import { PROJETOS, SUPRIMENTOS } from "@/lib/modules";
 import { demandasParaResumo } from "@/lib/suprimentos-store";
 import { resumoInicioSup } from "@/lib/suprimentos";
 import { useAssinatura } from "@/components/assinatura-contexto";
+import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CheckObra — Empreendimentos" },
+      { title: "CheckObra — Gestão inteligente de obras" },
       {
         name: "description",
-        content: "Empreendimentos da sua empresa: assistência técnica, vistorias de entrega e FVS.",
+        content: "Gestão inteligente de obras: empreendimentos, diário, prazo, custo e qualidade.",
       },
       { property: "og:title", content: "CheckObra" },
-      {
-        property: "og:description",
-        content: "Ordens de serviço, vistorias de entrega e FVS por empreendimento.",
-      },
+      { property: "og:description", content: "Gestão inteligente de obras." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -56,44 +59,15 @@ const STATUS: Record<
   concluida: { rotulo: "Concluído", tom: "ok" },
 };
 
+// Início: no topo o empreendimento selecionado (trocar e resumo); abaixo, os módulos na ordem da
+// barra inferior (RDO, Prazo, Custo, Qualidade, Projetos) e depois os que não estão nela (AT,
+// Suprimentos, Relatórios). Respeita o plano (assinatura) e o soGerencia.
 function Inicio() {
   const perfil = usePerfil();
-  const { liberado } = useAssinatura();
-  const { lista, erro, recarregar } = useEmpreendimentos();
-  const [fotos, setFotos] = useState<Record<string, string>>({});
-  const [progresso, setProgresso] = useState<
-    Awaited<ReturnType<typeof progressoDosEmpreendimentos>>
-  >({});
-
-  useEffect(() => {
-    if (!lista?.length) return;
-    urlsDasFotos(lista.map((e) => e.foto_path ?? "")).then(setFotos);
-    progressoDosEmpreendimentos(lista.map((e) => e.id))
-      .then(setProgresso)
-      .catch(() => setProgresso({}));
-  }, [lista]);
-
+  const { lista, atual, erro, recarregar } = useEmpreendimentos();
   return (
     <Pagina>
-      <div className="relative z-10 -mt-7 space-y-4">
-        {gerencia(perfil.papel) && (
-          <Link to="/empreendimentos/novo" className="obra-btn w-full shadow-obra">
-            <Plus className="h-5 w-5" aria-hidden /> Novo empreendimento
-          </Link>
-        )}
-        {liberado("diario_obra") && <RdoDeHoje />}
-        {(liberado("projetos") ||
-          liberado("bim") ||
-          liberado("suprimentos") ||
-          liberado("assistencia_tecnica")) && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {(liberado("projetos") || liberado("bim")) && (
-              <ResumoProjetos quadros={liberado("projetos")} modelos={liberado("bim")} />
-            )}
-            {liberado("assistencia_tecnica") && <ResumoAt />}
-            {liberado("suprimentos") && <ResumoSuprimentos />}
-          </div>
-        )}
+      <div className="relative z-10 -mt-7 w-full max-w-full space-y-4">
         {erro && (
           <div className="obra-card space-y-2 p-4">
             <p role="alert" className="obra-alerta-erro">
@@ -123,233 +97,342 @@ function Inicio() {
                 ? "Crie o primeiro: o assistente monta torres, pavimentos e unidades para você."
                 : "Nenhum empreendimento foi liberado para você. Peça ao admin da empresa."}
             </p>
+            {gerencia(perfil.papel) && (
+              <Link to="/empreendimentos/novo" className="obra-btn mt-4 w-full">
+                <Plus className="h-5 w-5" aria-hidden /> Novo empreendimento
+              </Link>
+            )}
           </div>
+        ) : atual ? (
+          <CardEmpreendimento emp={atual} varios={lista.length > 1} />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {lista.map((e) => {
-              const p = progresso[e.id];
-              const st = STATUS[e.status];
-              return (
-                <li key={e.id}>
-                  <Link
-                    to="/empreendimentos/$id"
-                    params={{ id: e.id }}
-                    className="obra-card block overflow-hidden transition active:scale-[0.99]"
-                  >
-                    {e.foto_path && fotos[e.foto_path] ? (
-                      <img
-                        src={fotos[e.foto_path]}
-                        alt=""
-                        className="h-36 w-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-36 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]"
-                        aria-hidden
-                      >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-card shadow-obra">
-                          <Building2 className="h-7 w-7 text-obra-laranja-texto" />
-                        </span>
-                      </div>
-                    )}
-                    <div className="space-y-3 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-lg font-extrabold text-obra-grafite">
-                            {e.nome}
-                          </p>
-                          <p className="truncate text-sm text-obra-suave">
-                            {e.endereco || "Sem endereço"}
-                          </p>
-                        </div>
-                        <Etiqueta tom={st.tom}>{st.rotulo}</Etiqueta>
-                      </div>
-                      <Progresso valor={p?.pct ?? 0} />
-                      <p className="text-xs text-obra-suave">
-                        {p
-                          ? `${p.aprovadas} de ${p.total} unidades entregues`
-                          : "Calculando progresso…"}
-                      </p>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <EscolherEmpreendimento />
         )}
-        {/* Relatórios saiu da barra inferior: o atalho fica aqui para todos (o inspetor não vê
-            Configurações, onde admin e engenheiro também o encontram) */}
-        <Link
-          to="/relatorios"
-          className="obra-card flex min-h-18 items-center gap-3 px-4 py-4 transition active:scale-[0.99]"
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
-            <FileBarChart className="h-6 w-6" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-extrabold text-obra-grafite">Relatórios</span>
-            <span className="block text-sm text-obra-suave">
-              Indicadores e relatórios de AT, vistorias e FVS
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-        </Link>
+        {atual && <GradeModulos emp={atual} />}
       </div>
     </Pagina>
   );
 }
 
-// Atalho "RDO de hoje" do empreendimento atual, com a situação do dia.
-function RdoDeHoje() {
-  const { atual } = useEmpreendimentos();
+// ───────────── empreendimento selecionado ─────────────
+
+function CardEmpreendimento({ emp, varios }: { emp: Empreendimento; varios: boolean }) {
+  const perfil = usePerfil();
+  const [foto, setFoto] = useState<string | null>(null);
+  const [p, setP] = useState<{ pct: number; aprovadas: number; total: number } | null>(null);
+  const [trocar, setTrocar] = useState(false);
+  useEffect(() => {
+    setFoto(null);
+    setP(null);
+    if (emp.foto_path)
+      void urlsDasFotos([emp.foto_path]).then((u) => setFoto(u[emp.foto_path!] ?? null));
+    progressoDosEmpreendimentos([emp.id])
+      .then((r) => setP(r[emp.id] ?? { pct: 0, aprovadas: 0, total: 0 }))
+      .catch(() => setP(null));
+  }, [emp.id, emp.foto_path]);
+  const st = STATUS[emp.status];
+  return (
+    <section
+      className="obra-card w-full max-w-full overflow-hidden"
+      aria-label="Empreendimento selecionado"
+    >
+      <div className="flex min-w-0 items-center gap-3 p-4">
+        {foto ? (
+          <img src={foto} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
+        ) : (
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-obra-bege">
+            <Building2 className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+          </span>
+        )}
+        <Link to="/empreendimentos/$id" params={{ id: emp.id }} className="min-w-0 flex-1">
+          <span className="block truncate text-lg font-extrabold text-obra-grafite">
+            {emp.nome}
+          </span>
+          <span className="block truncate text-xs text-obra-suave">
+            {emp.endereco || "Sem endereço"}
+          </span>
+        </Link>
+        <Etiqueta tom={st.tom}>{st.rotulo}</Etiqueta>
+      </div>
+      <dl className="grid grid-cols-3 gap-2 px-4">
+        <Numero rotulo="Entregues" valor={p ? String(p.aprovadas) : "…"} />
+        <Numero rotulo="Unidades" valor={p ? String(p.total) : "…"} />
+        <Numero rotulo="Progresso" valor={p ? `${p.pct}%` : "…"} />
+      </dl>
+      <div className="px-4 pt-3">
+        <Progresso valor={p?.pct ?? 0} />
+      </div>
+      <div className="flex flex-wrap gap-2 p-4">
+        {varios && (
+          <button
+            type="button"
+            className="obra-btn-claro min-h-11 flex-1 px-3 text-sm"
+            onClick={() => setTrocar(true)}
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden /> Trocar empreendimento
+          </button>
+        )}
+        {gerencia(perfil.papel) && (
+          <Link to="/empreendimentos/novo" className="obra-btn-claro min-h-11 flex-1 px-3 text-sm">
+            <Plus className="h-4 w-4" aria-hidden /> Novo
+          </Link>
+        )}
+      </div>
+      {trocar && (
+        <div
+          className="fixed inset-0 z-50"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Trocar empreendimento"
+        >
+          <button
+            type="button"
+            className="absolute inset-0 bg-obra-grafite/40"
+            aria-label="Fechar"
+            onClick={() => setTrocar(false)}
+          />
+          <div className="absolute inset-x-0 top-4 mx-auto max-w-lg px-3">
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                className="obra-icone-btn bg-obra-card"
+                aria-label="Fechar"
+                onClick={() => setTrocar(false)}
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+            <EscolherEmpreendimento
+              titulo="Trocar empreendimento"
+              onEscolhido={() => setTrocar(false)}
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-obra-fundo px-2 py-2 text-center">
+      <dd className="truncate text-lg font-extrabold tabular-nums text-obra-grafite">{valor}</dd>
+      <dt className="truncate text-[11px] font-bold text-obra-suave">{rotulo}</dt>
+    </div>
+  );
+}
+
+// ───────────── módulos ─────────────
+
+function GradeModulos({ emp }: { emp: Empreendimento }) {
+  const perfil = usePerfil();
+  const { liberado } = useAssinatura();
+  const algum = (...m: string[]) => m.some((x) => liberado(x));
+  return (
+    <ul
+      className="grid w-full max-w-full grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
+      aria-label="Módulos"
+    >
+      {algum("diario_obra") && <CardRdo emp={emp} />}
+      {algum("planejamento") && (
+        <CardModulo
+          to="/planejamento"
+          Icone={CalendarClock}
+          titulo="Prazo"
+          resumo="Last Planner · PPC e restrições"
+        />
+      )}
+      {gerencia(perfil.papel) && algum("orcamento", "medicoes") && (
+        <CardModulo
+          to="/orcamento"
+          Icone={CircleDollarSign}
+          titulo="Custo"
+          resumo="Orçamento e medições"
+        />
+      )}
+      {algum("vistorias", "fvs") && <CardQualidade />}
+      {algum("projetos", "bim") && (
+        <CardProjetos emp={emp} quadros={liberado("projetos")} modelos={liberado("bim")} />
+      )}
+      {algum("assistencia_tecnica") && <CardAt emp={emp} />}
+      {algum("suprimentos") && <CardSuprimentos emp={emp} />}
+      <CardModulo
+        to="/relatorios"
+        Icone={FileBarChart}
+        titulo="Relatórios"
+        resumo="Indicadores de AT, vistorias e FVS"
+      />
+    </ul>
+  );
+}
+
+// Card de módulo: ícone, título (15 px) e uma linha de resumo (12 px, truncada).
+function CardModulo({
+  to,
+  Icone,
+  titulo,
+  resumo,
+  alerta,
+}: {
+  to:
+    | "/diario/hoje"
+    | "/planejamento"
+    | "/orcamento"
+    | "/qualidade"
+    | "/projetos"
+    | "/at"
+    | "/suprimentos"
+    | "/relatorios";
+  Icone: LucideIcon;
+  titulo: string;
+  resumo: ReactNode;
+  alerta?: boolean;
+}) {
+  return (
+    <li className="min-w-0">
+      <Link
+        to={to}
+        className="obra-card flex h-full min-h-[76px] min-w-0 items-center gap-2.5 p-3 transition active:scale-[0.99]"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+          <Icone className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-extrabold leading-tight text-obra-grafite">
+            {titulo}
+          </span>
+          <span
+            className={`mt-0.5 block truncate text-xs ${alerta ? "font-bold text-obra-nc" : "text-obra-suave"}`}
+          >
+            {resumo}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function CardRdo({ emp }: { emp: Empreendimento }) {
   const hoje = hojeLocal();
   const [status, setStatus] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!atual) return;
-    listarDiarios(atual.id, hoje, hoje)
+    setStatus(undefined);
+    listarDiarios(emp.id, hoje, hoje)
       .then((l) => setStatus(l[0]?.status ?? null))
       .catch(() => setStatus(undefined));
-  }, [atual, hoje]);
-  if (!atual) return null;
+  }, [emp.id, hoje]);
+  const texto =
+    status === "fechado"
+      ? "Fechado"
+      : status === "rascunho"
+        ? "Em rascunho"
+        : status === null
+          ? "Não preenchido"
+          : "…";
   return (
-    <Link to="/diario/hoje" className="obra-card flex min-h-16 items-center gap-3 p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
-        <NotebookPen className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-extrabold text-obra-grafite">RDO de hoje · {dataBr(hoje)}</span>
-        <span className="block truncate text-sm text-obra-suave">
-          {atual.nome} ·{" "}
-          {status === "fechado"
-            ? "Fechado"
-            : status === "rascunho"
-              ? "Em rascunho"
-              : status === null
-                ? "Não preenchido"
-                : "…"}
-        </span>
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-    </Link>
+    <CardModulo
+      to="/diario/hoje"
+      Icone={NotebookPen}
+      titulo="RDO"
+      resumo={`Hoje (${dataBr(hoje).slice(0, 5)}): ${texto}`}
+      alerta={status === null}
+    />
   );
 }
 
-// Projetos (Gestão de Projetos + BIM) do empreendimento atual: cartões abertos e atrasados e nº
-// de modelos.
-function ResumoProjetos({ quadros, modelos }: { quadros: boolean; modelos: boolean }) {
-  const { atual } = useEmpreendimentos();
+function CardQualidade() {
+  const { liberado } = useAssinatura();
+  const n = usePendenciasQualidade(true, liberado);
+  return (
+    <CardModulo
+      to="/qualidade"
+      Icone={ShieldCheck}
+      titulo="Qualidade"
+      resumo={n ? `${n} ${n === 1 ? "pendência" : "pendências"}` : "Vistorias e FVS"}
+      alerta={n > 0}
+    />
+  );
+}
+
+function CardProjetos({
+  emp,
+  quadros,
+  modelos,
+}: {
+  emp: Empreendimento;
+  quadros: boolean;
+  modelos: boolean;
+}) {
   const [n, setN] = useState<{ abertos: number; atrasados: number; modelos: number } | null>(null);
   useEffect(() => {
-    if (!atual) return;
     setN(null);
     Promise.all([
-      quadros ? cartoesParaResumo(atual.id).catch(() => []) : Promise.resolve([]),
-      modelos ? contarModelosProntos(atual.id).catch(() => 0) : Promise.resolve(0),
+      quadros ? cartoesParaResumo(emp.id).catch(() => []) : Promise.resolve([]),
+      modelos ? contarModelosProntos(emp.id).catch(() => 0) : Promise.resolve(0),
     ]).then(([cs, m]) => setN({ abertos: cs.length, atrasados: contarAtrasados(cs), modelos: m }));
-  }, [atual, quadros, modelos]);
-  if (!atual) return null;
+  }, [emp.id, quadros, modelos]);
   const partes =
     n === null
-      ? null
+      ? ["…"]
       : [
-          ...(quadros
-            ? [`${n.abertos} ${n.abertos === 1 ? "cartão aberto" : "cartões abertos"}`]
-            : []),
+          ...(quadros ? [`${n.abertos} abertos`] : []),
+          ...(quadros && n.atrasados ? [`${n.atrasados} atrasados`] : []),
           ...(modelos ? [`${n.modelos} ${n.modelos === 1 ? "modelo" : "modelos"}`] : []),
         ];
   return (
-    <Link to="/projetos" className="obra-card flex min-h-16 items-center gap-3 p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
-        <Layers className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-extrabold text-obra-grafite">{PROJETOS.nome}</span>
-        <span className="block truncate text-sm text-obra-suave">
-          {atual.nome} · {partes === null ? "…" : partes.join(" · ")}
-          {n && quadros && n.atrasados > 0 && (
-            <span className="font-bold text-obra-nc">
-              {" "}
-              · {n.atrasados} {n.atrasados === 1 ? "atrasado" : "atrasados"}
-            </span>
-          )}
-        </span>
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-    </Link>
+    <CardModulo
+      to="/projetos"
+      Icone={Layers}
+      titulo="Projetos"
+      resumo={partes.join(" · ")}
+      alerta={!!n?.atrasados}
+    />
   );
 }
 
-// Assistência Técnica (saiu da barra de baixo): chamados em aberto do empreendimento atual.
-function ResumoAt() {
-  const { atual } = useEmpreendimentos();
+function CardAt({ emp }: { emp: Empreendimento }) {
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
-    if (!atual) return;
     setN(null);
-    contarChamadosAbertos(atual.id)
+    contarChamadosAbertos(emp.id)
       .then(setN)
       .catch(() => setN(null));
-  }, [atual]);
-  if (!atual) return null;
+  }, [emp.id]);
   return (
-    <Link to="/at" className="obra-card flex min-h-16 items-center gap-3 p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
-        <Headset className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-extrabold text-obra-grafite">Assistência Técnica</span>
-        <span className="block truncate text-sm text-obra-suave">
-          {atual.nome} ·{" "}
-          {n === null ? "…" : `${n} ${n === 1 ? "chamado em aberto" : "chamados em aberto"}`}
-        </span>
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-    </Link>
+    <CardModulo
+      to="/at"
+      Icone={Headset}
+      titulo="AT"
+      resumo={n === null ? "…" : `${n} ${n === 1 ? "chamado aberto" : "chamados abertos"}`}
+    />
   );
 }
 
-// Gestão de Suprimentos: demandas abertas, a pedir esta semana e atrasadas (do empreendimento atual;
-// suprimentos e admin veem todas as obras).
-function ResumoSuprimentos() {
+function CardSuprimentos({ emp }: { emp: Empreendimento }) {
   const perfil = usePerfil();
-  const { atual } = useEmpreendimentos();
   const todas = perfil.papel === "suprimentos" || perfil.papel === "admin_empresa";
   const [n, setN] = useState<ReturnType<typeof resumoInicioSup> | null>(null);
   useEffect(() => {
-    if (!atual && !todas) return;
     setN(null);
-    demandasParaResumo(todas ? null : (atual?.id ?? null))
+    demandasParaResumo(todas ? null : emp.id)
       .then((ds) => setN(resumoInicioSup(ds)))
       .catch(() => setN(null));
-  }, [atual, todas]);
-  if (!atual && !todas) return null;
+  }, [emp.id, todas]);
+  const resumo =
+    n === null
+      ? "…"
+      : [
+          `${n.abertas} ${n.abertas === 1 ? "aberta" : "abertas"}`,
+          ...(n.aPedirSemana ? [`${n.aPedirSemana} a pedir`] : []),
+          ...(n.atrasadas ? [`${n.atrasadas} atrasadas`] : []),
+        ].join(" · ");
   return (
-    <Link to="/suprimentos" className="obra-card flex min-h-16 items-center gap-3 p-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
-        <ShoppingCart className="h-6 w-6" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-extrabold text-obra-grafite">{SUPRIMENTOS.nome}</span>
-        <span className="block truncate text-sm text-obra-suave">
-          {todas ? "Todas as obras" : atual?.nome} ·{" "}
-          {n === null ? (
-            "…"
-          ) : (
-            <>
-              {n.abertas} {n.abertas === 1 ? "aberta" : "abertas"}
-              {n.aPedirSemana > 0 && <> · {n.aPedirSemana} a pedir na semana</>}
-              {n.atrasadas > 0 && (
-                <span className="font-bold text-obra-nc">
-                  {" "}
-                  · {n.atrasadas} {n.atrasadas === 1 ? "atrasada" : "atrasadas"}
-                </span>
-              )}
-            </>
-          )}
-        </span>
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
-    </Link>
+    <CardModulo
+      to="/suprimentos"
+      Icone={ShoppingCart}
+      titulo="Suprimentos"
+      resumo={resumo}
+      alerta={!!n?.atrasadas}
+    />
   );
 }
