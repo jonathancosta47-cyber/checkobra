@@ -121,25 +121,23 @@ describe("filtros da planilha", () => {
 });
 
 describe("barra inferior e módulo", () => {
-  it("barra real: Diário, Planejar, Orçar | + | Vistorias, FVS, AT; o inspetor não vê Orçar", () => {
+  it("barra real: Início, RDO, Prazo | + | Custo, Qualidade, Projetos; o inspetor não vê Custo", () => {
     expect(ESQUERDA.map((i) => [i.to, i.label])).toEqual([
-      ["/diario", "Diário"],
-      ["/planejamento", "Planejar"],
-      ["/orcamento", "Orçar"],
+      ["/", "Início"],
+      ["/diario", "RDO"],
+      ["/planejamento", "Prazo"],
     ]);
     expect(DIREITA.map((i) => [i.to, i.label])).toEqual([
-      ["/vistorias", "Vistorias"],
-      ["/fvs", "FVS"],
-      ["/at", "AT"],
+      ["/orcamento", "Custo"],
+      ["/qualidade", "Qualidade"],
+      ["/projetos", "Projetos"],
     ]);
     const g = itensDaBarra(ESQUERDA, DIREITA, true);
-    expect(g.esquerda.map((i) => i.to)).toEqual(["/diario", "/planejamento", "/orcamento"]);
-    expect(g.colunas).toBe("repeat(3,minmax(0,1fr)) 5.25rem repeat(3,minmax(0,1fr))");
+    expect(g.colunas).toBe("repeat(3,minmax(0,1fr)) 4.5rem repeat(3,minmax(0,1fr))");
     const i = itensDaBarra(ESQUERDA, DIREITA, false);
-    expect(i.esquerda.map((x) => x.to)).toEqual(["/diario", "/planejamento"]);
-    expect(i.direita.map((x) => x.to)).toEqual(["/vistorias", "/fvs", "/at"]);
-    expect(i.colunas).toBe("repeat(2,minmax(0,1fr)) 5.25rem repeat(3,minmax(0,1fr))");
-    // rótulos curtos: o maior ("Vistorias", 9 letras) já cabia a 360 px com 6 itens
+    expect(i.direita.map((x) => x.to)).toEqual(["/qualidade", "/projetos"]);
+    expect(i.colunas).toBe("repeat(3,minmax(0,1fr)) 4.5rem repeat(2,minmax(0,1fr))");
+    // rótulos curtos: o maior ("Qualidade", 9 letras) cabe a 360 px com 6 itens
     expect(Math.max(...[...ESQUERDA, ...DIREITA].map((x) => x.label.length))).toBeLessThanOrEqual(
       9,
     );
