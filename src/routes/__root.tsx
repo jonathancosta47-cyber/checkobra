@@ -75,8 +75,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "CheckObra — Ordens de Serviço e FVS" },
-      { name: "description", content: "Gerador de ordens de serviço de manutenção." },
+      { title: "CheckObra — Gestão inteligente de obras" },
+      {
+        name: "description",
+        content:
+          "Gestão inteligente de obras: diário, prazo, custo, qualidade, projetos, suprimentos e assistência técnica.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#E8A040" },

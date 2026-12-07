@@ -88,7 +88,7 @@ function LoginPage() {
             <HardHat className="h-8 w-8 text-obra-laranja" aria-hidden />
           </span>
           <p className="mt-3 text-3xl font-extrabold tracking-tight">CheckObra</p>
-          <p className="text-sm font-semibold opacity-80">Vistorias de qualidade em obra</p>
+          <p className="text-sm font-semibold opacity-80">Gestão inteligente de obras</p>
         </div>
       </header>
 

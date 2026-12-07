@@ -1,7 +1,8 @@
 # CheckObra
 
-App web (mobile first) para ordens de serviço, FVS (Ficha de Verificação de Serviço)
-e vistorias de entrega de apartamentos, com fotos, assinaturas e PDF.
+Gestão inteligente de obras: app web (mobile first) com diário de obra (RDO), prazo (Last
+Planner), custo (orçamento, contratos e medições), qualidade (FVS e vistorias de entrega),
+projetos e BIM, suprimentos e assistência técnica, com fotos, assinaturas e PDF.
 
 Stack: React 19 + TanStack Start (Vite + Nitro), Tailwind, Supabase (banco, login e storage).
 
