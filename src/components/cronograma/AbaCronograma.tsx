@@ -1,6 +1,7 @@
 // Aba Cronograma (Prazo): Gantt com EAP, dependências, caminho crítico, linha de base e
 // reprogramação. No celular mostra só a grade (compacta, com rolagem lateral); no computador,
 // grade + barras (SVAR, carregado sob demanda). Gerência edita; os demais só consultam.
+import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePerfil } from "@/components/PerfilContext";
 import { dadosDaTarefa, FormTarefa } from "@/components/FormTarefa";
@@ -316,10 +317,17 @@ export default function AbaCronograma({
     );
   if (!dados.tarefas.length)
     return (
-      <p className="obra-card p-4 text-center text-obra-suave">
-        Nenhuma tarefa ainda. Cadastre na aba Tarefas ou importe o cronograma (MS Project, Excel ou
-        CSV) em Configurações › Importações.
-      </p>
+      <div className="obra-card space-y-3 p-4 text-center text-obra-suave">
+        <p>
+          Nenhuma tarefa ainda. Importe o cronograma do MS Project (XML), Excel ou CSV, ou cadastre
+          na aba Tarefas.
+        </p>
+        {pode && (
+          <Link to="/configuracoes/importacoes/cronograma" className="obra-btn mx-auto text-sm">
+            Importar do MS Project
+          </Link>
+        )}
+      </div>
     );
 
   return (
@@ -391,6 +399,14 @@ export default function AbaCronograma({
           )}
           <Botao onClick={() => void baixarPdf()}>PDF (A3)</Botao>
           <Botao onClick={() => void baixarXml()}>XML do MS Project</Botao>
+          {pode && (
+            <Link
+              to="/configuracoes/importacoes/cronograma"
+              className="inline-flex min-h-11 items-center rounded-lg border border-obra-borda bg-white px-3 text-sm font-semibold"
+            >
+              Importar do MS Project
+            </Link>
+          )}
           {desktop && <Botao onClick={() => setTelaCheia(true)}>Tela cheia</Botao>}
         </div>
         {/* filtros */}

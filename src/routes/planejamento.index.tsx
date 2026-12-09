@@ -53,6 +53,10 @@ export const Route = createFileRoute("/planejamento/")({
       },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { aba?: Aba } =>
+    typeof s["aba"] === "string" && ABAS.some((a) => a.v === s["aba"])
+      ? { aba: s["aba"] as Aba }
+      : {},
   component: Page,
 });
 
@@ -78,7 +82,8 @@ function Planejador({ emp }: { emp: Empreendimento }) {
   const hoje = hojeLocal();
   const [dados, setDados] = useState<Planejamento | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>("painel");
+  const { aba: abaInicial } = Route.useSearch();
+  const [aba, setAba] = useState<Aba>(abaInicial ?? "painel");
   const [locais, setLocais] = useState<Local[]>([]);
 
   useEffect(() => {

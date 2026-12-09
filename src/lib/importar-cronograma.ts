@@ -331,6 +331,10 @@ export interface LinhaLida {
   executado: number | null;
   peso: number | null;
   empreiteiro: string;
+  // só no XML do MS Project: posição na EAP
+  paiChave?: string | null | undefined;
+  ordem?: number | undefined;
+  marco?: boolean | undefined;
 }
 
 const texto = (c: Celula | undefined) =>
@@ -359,10 +363,23 @@ export function linhasDaTabela(t: Tabela, mapa: Mapa): LinhaLida[] {
 
 // ───────────── MS Project (XML / MSPDI) ─────────────
 
-export type Marcos = "ignorar" | "um_dia";
+// "marco": duração zero (losango no Gantt); "um_dia": tarefa de 1 dia; "ignorar": não importa
+export type Marcos = "ignorar" | "um_dia" | "marco";
+
+// Tarefa-resumo do MS Project (EAP): vira um resumo no Cronograma, com as tarefas abaixo dela.
+export interface ResumoMsp {
+  chave: string; // UID
+  nome: string;
+  paiChave: string | null;
+  nivel: number;
+  ordem: number;
+  inicio: string | null;
+  termino: string | null;
+}
 
 export interface ResultadoXml {
   linhas: LinhaLida[];
+  estrutura: ResumoMsp[]; // tarefas-resumo, de cima para baixo
   marcos: number; // tarefas de duração zero encontradas
   resumos: number;
 }
@@ -382,7 +399,10 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
     throw new Error("Este XML não é um cronograma do MS Project (formato MSPDI).");
   const tasks = Array.from(doc.getElementsByTagNameNS("*", "Task"));
   const pilha: string[] = []; // nomes das tarefas-resumo por nível (índice = nível - 1)
+  const pilhaUid: string[] = []; // UIDs das tarefas-resumo por nível
   const linhas: LinhaLida[] = [];
+  const estrutura: ResumoMsp[] = [];
+  const paiAcima = () => pilhaUid.filter(Boolean).at(-1) ?? null;
   let nMarcos = 0;
   let resumos = 0;
   tasks.forEach((t, i) => {
@@ -390,8 +410,20 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
     const nome = filho(t, "Name");
     if (filho(t, "IsNull") === "1" || nivel === 0) return; // tarefa-resumo do projeto
     pilha.length = Math.max(0, nivel - 1);
+    pilhaUid.length = Math.max(0, nivel - 1);
+    const uid = filho(t, "UID") || `r${i + 1}`;
     if (filho(t, "Summary") === "1") {
+      estrutura.push({
+        chave: uid,
+        nome,
+        paiChave: paiAcima(),
+        nivel,
+        ordem: i + 1,
+        inicio: lerData(filho(t, "Start")),
+        termino: lerData(filho(t, "Finish")),
+      });
       pilha[nivel - 1] = nome;
+      pilhaUid[nivel - 1] = uid;
       resumos++;
       return;
     }
@@ -408,6 +440,9 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
     linhas.push({
       numero: i + 1,
       chave: filho(t, "UID") || String(i + 1),
+      paiChave: paiAcima(),
+      ordem: i + 1,
+      marco: marco && marcos === "marco",
       predecessoras: Array.from(t.children)
         .filter((c) => c.localName === "PredecessorLink")
         .map((c) => ({
@@ -429,7 +464,37 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
       empreiteiro: "",
     });
   });
-  return { linhas, marcos: nMarcos, resumos };
+  return { linhas, estrutura, marcos: nMarcos, resumos };
+}
+
+// Resumos que vão para o banco: só os que têm alguma tarefa válida abaixo (direta ou não), com as
+// datas do Project ou, se faltarem, do menor início e maior término das tarefas abaixo. Saem em
+// ordem de nível (a mãe antes das filhas), prontos para gravar em camadas.
+export function resumosParaGravar(
+  estrutura: ResumoMsp[],
+  tarefas: { paiChave?: string | null | undefined; inicio: string; termino: string }[],
+): (ResumoMsp & { inicio: string; termino: string })[] {
+  const porChave = new Map(estrutura.map((r) => [r.chave, r]));
+  const datas = new Map<string, { inicio: string; termino: string }>();
+  for (const t of tarefas) {
+    for (let c = t.paiChave ?? null; c && porChave.has(c); c = porChave.get(c)!.paiChave) {
+      const d = datas.get(c);
+      datas.set(c, {
+        inicio: !d || t.inicio < d.inicio ? t.inicio : d.inicio,
+        termino: !d || t.termino > d.termino ? t.termino : d.termino,
+      });
+    }
+  }
+  return estrutura
+    .filter((r) => datas.has(r.chave))
+    .map((r) => {
+      const d = datas.get(r.chave)!;
+      const inicio = r.inicio ?? d.inicio;
+      const termino =
+        r.termino && r.termino >= inicio ? r.termino : d.termino < inicio ? inicio : d.termino;
+      return { ...r, inicio, termino };
+    })
+    .sort((a, b) => a.nivel - b.nivel || a.ordem - b.ordem);
 }
 
 // ───────────── locais ─────────────

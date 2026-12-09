@@ -29,6 +29,9 @@ export interface TarefaImportada {
   codigoSequencia: string;
   concluidaEm: string | null;
   chave?: string; // para ligar as predecessoras dentro da importação
+  paiChave?: string | null | undefined; // resumo do MS Project acima desta tarefa
+  ordem?: number | undefined; // posição na EAP do arquivo
+  marco?: boolean | undefined;
   predecessoras?: { ref: string; tipo: "TI" | "II" | "TT" | "IT"; defasagem: number }[];
 }
 
@@ -67,6 +70,16 @@ export async function importarTarefas(p: {
   formato: Formato;
   total: number;
   tarefas: TarefaImportada[];
+  // tarefas-resumo do MS Project (EAP), em ordem de nível: a mãe antes das filhas
+  resumos?: {
+    chave: string;
+    nome: string;
+    paiChave: string | null;
+    nivel: number;
+    ordem: number;
+    inicio: string;
+    termino: string;
+  }[];
   aoAvancar?: (gravadas: number) => void;
 }): Promise<{ importacaoId: string; importadas: number; erro: string | null; vinculos: number }> {
   const { data: imp, error } = await supabase
@@ -84,7 +97,40 @@ export async function importarTarefas(p: {
   let importadas = 0;
   let erro: string | null = null;
   const idDaChave = new Map<string, string>();
+  // EAP: grava os resumos primeiro, nível por nível (a mãe já tem id quando a filha é gravada)
+  const idDoResumo = new Map<string, string>();
+  const niveis = [...new Set((p.resumos ?? []).map((r) => r.nivel))].sort((a, b) => a - b);
+  for (const nivel of niveis) {
+    for (const lote of emLotes(
+      (p.resumos ?? []).filter((r) => r.nivel === nivel),
+      500,
+    )) {
+      if (erro) break;
+      const { data: criados, error: er } = await supabase
+        .from("lp_tarefas")
+        .insert(
+          lote.map((r) => ({
+            empreendimento_id: p.empreendimentoId,
+            nome: r.nome.trim() || "Resumo",
+            inicio: r.inicio,
+            termino: r.termino,
+            tipo: "resumo",
+            pai_id: (r.paiChave && idDoResumo.get(r.paiChave)) || null,
+            ordem_eap: r.ordem,
+            origem: "importacao",
+            importacao_id: importacaoId,
+          })),
+        )
+        .select("id");
+      if (er) {
+        erro = `Não foi possível gravar a EAP: ${er.message}`;
+        break;
+      }
+      (criados ?? []).forEach((c, k) => idDoResumo.set(lote[k]!.chave, c.id));
+    }
+  }
   for (const lote of emLotes(p.tarefas, 500)) {
+    if (erro) break;
     const { data: criadas, error: e } = await supabase
       .from("lp_tarefas")
       .insert(
@@ -101,6 +147,9 @@ export async function importarTarefas(p: {
           local_id: t.localId,
           empreiteiro_id: t.empreiteiroId,
           codigo_sequencia: t.codigoSequencia,
+          pai_id: (t.paiChave && idDoResumo.get(t.paiChave)) || null,
+          ordem_eap: t.ordem ?? null,
+          tipo: t.marco ? "marco" : "tarefa",
           origem: "importacao",
           importacao_id: importacaoId,
         })),

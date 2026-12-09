@@ -518,6 +518,7 @@ export async function opcoesDeVinculo(empreendimentoId: string): Promise<OpcoesV
       .from("lp_tarefas")
       .select("id, nome, inicio, codigo_sequencia")
       .eq("empreendimento_id", empreendimentoId)
+      .neq("tipo", "resumo")
       .order("inicio"),
     supabase
       .from("bim_modelos")

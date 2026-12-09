@@ -176,8 +176,9 @@ export function montarLinhas(
     });
     let algum = false;
     for (const c of [...(fs ?? [])].sort(porOrdem)) algum = no(c, nivel + 1, t.id) || algum;
-    if (ativo && !algum) linhas.splice(pos, 1);
-    return !ativo || algum;
+    // resumo sem nenhuma tarefa abaixo (ou nenhuma que passe no filtro) não aparece
+    if (!algum) linhas.splice(pos, 1);
+    return algum;
   };
   const grupo = (nome: string, ts: TarefaBase[]) => {
     const id = `g:${nome}`;

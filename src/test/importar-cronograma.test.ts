@@ -13,6 +13,7 @@ import {
   lerCsv,
   lerData,
   lerMsProject,
+  resumosParaGravar,
   lerNumero,
   lerPercentual,
   linhasDaTabela,
@@ -93,6 +94,59 @@ describe("MS Project XML (MSPDI)", () => {
       agrupador: "Estrutura",
     });
     expect(r.linhas).toHaveLength(5);
+  });
+
+  it("EAP: resumos com a mãe certa e as tarefas ligadas ao resumo de cima; marco de verdade", () => {
+    const r = lerMsProject(XML, "marco");
+    expect(r.estrutura.map((e) => [e.chave, e.nome, e.paiChave, e.nivel])).toEqual([
+      ["1", "Estrutura", null, 1],
+      ["4", "Apartamento", null, 1],
+      ["5", "Revestimentos", "4", 2],
+    ]);
+    expect(r.linhas.map((l) => [l.tarefa, l.paiChave, !!l.marco])).toEqual([
+      ["Concretagem da laje do 5º pavimento", "1", false],
+      ["Laje concretada", "1", true],
+      ["Emboço interno", "5", false],
+      ["Cerâmica paredes e piso", "5", false],
+      ["Limpeza final", "4", false],
+    ]);
+    const marco = r.linhas.find((l) => l.marco)!;
+    expect(marco.termino).toBe(marco.inicio);
+    // a ordem do arquivo vira a ordem da EAP
+    const ordens = r.linhas.map((l) => l.ordem!);
+    expect([...ordens].sort((a, b) => a - b)).toEqual(ordens);
+  });
+
+  it("resumos para gravar: datas pelas tarefas abaixo, sem resumo vazio, mãe antes da filha", () => {
+    const estrutura = [
+      { chave: "A", nome: "A", paiChave: null, nivel: 1, ordem: 1, inicio: null, termino: null },
+      {
+        chave: "B",
+        nome: "B",
+        paiChave: "A",
+        nivel: 2,
+        ordem: 2,
+        inicio: "2026-03-02",
+        termino: "2026-03-20",
+      },
+      {
+        chave: "V",
+        nome: "Vazio",
+        paiChave: null,
+        nivel: 1,
+        ordem: 9,
+        inicio: "2026-01-01",
+        termino: "2026-01-02",
+      },
+    ];
+    const r = resumosParaGravar(estrutura, [
+      { paiChave: "B", inicio: "2026-03-05", termino: "2026-03-10" },
+      { paiChave: "A", inicio: "2026-02-20", termino: "2026-02-25" },
+    ]);
+    expect(r.map((x) => [x.chave, x.inicio, x.termino])).toEqual([
+      ["A", "2026-02-20", "2026-03-10"],
+      ["B", "2026-03-02", "2026-03-20"],
+    ]);
   });
 
   it("erro claro para XML que não é do Project", () => {
