@@ -37,8 +37,10 @@ export function FormTarefa({
   rotuloSalvar,
   onSalvar,
   onCancelar,
+  datasDoCronograma = false,
 }: {
   empreendimentoId: string;
+  datasDoCronograma?: boolean; // tarefa vinculada a item do cronograma: datas só pelo Gantt
   inicial: DadosTarefa;
   sugestoes: { agrupadores: string[]; pacotes: string[] };
   rotuloSalvar: string;
@@ -138,6 +140,7 @@ export function FormTarefa({
             type="date"
             className="obra-input"
             value={d.inicio}
+            disabled={datasDoCronograma}
             onChange={(e) => muda("inicio", e.target.value)}
           />
         </label>
@@ -148,10 +151,20 @@ export function FormTarefa({
             className="obra-input"
             value={d.termino}
             min={d.inicio || undefined}
+            disabled={datasDoCronograma}
             onChange={(e) => muda("termino", e.target.value)}
           />
         </label>
       </div>
+      {datasDoCronograma && (
+        <p
+          role="note"
+          className="-mt-2 rounded-xl bg-obra-info-fundo px-3 py-2 text-xs font-semibold text-obra-info"
+        >
+          Datas vêm do cronograma. Para mudar, edite no Prazo › Cronograma (Gantt) ou reimporte o MS
+          Project.
+        </p>
+      )}
       {dias !== null && (
         <p className="-mt-2 text-xs text-obra-suave">
           Duração: {dias} {dias === 1 ? "dia" : "dias"} corridos

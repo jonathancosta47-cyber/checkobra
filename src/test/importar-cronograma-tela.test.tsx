@@ -38,6 +38,13 @@ vi.mock("@/lib/importacao-store", () => ({
   desfazerImportacao: (...a: unknown[]) => desfazerImportacao(...a),
   apagarImportadas: (...a: unknown[]) => apagarImportadas(...a),
 }));
+const revincular = vi.fn();
+vi.mock("@/lib/vinculo-store", () => ({
+  listarRegras: async () => [],
+  caminhos: (ls: { id: string; nome: string }[]) => (id: string) =>
+    ls.filter((l) => l.id === id).map((l) => l.nome),
+  revincular: (...a: unknown[]) => revincular(...a),
+}));
 
 beforeAll(() => {
   // o jsdom não tem File.arrayBuffer
@@ -70,8 +77,13 @@ describe("tela de importação de cronograma", () => {
     importarTarefas.mockImplementation(async (p: { tarefas: unknown[] }) => ({
       importacaoId: "imp1",
       importadas: p.tarefas.length,
+      atualizadas: 0,
+      porUid: 0,
+      porChave: 0,
+      foraDoCronograma: 0,
       erro: null,
     }));
+    revincular.mockResolvedValue({ total: 298, atualizadas: 0, fundidas: 0, semChave: 0 });
     desfazerImportacao.mockResolvedValue(298);
     const { Route } = await import("@/routes/configuracoes.importacoes.cronograma");
     const Tela = (Route as unknown as { component: () => ReactNode }).component;
@@ -114,8 +126,9 @@ describe("tela de importação de cronograma", () => {
     expect(screen.getByText(/Nome da tarefa vazio — não entra/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Importar 298 tarefas" }));
-    await screen.findByText("298 tarefas importadas");
+    await screen.findByText("298 tarefas novas");
     const enviado = importarTarefas.mock.calls[0]![0] as {
+      modo: string;
       formato: string;
       total: number;
       tarefas: {
@@ -123,8 +136,11 @@ describe("tela de importação de cronograma", () => {
         codigoSequencia: string;
         executado: number;
         concluidaEm: string | null;
+        pavimento?: string;
+        atividade?: string;
       }[];
     };
+    expect(enviado.modo).toBe("atualizar"); // reimportar não duplica nem apaga avanços
     expect(enviado.formato).toBe("csv");
     expect(enviado.total).toBe(300);
     expect(enviado.tarefas[0]).toMatchObject({
@@ -132,7 +148,10 @@ describe("tela de importação de cronograma", () => {
       codigoSequencia: "ap.alvenaria",
       executado: 100,
       concluidaEm: "2026-03-13",
+      pavimento: "pav:1",
+      atividade: "ap.alvenaria",
     });
+    expect(revincular).toHaveBeenCalledTimes(1);
     expect(enviado.tarefas[1]).toMatchObject({
       codigoSequencia: "ap.emboco-int",
       executado: 0,

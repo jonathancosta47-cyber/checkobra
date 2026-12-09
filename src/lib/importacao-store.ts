@@ -2,6 +2,8 @@
 // registra a importação e desfaz (apaga as tarefas daquela importação).
 import { supabase } from "@/integrations/supabase/client";
 import { emLotes, type Formato } from "./importar-cronograma";
+import { camposDaReimportacao, casarImportacao } from "./vinculo-cronograma";
+import { linhasDaObra } from "./vinculo-store";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -33,6 +35,10 @@ export interface TarefaImportada {
   ordem?: number | undefined; // posição na EAP do arquivo
   marco?: boolean | undefined;
   predecessoras?: { ref: string; tipo: "TI" | "II" | "TT" | "IT"; defasagem: number }[];
+  // chaves do vínculo (src/lib/vinculo-cronograma.ts)
+  torre?: string | undefined;
+  pavimento?: string | undefined;
+  atividade?: string | undefined;
 }
 
 export async function listarImportacoes(empreendimentoId: string): Promise<Importacao[]> {
@@ -63,6 +69,11 @@ export async function apagarImportadas(empreendimentoId: string) {
 }
 
 // Registra a importação e grava as tarefas em lotes de no máximo 500.
+// Modo "atualizar" (reimportar o cronograma): casa cada tarefa do arquivo com a linha que já existe
+// — primeiro pelo UID do MS Project, depois por torre + pavimento + atividade — e só muda as datas,
+// a EAP e o UID; os avanços, causas, restrições e FVS continuam. O que sumiu do arquivo fica
+// marcado "fora do cronograma" (nunca é apagado). Só as linhas novas ficam ligadas à importação
+// (desfazer apaga só elas).
 // Se um lote falhar, para ali: o que já entrou fica ligado à importação (dá para desfazer).
 export async function importarTarefas(p: {
   empreendimentoId: string;
@@ -70,6 +81,7 @@ export async function importarTarefas(p: {
   formato: Formato;
   total: number;
   tarefas: TarefaImportada[];
+  modo?: "adicionar" | "atualizar";
   // tarefas-resumo do MS Project (EAP), em ordem de nível: a mãe antes das filhas
   resumos?: {
     chave: string;
@@ -81,7 +93,19 @@ export async function importarTarefas(p: {
     termino: string;
   }[];
   aoAvancar?: (gravadas: number) => void;
-}): Promise<{ importacaoId: string; importadas: number; erro: string | null; vinculos: number }> {
+}): Promise<{
+  importacaoId: string;
+  importadas: number;
+  atualizadas: number;
+  porUid: number;
+  porChave: number;
+  foraDoCronograma: number;
+  erro: string | null;
+  vinculos: number;
+}> {
+  const atualizar = p.modo === "atualizar";
+  const existentes = await linhasDaObra(p.empreendimentoId);
+  const uidsUsados = new Set(existentes.map((e) => e.uid_externo).filter(Boolean));
   const { data: imp, error } = await supabase
     .from("lp_importacoes")
     .insert({
@@ -95,14 +119,56 @@ export async function importarTarefas(p: {
   falhou(error);
   const importacaoId = imp!.id;
   let importadas = 0;
+  let atualizadas = 0;
   let erro: string | null = null;
   const idDaChave = new Map<string, string>();
+  // UID só entra se ainda não existe na obra (no modo "adicionar" o mesmo arquivo pode entrar 2x)
+  const uidNovo = (chave: string | undefined) =>
+    chave && (atualizar || !uidsUsados.has(chave)) ? chave.slice(0, 64) : null;
+
   // EAP: grava os resumos primeiro, nível por nível (a mãe já tem id quando a filha é gravada)
   const idDoResumo = new Map<string, string>();
+  const resumoExistente = new Map(
+    atualizar
+      ? existentes
+          .filter((e) => e.tipo === "resumo" && e.uid_externo)
+          .map((e) => [e.uid_externo!, e])
+      : [],
+  );
   const niveis = [...new Set((p.resumos ?? []).map((r) => r.nivel))].sort((a, b) => a - b);
   for (const nivel of niveis) {
+    const doNivel = (p.resumos ?? []).filter((r) => r.nivel === nivel);
+    const campos = (r: (typeof doNivel)[number]) => ({
+      empreendimento_id: p.empreendimentoId,
+      nome: r.nome.trim() || "Resumo",
+      inicio: r.inicio,
+      termino: r.termino,
+      tipo: "resumo",
+      pai_id: (r.paiChave && idDoResumo.get(r.paiChave)) || null,
+      ordem_eap: r.ordem,
+      fora_do_cronograma_em: null,
+    });
     for (const lote of emLotes(
-      (p.resumos ?? []).filter((r) => r.nivel === nivel),
+      doNivel.filter((r) => resumoExistente.has(r.chave)),
+      500,
+    )) {
+      if (erro) break;
+      const { error: er } = await supabase.from("lp_tarefas").upsert(
+        lote.map((r) => ({
+          id: resumoExistente.get(r.chave)!.id,
+          ...campos(r),
+          uid_externo: r.chave,
+        })),
+        { onConflict: "id" },
+      );
+      if (er) {
+        erro = `Não foi possível atualizar a EAP: ${er.message}`;
+        break;
+      }
+      for (const r of lote) idDoResumo.set(r.chave, resumoExistente.get(r.chave)!.id);
+    }
+    for (const lote of emLotes(
+      doNivel.filter((r) => !resumoExistente.has(r.chave)),
       500,
     )) {
       if (erro) break;
@@ -110,13 +176,8 @@ export async function importarTarefas(p: {
         .from("lp_tarefas")
         .insert(
           lote.map((r) => ({
-            empreendimento_id: p.empreendimentoId,
-            nome: r.nome.trim() || "Resumo",
-            inicio: r.inicio,
-            termino: r.termino,
-            tipo: "resumo",
-            pai_id: (r.paiChave && idDoResumo.get(r.paiChave)) || null,
-            ordem_eap: r.ordem,
+            ...campos(r),
+            uid_externo: uidNovo(r.chave),
             origem: "importacao",
             importacao_id: importacaoId,
           })),
@@ -129,13 +190,81 @@ export async function importarTarefas(p: {
       (criados ?? []).forEach((c, k) => idDoResumo.set(lote[k]!.chave, c.id));
     }
   }
-  for (const lote of emLotes(p.tarefas, 500)) {
+
+  // casamento com o que já existe (só no "atualizar")
+  const casamento = atualizar
+    ? casarImportacao(
+        p.tarefas.map((t, k) => ({
+          chave: t.chave ?? `#${k}`,
+          torre: t.torre ?? "",
+          pavimento: t.pavimento ?? "",
+          atividade: t.atividade ?? "",
+          inicio: t.inicio,
+          termino: t.termino,
+        })),
+        existentes
+          .filter((e) => e.tipo !== "resumo")
+          .map((e) => ({
+            id: e.id,
+            uid: e.uid_externo,
+            torre: e.torre,
+            pavimento: e.pavimento,
+            atividade: e.atividade_chave,
+            inicio: e.inicio,
+            termino: e.termino,
+          })),
+      )
+    : null;
+  const porId = new Map(existentes.map((e) => [e.id, e]));
+  const linhaDe = (t: TarefaImportada) => ({
+    empreendimento_id: p.empreendimentoId,
+    pai_id: (t.paiChave && idDoResumo.get(t.paiChave)) || null,
+  });
+  const casadas = p.tarefas
+    .map((t, k) => ({ t, id: casamento?.pares.get(t.chave ?? `#${k}`) }))
+    .filter((x): x is { t: TarefaImportada; id: string } => !!x.id);
+  const novas = p.tarefas.filter((t, k) => !casamento?.pares.has(t.chave ?? `#${k}`));
+
+  for (const lote of emLotes(casadas, 500)) {
+    if (erro) break;
+    const { error: e } = await supabase.from("lp_tarefas").upsert(
+      lote.map(({ t, id }) => {
+        const e = porId.get(id)!;
+        return {
+          id,
+          ...linhaDe(t),
+          nome: e.nome,
+          ...camposDaReimportacao({
+            uid: t.chave ?? e.uid_externo ?? "",
+            inicio: t.inicio,
+            termino: t.termino,
+            marco: !!t.marco,
+            ordem: t.ordem ?? e.ordem_eap,
+          }),
+          uid_externo: t.chave ? t.chave.slice(0, 64) : e.uid_externo,
+          torre: e.chave_manual ? e.torre : (t.torre ?? e.torre),
+          pavimento: e.chave_manual ? e.pavimento : (t.pavimento ?? e.pavimento),
+          atividade_chave: e.chave_manual ? e.atividade_chave : (t.atividade ?? e.atividade_chave),
+        };
+      }),
+      { onConflict: "id" },
+    );
+    if (e) {
+      erro = e.message;
+      break;
+    }
+    for (const { t, id } of lote) if (t.chave) idDaChave.set(t.chave, id);
+    atualizadas += lote.length;
+    p.aoAvancar?.(atualizadas + importadas);
+  }
+
+  for (const lote of emLotes(novas, 500)) {
     if (erro) break;
     const { data: criadas, error: e } = await supabase
       .from("lp_tarefas")
       .insert(
         lote.map((t) => ({
-          empreendimento_id: p.empreendimentoId,
+          ...linhaDe(t),
           agrupador: t.agrupador.trim(),
           pacote: t.pacote.trim(),
           nome: t.nome.trim(),
@@ -147,9 +276,12 @@ export async function importarTarefas(p: {
           local_id: t.localId,
           empreiteiro_id: t.empreiteiroId,
           codigo_sequencia: t.codigoSequencia,
-          pai_id: (t.paiChave && idDoResumo.get(t.paiChave)) || null,
           ordem_eap: t.ordem ?? null,
           tipo: t.marco ? "marco" : "tarefa",
+          uid_externo: uidNovo(t.chave),
+          torre: t.torre ?? "",
+          pavimento: t.pavimento ?? "",
+          atividade_chave: t.atividade ?? "",
           origem: "importacao",
           importacao_id: importacaoId,
         })),
@@ -165,9 +297,44 @@ export async function importarTarefas(p: {
       if (chave) idDaChave.set(chave, c.id);
     });
     importadas += lote.length;
-    p.aoAvancar?.(importadas);
+    p.aoAvancar?.(atualizadas + importadas);
   }
-  // predecessoras (MS Project / coluna "Predecessoras"): só entre tarefas desta importação
+
+  // o que sumiu do arquivo: tarefas ficam "fora do cronograma"; resumos sem uso saem
+  let foraDoCronograma = 0;
+  if (atualizar && !erro && casamento) {
+    const agora = new Date().toISOString();
+    for (const ids of emLotes(casamento.foraDoCronograma, 150)) {
+      const { error: ef } = await supabase
+        .from("lp_tarefas")
+        .update({ fora_do_cronograma_em: agora, pai_id: null })
+        .in("id", ids)
+        .is("fora_do_cronograma_em", null);
+      if (ef) {
+        erro = ef.message;
+        break;
+      }
+      foraDoCronograma += ids.length;
+    }
+    const uidsResumo = new Set((p.resumos ?? []).map((r) => r.chave));
+    const resumosVelhos = [...resumoExistente.values()]
+      .filter((r) => !uidsResumo.has(r.uid_externo!))
+      .map((r) => r.id);
+    for (const ids of emLotes(resumosVelhos, 150)) {
+      if (erro) break;
+      // solta as filhas antes (o pai_id apaga em cascata)
+      const { error: e1 } = await supabase
+        .from("lp_tarefas")
+        .update({ pai_id: null })
+        .in("pai_id", ids);
+      const { error: e2 } = e1
+        ? { error: e1 }
+        : await supabase.from("lp_tarefas").delete().in("id", ids).eq("tipo", "resumo");
+      if (e2) erro = e2.message;
+    }
+  }
+
+  // predecessoras (MS Project / coluna "Predecessoras"): só entre tarefas deste arquivo
   const vinculos = p.tarefas.flatMap((t) =>
     (t.predecessoras ?? [])
       .filter((x) => t.chave && idDaChave.has(x.ref) && idDaChave.has(t.chave) && x.ref !== t.chave)
@@ -192,10 +359,19 @@ export async function importarTarefas(p: {
   }
   const { error: e3 } = await supabase
     .from("lp_importacoes")
-    .update({ importadas })
+    .update({ importadas: importadas + atualizadas })
     .eq("id", importacaoId);
   falhou(e3);
-  return { importacaoId, importadas, erro, vinculos: gravados };
+  return {
+    importacaoId,
+    importadas,
+    atualizadas,
+    porUid: casamento?.porUid ?? 0,
+    porChave: casamento?.porChave ?? 0,
+    foraDoCronograma,
+    erro,
+    vinculos: gravados,
+  };
 }
 
 // "Desfazer esta importação": apaga as tarefas dela e o registro.

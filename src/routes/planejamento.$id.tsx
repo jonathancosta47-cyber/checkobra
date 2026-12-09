@@ -1,4 +1,5 @@
 import { listarDiarios } from "@/lib/diario-store";
+import { datasDoCronograma } from "@/lib/vinculo-store";
 import { CamposAtraso } from "@/components/CamposAtraso";
 import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { PendenciasProjeto } from "@/components/projetos/PendenciasProjeto";
@@ -117,6 +118,12 @@ function Detalhe({
   const hoje = hojeLocal();
   const podeProgramar = gerencia(perfil.papel);
   const [editando, setEditando] = useState(false);
+  const [doCronograma, setDoCronograma] = useState(false);
+  useEffect(() => {
+    datasDoCronograma(t.id)
+      .then(setDoCronograma)
+      .catch(() => setDoCronograma(false));
+  }, [t.id]);
   const [apagar, setApagar] = useState(false);
   const [erro, setErro] = useState("");
   const st = statusDaTarefa(t, hoje);
@@ -131,6 +138,7 @@ function Detalhe({
           inicial={dadosDaTarefa(t)}
           sugestoes={{ agrupadores: [], pacotes: [] }}
           rotuloSalvar="Salvar"
+          datasDoCronograma={doCronograma}
           onCancelar={() => setEditando(false)}
           onSalvar={async (d) => {
             onTarefa(await salvarTarefa(t.id, t.empreendimento_id, d));

@@ -54,6 +54,19 @@ export const emPlanejamento = (pathname: string) => {
   return p === PLANEJAMENTO.lista || p.startsWith(PLANEJAMENTO.lista + "/");
 };
 
+// Gestão à Vista (matriz atividades × pavimentos do cronograma, modo TV): card na Início e atalho
+// no Prazo; fica fora da barra de baixo.
+export const GESTAO_VISTA = {
+  nome: "Gestão à Vista",
+  lista: "/gestao-vista",
+  descricao: "Atividades × pavimentos do cronograma",
+  modulo: "gestao_vista",
+} as const;
+export const emGestaoVista = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === GESTAO_VISTA.lista || p.startsWith(GESTAO_VISTA.lista + "/");
+};
+
 // Orçamento e Medições (só admin e engenheiro): também fora dos 3 módulos de registros.
 export const ORCAMENTO = {
   nome: "Custo",

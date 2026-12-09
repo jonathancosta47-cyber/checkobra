@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EmpreiteirosRouteImport } from './routes/empreiteiros'
 import { Route as EmpresaRouteImport } from './routes/empresa'
+import { Route as GestaoVistaRouteImport } from './routes/gestao-vista'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NovaRouteImport } from './routes/nova'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
@@ -66,6 +67,7 @@ import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.ind
 import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
 import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
 import { Route as PlanejamentoSequenciaRouteImport } from './routes/planejamento.sequencia'
+import { Route as PlanejamentoVinculosRouteImport } from './routes/planejamento.vinculos'
 import { Route as ProjetosIndexRouteImport } from './routes/projetos.index'
 import { Route as ProjetosQuadroIdRouteImport } from './routes/projetos.$quadroId'
 import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disciplinas'
@@ -73,6 +75,7 @@ import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes
 import { Route as QualidadeIndexRouteImport } from './routes/qualidade.index'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
+import { Route as TvTokenRouteImport } from './routes/tv.$token'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
 import { Route as VistoriasNovaRouteImport } from './routes/vistorias.nova'
@@ -105,6 +108,11 @@ const EmpreiteirosRoute = EmpreiteirosRouteImport.update({
 const EmpresaRoute = EmpresaRouteImport.update({
   id: '/empresa',
   path: '/empresa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GestaoVistaRoute = GestaoVistaRouteImport.update({
+  id: '/gestao-vista',
+  path: '/gestao-vista',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -381,6 +389,11 @@ const PlanejamentoSequenciaRoute = PlanejamentoSequenciaRouteImport.update({
   path: '/planejamento/sequencia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanejamentoVinculosRoute = PlanejamentoVinculosRouteImport.update({
+  id: '/planejamento/vinculos',
+  path: '/planejamento/vinculos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjetosIndexRoute = ProjetosIndexRouteImport.update({
   id: '/projetos/',
   path: '/projetos/',
@@ -414,6 +427,11 @@ const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
 const SuprimentosIndexRoute = SuprimentosIndexRouteImport.update({
   id: '/suprimentos/',
   path: '/suprimentos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TvTokenRoute = TvTokenRouteImport.update({
+  id: '/tv/$token',
+  path: '/tv/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VistoriasIndexRoute = VistoriasIndexRouteImport.update({
@@ -520,6 +538,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/empreiteiros': typeof EmpreiteirosRoute
   '/empresa': typeof EmpresaRoute
+  '/gestao-vista': typeof GestaoVistaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -564,10 +583,12 @@ export interface FileRoutesByFullPath {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/planejamento/vinculos': typeof PlanejamentoVinculosRoute
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/admin/': typeof AdminIndexRoute
@@ -604,6 +625,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/empreiteiros': typeof EmpreiteirosRoute
   '/empresa': typeof EmpresaRoute
+  '/gestao-vista': typeof GestaoVistaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -648,10 +670,12 @@ export interface FileRoutesByTo {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/planejamento/vinculos': typeof PlanejamentoVinculosRoute
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/admin': typeof AdminIndexRoute
@@ -689,6 +713,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/empreiteiros': typeof EmpreiteirosRoute
   '/empresa': typeof EmpresaRoute
+  '/gestao-vista': typeof GestaoVistaRoute
   '/login': typeof LoginRoute
   '/nova': typeof NovaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -733,10 +758,12 @@ export interface FileRoutesById {
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
+  '/planejamento/vinculos': typeof PlanejamentoVinculosRoute
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
   '/admin/': typeof AdminIndexRoute
@@ -775,6 +802,7 @@ export interface FileRouteTypes {
     | '/'
     | '/empreiteiros'
     | '/empresa'
+    | '/gestao-vista'
     | '/login'
     | '/nova'
     | '/redefinir-senha'
@@ -819,10 +847,12 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/planejamento/vinculos'
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
+    | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/admin/'
@@ -859,6 +889,7 @@ export interface FileRouteTypes {
     | '/'
     | '/empreiteiros'
     | '/empresa'
+    | '/gestao-vista'
     | '/login'
     | '/nova'
     | '/redefinir-senha'
@@ -903,10 +934,12 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/planejamento/vinculos'
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
+    | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/admin'
@@ -943,6 +976,7 @@ export interface FileRouteTypes {
     | '/'
     | '/empreiteiros'
     | '/empresa'
+    | '/gestao-vista'
     | '/login'
     | '/nova'
     | '/redefinir-senha'
@@ -987,10 +1021,12 @@ export interface FileRouteTypes {
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
+    | '/planejamento/vinculos'
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/sequenciamento/$codigo'
+    | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
     | '/admin/'
@@ -1028,6 +1064,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EmpreiteirosRoute: typeof EmpreiteirosRoute
   EmpresaRoute: typeof EmpresaRoute
+  GestaoVistaRoute: typeof GestaoVistaRoute
   LoginRoute: typeof LoginRoute
   NovaRoute: typeof NovaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
@@ -1072,10 +1109,12 @@ export interface RootRouteChildren {
   PlanejamentoIdRoute: typeof PlanejamentoIdRoute
   PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
   PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
+  PlanejamentoVinculosRoute: typeof PlanejamentoVinculosRoute
   ProjetosQuadroIdRoute: typeof ProjetosQuadroIdRoute
   ProjetosDisciplinasRoute: typeof ProjetosDisciplinasRoute
   ProjetosRevisoesRoute: typeof ProjetosRevisoesRoute
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
+  TvTokenRoute: typeof TvTokenRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1130,6 +1169,13 @@ declare module '@tanstack/react-router' {
       path: '/empresa'
       fullPath: '/empresa'
       preLoaderRoute: typeof EmpresaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestao-vista': {
+      id: '/gestao-vista'
+      path: '/gestao-vista'
+      fullPath: '/gestao-vista'
+      preLoaderRoute: typeof GestaoVistaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -1510,6 +1556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanejamentoSequenciaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/planejamento/vinculos': {
+      id: '/planejamento/vinculos'
+      path: '/planejamento/vinculos'
+      fullPath: '/planejamento/vinculos'
+      preLoaderRoute: typeof PlanejamentoVinculosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projetos/': {
       id: '/projetos/'
       path: '/projetos'
@@ -1557,6 +1610,13 @@ declare module '@tanstack/react-router' {
       path: '/suprimentos'
       fullPath: '/suprimentos/'
       preLoaderRoute: typeof SuprimentosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv/$token': {
+      id: '/tv/$token'
+      path: '/tv/$token'
+      fullPath: '/tv/$token'
+      preLoaderRoute: typeof TvTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vistorias/': {
@@ -1692,6 +1752,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmpreiteirosRoute: EmpreiteirosRoute,
   EmpresaRoute: EmpresaRoute,
+  GestaoVistaRoute: GestaoVistaRoute,
   LoginRoute: LoginRoute,
   NovaRoute: NovaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
@@ -1736,10 +1797,12 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejamentoIdRoute: PlanejamentoIdRoute,
   PlanejamentoNovaRoute: PlanejamentoNovaRoute,
   PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
+  PlanejamentoVinculosRoute: PlanejamentoVinculosRoute,
   ProjetosQuadroIdRoute: ProjetosQuadroIdRoute,
   ProjetosDisciplinasRoute: ProjetosDisciplinasRoute,
   ProjetosRevisoesRoute: ProjetosRevisoesRoute,
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
+  TvTokenRoute: TvTokenRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
   AdminIndexRoute: AdminIndexRoute,

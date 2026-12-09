@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { feriadosNacionais } from "./assistencia";
 import { emLotes } from "./exclusao-tarefas";
+import { datasReais } from "./vinculo-cronograma";
 import type { Calendario, Mudanca, TipoVinculo } from "./cronograma";
 
 type Tabelas = Database["public"]["Tables"];
@@ -47,6 +48,7 @@ export interface DadosCronograma {
   linhasBase: LinhaBase[];
   diasTrabalho: number[];
   paralisacoes: { data: string; descricao: string }[];
+  inicioReal: Map<string, string>; // primeiro avanço com % > 0 de cada tarefa
 }
 
 // Lê em páginas de 1.000 (limite do PostgREST) para obras grandes.
@@ -67,7 +69,7 @@ async function todas<T>(
 }
 
 export async function carregarCronograma(empreendimentoId: string): Promise<DadosCronograma> {
-  const [tarefas, dependencias, lb, cal, par] = await Promise.all([
+  const [tarefas, dependencias, lb, cal, par, avancos] = await Promise.all([
     todas<TarefaGantt>((de, ate) =>
       supabase
         .from("lp_tarefas")
@@ -101,6 +103,15 @@ export async function carregarCronograma(empreendimentoId: string): Promise<Dado
       .select("data, descricao")
       .eq("empreendimento_id", empreendimentoId)
       .order("data"),
+    todas<{ tarefa_id: string; data: string; executado: number }>((de, ate) =>
+      supabase
+        .from("lp_avancos")
+        .select("tarefa_id, data, executado")
+        .eq("empreendimento_id", empreendimentoId)
+        .gt("executado", 0)
+        .order("id")
+        .range(de, ate),
+    ),
   ]);
   falhou(lb.error);
   falhou(cal.error);
@@ -115,6 +126,7 @@ export async function carregarCronograma(empreendimentoId: string): Promise<Dado
     linhasBase: lb.data ?? [],
     diasTrabalho: (cal.data?.dias_trabalho as number[] | undefined) ?? [1, 2, 3, 4, 5],
     paralisacoes: par.data ?? [],
+    inicioReal: datasReais(avancos.map((a) => ({ ...a, executado: Number(a.executado) }))),
   };
 }
 
