@@ -1,0 +1,104 @@
+/* Gantt do Cronograma (SVAR, MIT): cores pelo status do Last Planner, caminho crítico com contorno
+   vermelho, resumos em colchete, linha de base cinza abaixo da barra e o marcador "Hoje". */
+.crono-gantt {
+  --wx-gantt-marker-color: var(--obra-laranja);
+  --wx-gantt-milestone-color: var(--obra-grafite);
+  --wx-font-family: inherit;
+  height: 100%;
+}
+.crono-gantt .wx-bar[class*="st_"],
+.crono-gantt .wx-bar[class*="crit_"] {
+  color: #fff;
+  border: 1px solid transparent;
+}
+.crono-gantt .wx-bar.st_em_dia,
+.crono-gantt .wx-bar.crit_em_dia {
+  background-color: #3b82c4;
+}
+.crono-gantt .wx-bar.st_alerta,
+.crono-gantt .wx-bar.crit_alerta {
+  background-color: #d4881e;
+}
+.crono-gantt .wx-bar.st_atrasado,
+.crono-gantt .wx-bar.crit_atrasado {
+  background-color: #8a5a5a;
+}
+.crono-gantt .wx-bar.st_concluido,
+.crono-gantt .wx-bar.crit_concluido {
+  background-color: #2f8a57;
+}
+.crono-gantt .wx-bar[class*="st_"] .wx-progress-percent,
+.crono-gantt .wx-bar[class*="crit_"] .wx-progress-percent {
+  background-color: rgb(0 0 0 / 0.22);
+}
+/* caminho crítico: contorno vermelho forte */
+.crono-gantt .wx-bar[class*="crit_"] {
+  outline: 2px solid #c62828;
+  outline-offset: 1px;
+}
+/* resumos e grupos: barra de colchete */
+.crono-gantt .wx-bar.wx-summary {
+  background: transparent;
+  border: none;
+  border-top: 5px solid var(--obra-grafite);
+  border-radius: 0;
+  height: 10px !important;
+  margin-top: 6px;
+  color: var(--obra-grafite);
+}
+.crono-gantt .wx-bar.wx-summary::before,
+.crono-gantt .wx-bar.wx-summary::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  border-top: 8px solid var(--obra-grafite);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+}
+.crono-gantt .wx-bar.wx-summary::before {
+  left: -5px;
+}
+.crono-gantt .wx-bar.wx-summary::after {
+  right: -5px;
+}
+.crono-gantt .wx-bar.wx-summary .wx-progress-wrapper {
+  display: none;
+}
+.crono-rotulo {
+  position: relative;
+  z-index: 2;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  pointer-events: none;
+  font-size: 12px;
+}
+.crono-gantt .wx-bar.wx-summary .crono-rotulo {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: -6px;
+  overflow: visible;
+  color: var(--obra-grafite);
+  font-weight: 700;
+}
+.crono-gantt .wx-bar.wx-milestone .crono-rotulo {
+  display: none; /* o marco é girado; o nome já está na grade */
+}
+/* linha de base: barra fina cinza logo abaixo da atual */
+.crono-base {
+  position: absolute;
+  top: calc(100% + 3px);
+  height: 5px;
+  border-radius: 3px;
+  background: #9aa0a6;
+  pointer-events: none;
+}
+.crono-gantt .wx-marker {
+  width: 2px;
+}
+.crono-gantt .wx-bar.wx-milestone,
+.crono-gantt .wx-bar.wx-milestone .wx-content {
+  background-color: var(--obra-grafite);
+}

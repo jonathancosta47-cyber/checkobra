@@ -1,5 +1,7 @@
 import { caminhoDoLocal, nomeDoCaminho } from "@/lib/empreendimentos";
 import { ClimaNoPlanejar } from "@/components/ClimaNoPlanejar";
+import { ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { ReuniaoSemanal } from "@/components/ReuniaoSemanal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
@@ -38,6 +40,8 @@ import { PlanoSemanalPdf } from "@/components/PlanoSemanalPdf";
 import { PesoPeloCusto } from "@/components/PesoPeloCusto";
 import { BuscaCard, Pagina, Pilulas, SeletorFiltro } from "@/components/modulos";
 
+const AbaCronograma = lazy(() => import("@/components/cronograma/AbaCronograma"));
+
 export const Route = createFileRoute("/planejamento/")({
   head: () => ({
     meta: [
@@ -60,9 +64,10 @@ function Page() {
   );
 }
 
-type Aba = "painel" | "reuniao" | "lob" | "tarefas" | "restricoes";
+type Aba = "painel" | "cronograma" | "reuniao" | "lob" | "tarefas" | "restricoes";
 const ABAS: { v: Aba; l: string }[] = [
   { v: "painel", l: "Painel" },
+  { v: "cronograma", l: "Cronograma" },
   { v: "reuniao", l: "Reunião" },
   { v: "lob", l: "Linha de balanço" },
   { v: "tarefas", l: "Tarefas" },
@@ -137,6 +142,24 @@ function Planejador({ emp }: { emp: Empreendimento }) {
               restricoes={dados.restricoes}
               hoje={hoje}
             />
+          )}
+          {aba === "cronograma" && (
+            <ClientOnly fallback={null}>
+              <Suspense
+                fallback={
+                  <p role="status" className="obra-card p-4 text-center text-obra-suave">
+                    Carregando cronograma…
+                  </p>
+                }
+              >
+                <AbaCronograma
+                  emp={emp}
+                  locais={locais}
+                  hoje={hoje}
+                  onMudou={() => void recarregar()}
+                />
+              </Suspense>
+            </ClientOnly>
           )}
           {aba === "lob" && (
             <LinhaDeBalanco

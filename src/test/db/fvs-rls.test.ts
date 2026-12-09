@@ -85,7 +85,8 @@ describe("estrutura", () => {
         -- as tabelas da plataforma SaaS (catálogo, planos, masters, configuração) são do dono da plataforma
         and t.table_name not in ('empresas', 'delivery_inspections', 'super_admins', 'sinapi_referencias',
                                  'sinapi_insumos', 'sinapi_composicoes', 'sinapi_composicao_itens',
-                                 'plataforma_admins', 'plataforma_config', 'modulos', 'planos', 'plano_modulos')
+                                 'plataforma_admins', 'plataforma_config', 'modulos', 'planos', 'plano_modulos',
+                                 'seq_padrao_depende')
         and not exists (select 1 from information_schema.columns c
                         where c.table_schema = 'public' and c.table_name = t.table_name and c.column_name = 'empresa_id')`);
     expect(rows).toEqual([]);
