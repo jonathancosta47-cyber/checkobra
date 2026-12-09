@@ -86,6 +86,8 @@ const COLUNAS: IColumnConfig[] = [
   { id: "inicioTxt", header: "Início", width: 88, align: "center" },
   { id: "fimTxt", header: "Fim", width: 88, align: "center" },
   { id: "pctTxt", header: "%", width: 48, align: "right" },
+  { id: "realTxt", header: "Início real", width: 88, align: "center" },
+  { id: "fimRealTxt", header: "Fim real", width: 88, align: "center" },
   { id: "antecessoras", header: "Antecessoras", width: 104 },
 ];
 
@@ -110,6 +112,8 @@ type TarefaSvar = {
   inicioTxt: string;
   fimTxt: string;
   pctTxt: string;
+  realTxt: string;
+  fimRealTxt: string;
   antecessoras: string;
 };
 
@@ -203,6 +207,8 @@ export default function GanttSvar({
             inicioTxt: dataBr(l.inicio),
             fimTxt: dataBr(l.termino),
             pctTxt: `${Math.round(l.executado)}%`,
+            realTxt: l.inicioReal ? dataBr(l.inicioReal) : "",
+            fimRealTxt: l.terminoReal ? dataBr(l.terminoReal) : "",
             antecessoras: l.antecessoras,
           };
         }),

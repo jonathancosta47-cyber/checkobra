@@ -9,6 +9,7 @@ import {
   FileBarChart,
   Headset,
   Layers,
+  LayoutGrid,
   NotebookPen,
   Plus,
   ShieldCheck,
@@ -242,6 +243,14 @@ function GradeModulos({ emp }: { emp: Empreendimento }) {
           resumo="Last Planner · PPC e restrições"
         />
       )}
+      {algum("gestao_vista") && (
+        <CardModulo
+          to="/gestao-vista"
+          Icone={LayoutGrid}
+          titulo="Gestão à Vista"
+          resumo="Atividades × pavimentos do cronograma"
+        />
+      )}
       {gerencia(perfil.papel) && algum("orcamento", "medicoes") && (
         <CardModulo
           to="/orcamento"
@@ -277,6 +286,7 @@ function CardModulo({
   to:
     | "/diario/hoje"
     | "/planejamento"
+    | "/gestao-vista"
     | "/orcamento"
     | "/qualidade"
     | "/projetos"

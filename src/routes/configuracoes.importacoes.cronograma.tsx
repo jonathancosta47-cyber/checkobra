@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, Download, FileUp, Undo2 } from "lucide-react";
+import { AlertTriangle, Check, Download, FileUp, Link2, Undo2 } from "lucide-react";
 import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import { SoGerencia } from "@/components/AcessoConfig";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -10,7 +10,9 @@ import { listarEmpreiteiros } from "@/lib/configuracoes-store";
 import { ATIVIDADES, FRENTES, atividade } from "@/lib/sequenciamento";
 import { dataBr, hojeLocal, menor } from "@/lib/last-planner";
 import { baixarArquivo } from "@/lib/pdf";
-import { apagarImportadas, desfazerImportacao, importarTarefas } from "@/lib/importacao-store";
+import { desfazerImportacao, importarTarefas } from "@/lib/importacao-store";
+import { caminhos, listarRegras, revincular } from "@/lib/vinculo-store";
+import { extrairChaves, regrasDe } from "@/lib/vinculo-cronograma";
 import {
   CAMPOS,
   decodificarTexto,
@@ -106,7 +108,7 @@ function Importador() {
   const [previa, setPrevia] = useState<LinhaPrevia[] | null>(null);
   const [locaisEscolhidos, setLocaisEscolhidos] = useState<Record<string, string>>({});
   const [atividadesEscolhidas, setAtividadesEscolhidas] = useState<Record<string, string>>({});
-  const [modo, setModo] = useState<"adicionar" | "substituir">("adicionar");
+  const [modo, setModo] = useState<"adicionar" | "atualizar">("atualizar");
   const [ocupado, setOcupado] = useState("");
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -116,6 +118,12 @@ function Importador() {
     comErro: number;
     erroEnvio: string | null;
     desfeita: boolean;
+    atualizadas: number;
+    porUid: number;
+    porChave: number;
+    foraDoCronograma: number;
+    fundidas: number;
+    semChave: number;
   } | null>(null);
 
   const emp = empreendimentos.find((e) => e.id === empId) ?? null;
@@ -251,20 +259,23 @@ function Importador() {
   const importar = async () => {
     if (!emp || !arquivo) return;
     const validas = final.filter((l) => !l.erros.length);
-    if (
-      modo === "substituir" &&
-      !window.confirm(
-        "Apagar as tarefas importadas antes neste empreendimento e importar as novas? As tarefas criadas à mão ou pelo sequenciamento não são apagadas.",
-      )
-    )
-      return;
     setErro("");
     try {
-      if (modo === "substituir") {
-        setOcupado("Apagando as tarefas importadas antes…");
-        await apagarImportadas(emp.id);
-      }
       const hoje = hojeLocal();
+      // chaves do vínculo (torre, pavimento, atividade): local → nome → EAP do arquivo
+      const regras = regrasDe(await listarRegras(emp.id));
+      const caminho = caminhos(locais);
+      const resumoPorChave = new Map(estrutura.map((r) => [r.chave, r]));
+      const ancestrais = (l: (typeof validas)[number]) => {
+        const nomes: string[] = [];
+        for (let c = l.paiChave ?? null; c && nomes.length < 8;) {
+          const r = resumoPorChave.get(c);
+          if (!r) break;
+          nomes.push(r.nome);
+          c = r.paiChave;
+        }
+        return nomes.length ? nomes : [l.pacote, l.agrupador].filter(Boolean);
+      };
       setOcupado(`Gravando 0 de ${validas.length}…`);
       const r = await importarTarefas({
         empreendimentoId: emp.id,
@@ -283,9 +294,23 @@ function Importador() {
               ),
             }
           : {}),
+        modo,
         tarefas: validas.map((l) => {
           const executado = Math.max(0, Math.min(100, Math.round(l.executado ?? 0)));
+          const ch = extrairChaves(
+            {
+              nome: l.tarefa,
+              codigoSequencia: l.codigoSequencia,
+              local: l.localId ? caminho(l.localId) : [],
+              ancestrais: ancestrais(l),
+            },
+            ATIVIDADES,
+            regras,
+          );
           return {
+            torre: ch.torre,
+            pavimento: ch.pavimento,
+            atividade: ch.atividade,
             agrupador: l.agrupador,
             pacote: l.pacote,
             nome: l.tarefa,
@@ -305,12 +330,21 @@ function Importador() {
         }),
         aoAvancar: (n) => setOcupado(`Gravando ${n} de ${validas.length}…`),
       });
+      // vínculo automático: funde tarefas do Prazo que repetem itens do cronograma
+      setOcupado("Vinculando com as tarefas do Prazo…");
+      const v = await revincular(emp.id, ATIVIDADES).catch(() => null);
       setResultado({
         importacaoId: r.importacaoId,
         importadas: r.importadas,
-        comErro: final.length - r.importadas,
+        comErro: final.length - r.importadas - r.atualizadas,
         erroEnvio: r.erro,
         desfeita: false,
+        atualizadas: r.atualizadas,
+        porUid: r.porUid,
+        porChave: r.porChave,
+        foraDoCronograma: r.foraDoCronograma,
+        fundidas: v?.fundidas ?? 0,
+        semChave: v?.semChave ?? 0,
       });
       setEtapa("resultado");
     } catch {
@@ -557,8 +591,11 @@ function Importador() {
             <div className="space-y-2">
               {(
                 [
-                  ["adicionar", "Adicionar às tarefas atuais"],
-                  ["substituir", "Substituir as tarefas importadas antes deste empreendimento"],
+                  [
+                    "atualizar",
+                    "Atualizar o cronograma (casa com as tarefas que já existem e mantém os avanços)",
+                  ],
+                  ["adicionar", "Adicionar tudo como tarefas novas"],
                 ] as const
               ).map(([v, l]) => (
                 <label
@@ -576,7 +613,9 @@ function Importador() {
                 </label>
               ))}
               <p className="text-xs text-obra-suave">
-                Tarefas criadas à mão ou pelo sequenciamento nunca são apagadas.
+                Nada é apagado: casa primeiro pelo Id (UID) do MS Project e depois por torre +
+                pavimento + atividade. O que sumiu do arquivo fica marcado &quot;fora do
+                cronograma&quot;.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -618,8 +657,29 @@ function Importador() {
             <>
               <p className="text-lg font-extrabold text-obra-grafite">
                 {resultado.importadas}{" "}
-                {resultado.importadas === 1 ? "tarefa importada" : "tarefas importadas"}
+                {resultado.importadas === 1 ? "tarefa nova" : "tarefas novas"}
+                {resultado.atualizadas ? ` · ${resultado.atualizadas} atualizadas` : ""}
               </p>
+              <ul className="space-y-0.5 text-sm text-obra-suave">
+                {resultado.atualizadas > 0 && (
+                  <li>
+                    Casadas com as que já existiam: {resultado.porUid} pelo Id do Project,{" "}
+                    {resultado.porChave} por pavimento + atividade (avanços mantidos).
+                  </li>
+                )}
+                {resultado.fundidas > 0 && (
+                  <li>{resultado.fundidas} tarefas do Prazo vinculadas aos itens do cronograma.</li>
+                )}
+                {resultado.foraDoCronograma > 0 && (
+                  <li>{resultado.foraDoCronograma} sumiram do arquivo e ficaram sem vínculo.</li>
+                )}
+                {resultado.semChave > 0 && (
+                  <li>
+                    {resultado.semChave} sem pavimento ou atividade reconhecidos (corrija em
+                    Vínculos).
+                  </li>
+                )}
+              </ul>
               <p className="text-sm text-obra-suave">
                 {resultado.comErro} {resultado.comErro === 1 ? "linha ficou" : "linhas ficaram"} de
                 fora{resultado.comErro ? " (com erro)" : ""}.
@@ -632,7 +692,7 @@ function Importador() {
               desfeitas abaixo.
             </p>
           )}
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {!resultado.desfeita && (
               <button
                 type="button"
@@ -640,11 +700,15 @@ function Importador() {
                 disabled={!!ocupado}
                 onClick={() => void desfazer()}
               >
-                <Undo2 className="h-5 w-5" aria-hidden /> Desfazer esta importação
+                <Undo2 className="h-5 w-5" aria-hidden />{" "}
+                {resultado.atualizadas ? "Apagar só as tarefas novas" : "Desfazer esta importação"}
               </button>
             )}
             <Link to="/planejamento" search={{ aba: "cronograma" }} className="obra-btn text-sm">
               Ver no Cronograma
+            </Link>
+            <Link to="/planejamento/vinculos" className="obra-btn-claro text-sm">
+              <Link2 className="h-5 w-5" aria-hidden /> Ver vínculos
             </Link>
             <button type="button" className="obra-btn-claro text-sm" onClick={recomecar}>
               Importar outro arquivo

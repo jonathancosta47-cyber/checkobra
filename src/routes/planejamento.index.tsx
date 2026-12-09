@@ -5,7 +5,8 @@ import { lazy, Suspense } from "react";
 import { ReuniaoSemanal } from "@/components/ReuniaoSemanal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
-import { CalendarRange, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
+import { CalendarRange, LayoutGrid, Link2, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
+import { useAssinatura } from "@/components/assinatura-contexto";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
@@ -104,6 +105,7 @@ function Planejador({ emp }: { emp: Empreendimento }) {
       <div className="obra-card relative z-10 -mt-7 p-2">
         <Pilulas label="Seção do planejamento" opcoes={ABAS} valor={aba} onChange={setAba} />
       </div>
+      <AtalhosPrazo />
       {dados && (
         <div className="mt-3">
           <PlanoSemanalPdf emp={emp} dados={dados} locais={locais} hoje={hoje} />
@@ -575,6 +577,29 @@ function ListaRestricoes({
             );
           })}
         </ul>
+      )}
+    </div>
+  );
+}
+
+// Atalhos do Prazo: Gestão à Vista (se o plano tiver) e Vínculos do cronograma (gerência).
+function AtalhosPrazo() {
+  const perfil = usePerfil();
+  const { liberado } = useAssinatura();
+  const gv = liberado("gestao_vista");
+  const vinc = gerencia(perfil.papel);
+  if (!gv && !vinc) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {gv && (
+        <Link to="/gestao-vista" className="obra-btn-claro min-h-11 text-sm">
+          <LayoutGrid className="h-5 w-5" aria-hidden /> Gestão à Vista
+        </Link>
+      )}
+      {vinc && (
+        <Link to="/planejamento/vinculos" className="obra-btn-claro min-h-11 text-sm">
+          <Link2 className="h-5 w-5" aria-hidden /> Vínculos do cronograma
+        </Link>
       )}
     </div>
   );

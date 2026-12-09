@@ -28,6 +28,7 @@ export interface TarefaBase {
   responsavel_usuario_id?: string | null;
   responsavel_empreiteiro_id?: string | null;
   empreiteiro_id?: string | null;
+  concluida_em?: string | null;
 }
 
 export interface DepBase {
@@ -57,6 +58,9 @@ export interface LinhaGantt {
   base: { inicio: string; fim: string } | null;
   antecessoras: string;
   editavel: boolean; // grupos e resumos são derivados dos filhos
+  // realizado (vem das tarefas do Prazo): primeiro avanço e conclusão
+  inicioReal?: string | null;
+  terminoReal?: string | null;
 }
 
 export interface FiltroCrono {
@@ -88,6 +92,7 @@ export function montarLinhas(
     analise?: Analise | null;
     base?: Map<string, { inicio: string; fim: string }> | null | undefined;
     filtro?: FiltroCrono | undefined;
+    reais?: Map<string, string> | undefined; // início real (primeiro avanço) por tarefa
   },
 ): LinhaGantt[] {
   const f = o.filtro ?? {};
@@ -140,6 +145,8 @@ export function montarLinhas(
       base: o.base?.get(t.id) ?? null,
       antecessoras: "",
       editavel: true,
+      inicioReal: o.reais?.get(t.id) ?? null,
+      terminoReal: t.concluida_em ?? null,
     });
   };
   // devolve se algo foi incluído

@@ -1,6 +1,8 @@
 // Aba Cronograma (Prazo): Gantt com EAP, dependências, caminho crítico, linha de base e
 // reprogramação. No celular mostra só a grade (compacta, com rolagem lateral); no computador,
 // grade + barras (SVAR, carregado sob demanda). Gerência edita; os demais só consultam.
+import { revincular } from "@/lib/vinculo-store";
+import { ATIVIDADES } from "@/lib/sequenciamento";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePerfil } from "@/components/PerfilContext";
@@ -124,7 +126,13 @@ export default function AbaCronograma({
   const linhas = useMemo(
     () =>
       dados && cal
-        ? montarLinhas(dados.tarefas, dados.dependencias, cal, { hoje, analise, base, filtro })
+        ? montarLinhas(dados.tarefas, dados.dependencias, cal, {
+            hoje,
+            analise,
+            base,
+            filtro,
+            reais: dados.inicioReal,
+          })
         : [],
     [dados, cal, hoje, analise, base, filtro],
   );
@@ -646,6 +654,8 @@ export default function AbaCronograma({
             onSalvar={async (d) => {
               await salvarTarefa(editando.id, emp.id, d);
               setEditando(null);
+              // vínculo automático: recalcula pavimento/atividade e funde tarefas repetidas
+              await revincular(emp.id, ATIVIDADES).catch(() => null);
               await recarregar();
               onMudou();
             }}
@@ -770,6 +780,7 @@ function GradeCompacta({
             <th className="px-2 py-2">Início</th>
             <th className="px-2 py-2">Fim</th>
             <th className="px-2 py-2 text-right">%</th>
+            <th className="px-2 py-2">Início real</th>
             <th className="px-2 py-2">Antec.</th>
             <th className="px-2 py-2 text-right">Folga</th>
           </tr>
@@ -818,6 +829,7 @@ function GradeCompacta({
                 <td className="px-2 py-1">{dataBr(l.inicio)}</td>
                 <td className="px-2 py-1">{dataBr(l.termino)}</td>
                 <td className="px-2 py-1 text-right">{Math.round(l.executado)}%</td>
+                <td className="px-2 py-1">{l.inicioReal ? dataBr(l.inicioReal) : ""}</td>
                 <td className="px-2 py-1">{l.antecessoras}</td>
                 <td className="px-2 py-1 text-right">{l.folga === null ? "" : `${l.folga}d`}</td>
               </tr>
