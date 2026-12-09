@@ -271,6 +271,8 @@ function Importador() {
             localId: l.localId,
             empreiteiroId: l.empreiteiroId,
             codigoSequencia: l.codigoSequencia,
+            chave: l.chave,
+            predecessoras: l.predecessoras,
           };
         }),
         aoAvancar: (n) => setOcupado(`Gravando ${n} de ${validas.length}…`),

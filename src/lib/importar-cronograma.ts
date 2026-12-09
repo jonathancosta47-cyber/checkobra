@@ -5,6 +5,8 @@ import type { Local } from "./empreendimentos";
 import { caminhoDoLocal } from "./empreendimentos";
 import { ATIVIDADES, FRENTES } from "./sequenciamento";
 
+import { defasagemDoMsp, lerPredecessoras, TIPO_MSP, type TipoVinculo } from "./cronograma";
+
 export type Formato = "xml" | "csv" | "xlsx";
 export type Celula = string | number | boolean | Date | null;
 
@@ -195,6 +197,8 @@ export const palavras = (s: string) =>
 // ───────────── colunas da planilha ─────────────
 
 export type Campo =
+  | "id"
+  | "predecessoras"
   | "agrupador"
   | "pacote"
   | "tarefa"
@@ -206,6 +210,18 @@ export type Campo =
   | "empreiteiro";
 
 export const CAMPOS: { campo: Campo; rotulo: string; obrigatorio: boolean; nomes: string[] }[] = [
+  {
+    campo: "id",
+    rotulo: "Id (nº da linha)",
+    obrigatorio: false,
+    nomes: ["id", "n", "no", "numero", "item"],
+  },
+  {
+    campo: "predecessoras",
+    rotulo: "Predecessoras",
+    obrigatorio: false,
+    nomes: ["predecessoras", "predecessores", "antecessoras", "predecessors", "dependencias"],
+  },
   {
     campo: "agrupador",
     rotulo: "Agrupador",
@@ -302,6 +318,8 @@ export const faltaObrigatoria = (m: Mapa) =>
 
 export interface LinhaLida {
   numero: number; // linha no arquivo (para mostrar o erro)
+  chave: string; // UID do MS Project ou o "Id" da planilha (para ligar as predecessoras)
+  predecessoras: { ref: string; tipo: TipoVinculo; defasagem: number }[];
   agrupador: string;
   pacote: string;
   tarefa: string;
@@ -323,6 +341,8 @@ export function linhasDaTabela(t: Tabela, mapa: Mapa): LinhaLida[] {
     mapa[campo] === null ? null : (l[mapa[campo]!] ?? null);
   return t.linhas.map((l, i) => ({
     numero: i + 2, // +1 do cabeçalho, +1 porque a planilha começa em 1
+    chave: texto(col(l, "id")) || String(i + 1),
+    predecessoras: lerPredecessoras(texto(col(l, "predecessoras"))),
     agrupador: texto(col(l, "agrupador")),
     pacote: texto(col(l, "pacote")),
     tarefa: texto(col(l, "tarefa")),
@@ -387,6 +407,15 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
     const resumosAcima = pilha.filter(Boolean);
     linhas.push({
       numero: i + 1,
+      chave: filho(t, "UID") || String(i + 1),
+      predecessoras: Array.from(t.children)
+        .filter((c) => c.localName === "PredecessorLink")
+        .map((c) => ({
+          ref: filho(c, "PredecessorUID"),
+          tipo: TIPO_MSP[filho(c, "Type") || "1"] ?? "TI",
+          defasagem: defasagemDoMsp(filho(c, "LinkLag")),
+        }))
+        .filter((p) => p.ref),
       agrupador: resumosAcima[0] ?? "",
       pacote: resumosAcima.length > 1 ? resumosAcima[resumosAcima.length - 1]! : "",
       tarefa: nome,
@@ -582,8 +611,8 @@ export function emLotes<T>(lista: T[], tamanho = 500): T[][] {
 // ───────────── modelo de planilha ─────────────
 
 export const MODELO_CSV = [
-  "Agrupador;Pacote;Tarefa;Local;Início;Término;% Executado;Peso;Empreiteiro",
-  "Estrutura;Supraestrutura;Concretagem da laje;5º pavimento;02/03/2026;06/03/2026;0;;Construtora Exemplo",
-  "Apartamento;Alvenaria;Alvenarias externas / internas;5º pavimento;09/03/2026;20/03/2026;0;;",
-  "Apartamento;Revestimento;Emboço interno teto / parede;4º pavimento;23/03/2026;03/04/2026;0;;",
+  "Id;Agrupador;Pacote;Tarefa;Local;Início;Término;% Executado;Peso;Empreiteiro;Predecessoras",
+  "1;Estrutura;Supraestrutura;Concretagem da laje;5º pavimento;02/03/2026;06/03/2026;0;;Construtora Exemplo;",
+  "2;Apartamento;Alvenaria;Alvenarias externas / internas;5º pavimento;09/03/2026;20/03/2026;0;;;1",
+  "3;Apartamento;Revestimento;Emboço interno teto / parede;4º pavimento;23/03/2026;03/04/2026;0;;;2TI+2",
 ].join("\r\n");

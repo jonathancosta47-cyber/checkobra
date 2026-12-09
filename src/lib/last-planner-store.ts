@@ -31,6 +31,7 @@ export async function carregarPlanejamento(empreendimentoId: string): Promise<Pl
       .from("lp_tarefas")
       .select(COLUNAS_TAREFA)
       .eq("empreendimento_id", empreendimentoId)
+      .neq("tipo", "resumo") // tarefas-resumo do Cronograma não contam no Painel/PPC
       .order("inicio"),
     supabase
       .from("lp_avancos")

@@ -39,6 +39,8 @@ const loc = (id: string, tipo: Local["tipo"], pai_id: string | null, nome: strin
 });
 const linha = (extra: Partial<LinhaLida> = {}): LinhaLida => ({
   numero: 2,
+  chave: "1",
+  predecessoras: [],
   agrupador: "",
   pacote: "",
   tarefa: "Tarefa",
@@ -139,6 +141,7 @@ describe("CSV", () => {
   it("o modelo de planilha tem o cabeçalho certo e 3 linhas de exemplo", () => {
     const t = lerCsv(MODELO_CSV);
     expect(t.cabecalho).toEqual([
+      "Id",
       "Agrupador",
       "Pacote",
       "Tarefa",
@@ -148,11 +151,22 @@ describe("CSV", () => {
       "% Executado",
       "Peso",
       "Empreiteiro",
+      "Predecessoras",
     ]);
     expect(t.linhas).toHaveLength(3);
     const mapa = sugerirMapa(t.cabecalho);
     expect(Object.values(mapa).every((v) => v !== null)).toBe(true);
     expect(linhasDaTabela(t, mapa).every((l) => validarLinha(l).length === 0)).toBe(true);
+  });
+
+  it("predecessoras da planilha (Id + Predecessoras)", () => {
+    const t = lerCsv(MODELO_CSV);
+    const ls = linhasDaTabela(t, sugerirMapa(t.cabecalho));
+    expect(ls.map((l) => [l.chave, l.predecessoras])).toEqual([
+      ["1", []],
+      ["2", [{ ref: "1", tipo: "TI", defasagem: 0 }]],
+      ["3", [{ ref: "2", tipo: "TI", defasagem: 2 }]],
+    ]);
   });
 });
 

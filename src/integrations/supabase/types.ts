@@ -2127,6 +2127,43 @@ export type Database = {
           },
         ];
       };
+      lp_calendarios: {
+        Row: {
+          dias_trabalho: number[];
+          empreendimento_id: string;
+          empresa_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dias_trabalho?: number[];
+          empreendimento_id: string;
+          empresa_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          dias_trabalho?: number[];
+          empreendimento_id?: string;
+          empresa_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_calendarios_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: true;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_calendarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lp_causas: {
         Row: {
           ativo: boolean;
@@ -2213,6 +2250,62 @@ export type Database = {
           },
         ];
       };
+      lp_dependencias: {
+        Row: {
+          antecessora_id: string;
+          created_at: string;
+          defasagem_dias: number;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          sucessora_id: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          antecessora_id: string;
+          created_at?: string;
+          defasagem_dias?: number;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          sucessora_id: string;
+          tipo?: string;
+        };
+        Update: {
+          antecessora_id?: string;
+          created_at?: string;
+          defasagem_dias?: number;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          sucessora_id?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_dependencias_empresa_id_empreendimento_id_antecessora_i_fkey";
+            columns: ["empresa_id", "empreendimento_id", "antecessora_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_dependencias_empresa_id_empreendimento_id_sucessora_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "sucessora_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_dependencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lp_importacoes: {
         Row: {
           arquivo: string;
@@ -2258,6 +2351,139 @@ export type Database = {
           },
           {
             foreignKeyName: "lp_importacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lp_linha_base_tarefas: {
+        Row: {
+          duracao: number;
+          empresa_id: string;
+          fim: string;
+          inicio: string;
+          linha_base_id: string;
+          tarefa_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          duracao?: number;
+          empresa_id?: string;
+          fim: string;
+          inicio: string;
+          linha_base_id: string;
+          tarefa_id: string;
+        };
+        Update: {
+          duracao?: number;
+          empresa_id?: string;
+          fim?: string;
+          inicio?: string;
+          linha_base_id?: string;
+          tarefa_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_linha_base_tarefas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_linha_base_tarefas_empresa_id_linha_base_id_fkey";
+            columns: ["empresa_id", "linha_base_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_linhas_base";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_linha_base_tarefas_tarefa_id_fkey";
+            columns: ["tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lp_linhas_base: {
+        Row: {
+          criada_em: string;
+          criada_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          criada_em?: string;
+          criada_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+        };
+        Update: {
+          criada_em?: string;
+          criada_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_linhas_base_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_linhas_base_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lp_paralisacoes: {
+        Row: {
+          data: string;
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          data: string;
+          descricao?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+        };
+        Update: {
+          data?: string;
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lp_paralisacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_paralisacoes_empresa_id_fkey";
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
@@ -2400,6 +2626,7 @@ export type Database = {
           concluida_em: string | null;
           created_at: string;
           criado_por: string | null;
+          duracao_dias: number | null;
           empreendimento_id: string;
           empreiteiro_id: string | null;
           empresa_id: string;
@@ -2410,13 +2637,16 @@ export type Database = {
           local_id: string | null;
           nome: string;
           observacao: string;
+          ordem_eap: number | null;
           origem: string;
           pacote: string;
+          pai_id: string | null;
           peso: number | null;
           responsavel_empreiteiro_id: string | null;
           responsavel_nome: string;
           responsavel_usuario_id: string | null;
           termino: string;
+          tipo: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -2428,6 +2658,7 @@ export type Database = {
           concluida_em?: string | null;
           created_at?: string;
           criado_por?: string | null;
+          duracao_dias?: number | null;
           empreendimento_id: string;
           empreiteiro_id?: string | null;
           empresa_id?: string;
@@ -2438,13 +2669,16 @@ export type Database = {
           local_id?: string | null;
           nome: string;
           observacao?: string;
+          ordem_eap?: number | null;
           origem?: string;
           pacote?: string;
+          pai_id?: string | null;
           peso?: number | null;
           responsavel_empreiteiro_id?: string | null;
           responsavel_nome?: string;
           responsavel_usuario_id?: string | null;
           termino: string;
+          tipo?: string;
           updated_at?: string;
         };
         Update: {
@@ -2455,6 +2689,7 @@ export type Database = {
           concluida_em?: string | null;
           created_at?: string;
           criado_por?: string | null;
+          duracao_dias?: number | null;
           empreendimento_id?: string;
           empreiteiro_id?: string | null;
           empresa_id?: string;
@@ -2465,13 +2700,16 @@ export type Database = {
           local_id?: string | null;
           nome?: string;
           observacao?: string;
+          ordem_eap?: number | null;
           origem?: string;
           pacote?: string;
+          pai_id?: string | null;
           peso?: number | null;
           responsavel_empreiteiro_id?: string | null;
           responsavel_nome?: string;
           responsavel_usuario_id?: string | null;
           termino?: string;
+          tipo?: string;
           updated_at?: string;
         };
         Relationships: [
@@ -2508,6 +2746,13 @@ export type Database = {
             columns: ["empresa_id", "empreendimento_id", "importacao_id"];
             isOneToOne: false;
             referencedRelation: "lp_importacoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "lp_tarefas_pai_fk";
+            columns: ["empresa_id", "empreendimento_id", "pai_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
             referencedColumns: ["empresa_id", "empreendimento_id", "id"];
           },
           {
@@ -4740,6 +4985,22 @@ export type Database = {
           },
         ];
       };
+      seq_padrao_depende: {
+        Row: {
+          codigo: string;
+          depende: string[];
+        };
+        ComputedFields: never;
+        Insert: {
+          codigo: string;
+          depende?: string[];
+        };
+        Update: {
+          codigo?: string;
+          depende?: string[];
+        };
+        Relationships: [];
+      };
       sinapi_composicao_itens: {
         Row: {
           coeficiente: number;
@@ -5693,6 +5954,10 @@ export type Database = {
         Returns: number;
       };
       liquido_da_medicao: { Args: { p_medicao: string }; Returns: number };
+      lp_salvar_linha_base: {
+        Args: { p_empreendimento: string; p_nome: string };
+        Returns: string;
+      };
       medido_aprovado_antes: {
         Args: { p_contrato_item: string; p_numero: number };
         Returns: number;
@@ -5796,6 +6061,10 @@ export type Database = {
       salvar_sequenciamento: {
         Args: { p_atividades: Json; p_frentes: Json };
         Returns: undefined;
+      };
+      seq_depende: {
+        Args: { p_codigo: string; p_empresa: string };
+        Returns: string[];
       };
       sou_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       sup_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };

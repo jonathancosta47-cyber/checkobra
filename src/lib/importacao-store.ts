@@ -28,6 +28,8 @@ export interface TarefaImportada {
   empreiteiroId: string | null;
   codigoSequencia: string;
   concluidaEm: string | null;
+  chave?: string; // para ligar as predecessoras dentro da importação
+  predecessoras?: { ref: string; tipo: "TI" | "II" | "TT" | "IT"; defasagem: number }[];
 }
 
 export async function listarImportacoes(empreendimentoId: string): Promise<Importacao[]> {
@@ -66,7 +68,7 @@ export async function importarTarefas(p: {
   total: number;
   tarefas: TarefaImportada[];
   aoAvancar?: (gravadas: number) => void;
-}): Promise<{ importacaoId: string; importadas: number; erro: string | null }> {
+}): Promise<{ importacaoId: string; importadas: number; erro: string | null; vinculos: number }> {
   const { data: imp, error } = await supabase
     .from("lp_importacoes")
     .insert({
@@ -81,38 +83,70 @@ export async function importarTarefas(p: {
   const importacaoId = imp!.id;
   let importadas = 0;
   let erro: string | null = null;
+  const idDaChave = new Map<string, string>();
   for (const lote of emLotes(p.tarefas, 500)) {
-    const { error: e } = await supabase.from("lp_tarefas").insert(
-      lote.map((t) => ({
-        empreendimento_id: p.empreendimentoId,
-        agrupador: t.agrupador.trim(),
-        pacote: t.pacote.trim(),
-        nome: t.nome.trim(),
-        inicio: t.inicio,
-        termino: t.termino,
-        executado: t.executado,
-        concluida_em: t.concluidaEm,
-        peso: t.peso,
-        local_id: t.localId,
-        empreiteiro_id: t.empreiteiroId,
-        codigo_sequencia: t.codigoSequencia,
-        origem: "importacao",
-        importacao_id: importacaoId,
-      })),
-    );
+    const { data: criadas, error: e } = await supabase
+      .from("lp_tarefas")
+      .insert(
+        lote.map((t) => ({
+          empreendimento_id: p.empreendimentoId,
+          agrupador: t.agrupador.trim(),
+          pacote: t.pacote.trim(),
+          nome: t.nome.trim(),
+          inicio: t.inicio,
+          termino: t.termino,
+          executado: t.executado,
+          concluida_em: t.concluidaEm,
+          peso: t.peso,
+          local_id: t.localId,
+          empreiteiro_id: t.empreiteiroId,
+          codigo_sequencia: t.codigoSequencia,
+          origem: "importacao",
+          importacao_id: importacaoId,
+        })),
+      )
+      .select("id");
     if (e) {
       erro = e.message;
       break;
     }
+    // o PostgREST devolve na ordem do envio
+    (criadas ?? []).forEach((c, k) => {
+      const chave = lote[k]?.chave;
+      if (chave) idDaChave.set(chave, c.id);
+    });
     importadas += lote.length;
     p.aoAvancar?.(importadas);
+  }
+  // predecessoras (MS Project / coluna "Predecessoras"): só entre tarefas desta importação
+  const vinculos = p.tarefas.flatMap((t) =>
+    (t.predecessoras ?? [])
+      .filter((x) => t.chave && idDaChave.has(x.ref) && idDaChave.has(t.chave) && x.ref !== t.chave)
+      .map((x) => ({
+        empreendimento_id: p.empreendimentoId,
+        antecessora_id: idDaChave.get(x.ref)!,
+        sucessora_id: idDaChave.get(t.chave!)!,
+        tipo: x.tipo,
+        defasagem_dias: x.defasagem,
+      })),
+  );
+  let gravados = 0;
+  for (const lote of emLotes(vinculos, 500)) {
+    const { error: ev } = await supabase
+      .from("lp_dependencias")
+      .upsert(lote, { onConflict: "antecessora_id,sucessora_id", ignoreDuplicates: true });
+    if (ev) {
+      erro = erro ?? `Tarefas importadas, mas as predecessoras não: ${ev.message}`;
+      break;
+    }
+    gravados += lote.length;
   }
   const { error: e3 } = await supabase
     .from("lp_importacoes")
     .update({ importadas })
     .eq("id", importacaoId);
   falhou(e3);
-  return { importacaoId, importadas, erro };
+  return { importacaoId, importadas, erro, vinculos: gravados };
 }
 
 // "Desfazer esta importação": apaga as tarefas dela e o registro.
