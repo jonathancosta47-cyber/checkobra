@@ -77,6 +77,16 @@ describe("linhas do Gantt", () => {
     expect(por.get("Entrega")!.duracao).toBe(0);
     expect(por.get("Limpeza")!.status).toBe("atrasado");
     expect(por.get("Fôrma")!.status).toBe("concluido");
+    // resumo vazio (ex.: tarefas apagadas) some
+    const vazio = montarLinhas(
+      [...TS, t("v", "Resumo vazio", "2026-12-01", "2026-12-01", { tipo: "resumo" })],
+      DS,
+      CAL,
+      {
+        hoje: HOJE,
+      },
+    );
+    expect(vazio.map((l) => l.nome)).not.toContain("Resumo vazio");
   });
   it("caminho crítico, folga e linha de base", () => {
     const analise = analisar(TS, DS, CAL);

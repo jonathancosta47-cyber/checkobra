@@ -17,6 +17,8 @@ import {
   faltaObrigatoria,
   lerCsv,
   lerMsProject,
+  resumosParaGravar,
+  type ResumoMsp,
   linhasDaTabela,
   MODELO_CSV,
   montarPrevia,
@@ -95,7 +97,9 @@ function Importador() {
   const [empId, setEmpId] = useState(atual?.id ?? "");
   const [etapa, setEtapa] = useState<Etapa>("arquivo");
   const [arquivo, setArquivo] = useState<Arquivo | null>(null);
-  const [marcos, setMarcos] = useState<Marcos>("ignorar");
+  const [marcos, setMarcos] = useState<Marcos>("marco");
+  const [manterEap, setManterEap] = useState(true);
+  const [estrutura, setEstrutura] = useState<ResumoMsp[]>([]);
   const [mapa, setMapa] = useState<Mapa | null>(null);
   const [locais, setLocais] = useState<Local[]>([]);
   const [empreiteiros, setEmpreiteiros] = useState<{ id: string; nome: string }[]>([]);
@@ -199,11 +203,21 @@ function Importador() {
       if (arquivo.xml) {
         const r = lerMsProject(arquivo.xml, marcos);
         linhas = r.linhas;
-        if (r.marcos)
-          setAviso(
-            `${r.marcos} ${r.marcos === 1 ? "marco" : "marcos"} (duração zero) ${marcos === "ignorar" ? "ignorado" + (r.marcos > 1 ? "s" : "") : "importado" + (r.marcos > 1 ? "s" : "") + " como tarefa de 1 dia"}.`,
-          );
-      } else linhas = linhasDaTabela(arquivo.tabela!, mapa!);
+        setEstrutura(r.estrutura);
+        if (r.marcos) {
+          const pl = r.marcos > 1 ? "s" : "";
+          const como =
+            marcos === "ignorar"
+              ? `ignorado${pl}`
+              : marcos === "marco"
+                ? `importado${pl} como marco${pl}`
+                : `importado${pl} como tarefa de 1 dia`;
+          setAviso(`${r.marcos} ${r.marcos === 1 ? "marco" : "marcos"} (duração zero) ${como}.`);
+        }
+      } else {
+        linhas = linhasDaTabela(arquivo.tabela!, mapa!);
+        setEstrutura([]);
+      }
       if (!linhas.length) {
         setErro("O arquivo não tem tarefas para importar.");
         return;
@@ -257,6 +271,18 @@ function Importador() {
         arquivo: arquivo.nome,
         formato: arquivo.formato,
         total: final.length,
+        ...(manterEap && estrutura.length
+          ? {
+              resumos: resumosParaGravar(
+                estrutura,
+                validas.map((l) => ({
+                  paiChave: l.paiChave,
+                  inicio: l.inicio!,
+                  termino: l.termino!,
+                })),
+              ),
+            }
+          : {}),
         tarefas: validas.map((l) => {
           const executado = Math.max(0, Math.min(100, Math.round(l.executado ?? 0)));
           return {
@@ -273,6 +299,8 @@ function Importador() {
             codigoSequencia: l.codigoSequencia,
             chave: l.chave,
             predecessoras: l.predecessoras,
+            ...(manterEap ? { paiChave: l.paiChave, ordem: l.ordem } : {}),
+            marco: !!l.marco,
           };
         }),
         aoAvancar: (n) => setOcupado(`Gravando ${n} de ${validas.length}…`),
@@ -404,12 +432,27 @@ function Importador() {
               <Pilulas
                 label="Marcos"
                 opcoes={[
+                  { v: "marco" as const, l: "Importar como marco" },
+                  { v: "um_dia" as const, l: "Tarefa de 1 dia" },
                   { v: "ignorar" as const, l: "Ignorar" },
-                  { v: "um_dia" as const, l: "Importar como tarefa de 1 dia" },
                 ]}
                 valor={marcos}
                 onChange={setMarcos}
               />
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  checked={manterEap}
+                  onChange={(e) => setManterEap(e.target.checked)}
+                />
+                <span>
+                  <b>Manter a EAP do Project</b>
+                  <span className="block text-obra-suave">
+                    As tarefas-resumo viram resumos no Cronograma, com as tarefas abaixo delas.
+                  </span>
+                </span>
+              </label>
             </div>
           )}
 
@@ -600,8 +643,8 @@ function Importador() {
                 <Undo2 className="h-5 w-5" aria-hidden /> Desfazer esta importação
               </button>
             )}
-            <Link to="/planejamento" className="obra-btn text-sm">
-              Ver no Last Planner
+            <Link to="/planejamento" search={{ aba: "cronograma" }} className="obra-btn text-sm">
+              Ver no Cronograma
             </Link>
             <button type="button" className="obra-btn-claro text-sm" onClick={recomecar}>
               Importar outro arquivo

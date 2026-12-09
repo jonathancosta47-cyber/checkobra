@@ -272,3 +272,51 @@ describe("linha de base e calendário", () => {
     ).toBe("42501");
   });
 });
+
+describe("importação do MS Project com EAP", () => {
+  it("resumo e marco importados pelo engenheiro; substituir apaga a EAP inteira", async () => {
+    const imp = (
+      await q<{ id: string }>(
+        ENG_A,
+        "insert into lp_importacoes (empreendimento_id, arquivo, formato, total) values ($1, 'obra.xml', 'xml', 2) returning id",
+        [emp],
+      )
+    ).rows[0]!.id;
+    const base = { origem: "importacao", importacao_id: imp };
+    const resumo = await tarefa(ENG_A, "Estrutura (Project)", "", {
+      ...base,
+      tipo: "resumo",
+      ordem_eap: 1,
+    });
+    const filha = await tarefa(ENG_A, "Fôrma (Project)", dep.codigo, {
+      ...base,
+      pai_id: resumo,
+      ordem_eap: 2,
+    });
+    const marco = await tarefa(ENG_A, "Laje pronta (Project)", "", {
+      ...base,
+      pai_id: resumo,
+      tipo: "marco",
+      termino: "2026-12-01",
+    });
+    // importadas não ganham vínculos automáticos (as predecessoras vêm do arquivo)
+    const n = await um<{ n: number }>(
+      db,
+      "select count(*)::int n from lp_dependencias where sucessora_id = any($1) or antecessora_id = any($1)",
+      [[filha, marco]],
+    );
+    expect(n.n).toBe(0);
+    // modo "Substituir": apaga as importadas (resumo, filha e marco)
+    await q(
+      ENG_A,
+      "delete from lp_tarefas where empreendimento_id = $1 and origem = 'importacao'",
+      [emp],
+    );
+    const resta = await um<{ n: number }>(
+      db,
+      "select count(*)::int n from lp_tarefas where id = any($1)",
+      [[resumo, filha, marco]],
+    );
+    expect(resta.n).toBe(0);
+  });
+});
