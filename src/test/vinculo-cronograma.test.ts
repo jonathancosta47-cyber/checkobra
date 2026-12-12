@@ -19,7 +19,6 @@ import {
   chavesDaObra,
   classificarVinculos,
   cronogramaAntigo,
-  codigosRecalculados,
   pavimentoDaTarefa,
 } from "@/lib/vinculo-cronograma";
 
@@ -469,38 +468,5 @@ describe("pavimento da tarefa (para mostrar)", () => {
       "pav:3",
     );
     expect(pavimentoDaTarefa({ local_id: "t", nome: "Fachada" }, locais)).toBe("");
-  });
-});
-
-describe("recalcular o código da sequência no Revincular", () => {
-  const sug = ({ nome: n }: { nome: string }) =>
-    /dw.*2\/2/i.test(n) ? "ap.drywall-chapa" : /pint.*2/i.test(n) ? "ap.pintura-2" : "";
-  const l = (id: string, nome: string, extra: Record<string, unknown> = {}) => ({
-    id,
-    nome,
-    tipo: "tarefa",
-    origem: "importacao",
-    pai_id: null as string | null,
-    codigo_sequencia: "ap.pintura-2",
-    chave_manual: false,
-    ...extra,
-  });
-  it("só as importadas sem correção à mão; devolve só o que muda; pavimento puro usa o resumo", () => {
-    const r = codigosRecalculados(
-      [
-        l("dw", "DW (2/2) - 3º PAV"),
-        l("pint", "PINT 2ª DEMÃO - 3º PAV"),
-        l("manual", "DW (2/2)", { chave_manual: true }),
-        l("seq", "DW (2/2)", { origem: "sequencia" }),
-        l("res", "DW (2/2)", { tipo: "resumo", codigo_sequencia: "" }),
-        l("pav", "3º Pavimento", { pai_id: "res", codigo_sequencia: "" }),
-        l("mantem", "Serralheria", { codigo_sequencia: "fac.brises" }), // sem sugestão: fica
-      ],
-      sug,
-    );
-    expect([...r.entries()].sort()).toEqual([
-      ["dw", "ap.drywall-chapa"],
-      ["pav", "ap.drywall-chapa"],
-    ]);
   });
 });

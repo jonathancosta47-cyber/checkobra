@@ -107,7 +107,7 @@ function Revincular() {
     setOcupado(true);
     setErro("");
     try {
-      setR(await revincular(atual.id, ATIVIDADES, { recalcularCodigos: true }));
+      setR(await revincular(atual.id, ATIVIDADES));
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível revincular.");
     } finally {
@@ -119,9 +119,8 @@ function Revincular() {
       <div>
         <h2 className="font-extrabold text-obra-grafite">Revincular {atual.nome}</h2>
         <p className="text-sm text-obra-suave">
-          Recalcula a atividade da sequência (pelos nomes do cronograma), torre e pavimento de cada
-          item e vincula as tarefas do Prazo repetidas. Não mexe no que foi corrigido à mão e
-          avanços nunca são apagados.
+          Recalcula torre, pavimento e atividade de cada item do cronograma e vincula as tarefas do
+          Prazo repetidas. Avanços nunca são apagados.
         </p>
       </div>
       <button
@@ -135,9 +134,8 @@ function Revincular() {
       </button>
       {r && (
         <p role="status" className="text-sm text-obra-grafite">
-          {r.total} tarefas conferidas · {r.codigos} com atividade da sequência corrigida ·{" "}
-          {r.atualizadas} com chave atualizada · {r.fundidas} vinculadas · {r.semChave} sem
-          pavimento ou atividade.
+          {r.total} tarefas conferidas · {r.atualizadas} com chave atualizada · {r.fundidas}{" "}
+          vinculadas · {r.semChave} sem pavimento ou atividade.
         </p>
       )}
       {erro && (

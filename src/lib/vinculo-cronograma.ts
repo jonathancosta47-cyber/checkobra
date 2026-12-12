@@ -7,7 +7,6 @@
 //  • achar tarefas do Prazo que repetem um item do cronograma (para fundir);
 //  • datas reais (primeiro avanço e conclusão).
 
-import { apelidoDe, expandirAbreviacoes } from "./apelidos-atividade";
 import { caminhoDoLocal, type Local } from "./empreendimentos";
 
 // ───────────── texto ─────────────
@@ -152,15 +151,11 @@ export function regrasDe(lista: { tipo: string; de: string; para: string }[]): R
 // Chave da atividade a partir do nome: regra da obra → atividade da sequência com o mesmo nome →
 // nome normalizado sem o pavimento.
 export function chaveAtividade(nome: string, seq: AtividadeSeq[], regras: Regras): string {
-  const bruto = normalizarTexto(nomeSemLocal(nome));
-  if (!bruto) return "";
-  const base = expandirAbreviacoes(bruto); // pint → pintura, dw → drywall… (mesmo dicionário da importação)
-  const r = regras.atividade.get(bruto) ?? regras.atividade.get(base);
+  const base = normalizarTexto(nomeSemLocal(nome));
+  if (!base) return "";
+  const r = regras.atividade.get(base);
   if (r) return r;
-  const apelido = apelidoDe(base);
-  if (apelido === "") return base;
-  if (apelido && seq.some((a) => a.codigo === apelido)) return apelido;
-  const s = seq.find((a) => expandirAbreviacoes(normalizarTexto(a.nome)) === base);
+  const s = seq.find((a) => normalizarTexto(a.nome) === base);
   return s ? s.codigo : base;
 }
 
@@ -487,36 +482,4 @@ export function pavimentoDaTarefa(
         .at(-1)
     : undefined;
   return doLocal ?? chavePavimento(t.nome) ?? "";
-}
-
-// ───────────── recalcular o código da sequência ─────────────
-
-// Novo código da sequência das tarefas que vieram do cronograma (importadas, sem correção à mão),
-// pelo casamento de nomes (sugerir = sugerirAtividade da importação). Quando o nome é só o
-// pavimento ("8º Pavimento" dentro de "Alvenaria"), usa o resumo de cima. Devolve só as que mudam;
-// se o casamento não achar atividade, a tarefa fica com o código que já tinha.
-export function codigosRecalculados<
-  L extends Pick<
-    LinhaParaVinculo,
-    "id" | "nome" | "tipo" | "origem" | "pai_id" | "codigo_sequencia" | "chave_manual"
-  >,
->(linhas: L[], sugerir: (l: L) => string): Map<string, string> {
-  const porId = new Map(linhas.map((l) => [l.id, l]));
-  const saida = new Map<string, string>();
-  for (const l of linhas) {
-    if (l.tipo === "resumo" || l.origem !== "importacao" || l.chave_manual) continue;
-    let novo = normalizarTexto(nomeSemLocal(l.nome)) ? sugerir(l) : "";
-    if (!novo && !normalizarTexto(nomeSemLocal(l.nome)))
-      for (let p = l.pai_id ? porId.get(l.pai_id) : undefined, i = 0; p && i < 8; i++) {
-        if (normalizarTexto(nomeSemLocal(p.nome))) {
-          novo = sugerir(p);
-          break;
-        }
-        p = p.pai_id ? porId.get(p.pai_id) : undefined;
-      }
-    if (!novo && !normalizarTexto(nomeSemLocal(l.nome))) novo = sugerir(l); // "COBERTURA" etc.
-    // o casamento novo não achou nada: mantém o código que já tinha (não perde o que estava certo)
-    if (novo && novo !== l.codigo_sequencia) saida.set(l.id, novo);
-  }
-  return saida;
 }

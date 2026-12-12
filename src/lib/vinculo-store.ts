@@ -5,11 +5,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { caminhoDoLocal, type Local } from "./empreendimentos";
 import { listarLocais } from "./empreendimentos-store";
 import { emLotes } from "./importar-cronograma";
-import { sugerirAtividade } from "./importar-cronograma";
 import { atividade as atividadeDoCatalogo } from "./sequenciamento";
 import {
   chavesDaObra,
-  codigosRecalculados,
   itemDoCronograma,
   paresParaFundir,
   regrasDe,
@@ -156,8 +154,6 @@ export interface ResultadoRevincular {
   atualizadas: number;
   fundidas: number;
   semChave: number;
-  codigos: number; // tarefas com o código da sequência recalculado
-  novosCodigos: Map<string, number>; // código novo → quantas tarefas foram para ele
 }
 
 // Recalcula as chaves da obra inteira, grava as que mudaram e funde as tarefas do Prazo que
@@ -165,36 +161,13 @@ export interface ResultadoRevincular {
 export async function revincular(
   empreendimentoId: string,
   seq: AtividadeSeq[],
-  // recalcularCodigos: refaz o código da sequência das tarefas importadas pelo casamento de nomes
-  // (botão "Revincular"); depois da importação não, para não desfazer o que foi escolhido nela
-  o: { fundir?: boolean; recalcularCodigos?: boolean } = {},
+  o: { fundir?: boolean } = {},
 ): Promise<ResultadoRevincular> {
   const [linhas, locais, regras] = await Promise.all([
     linhasDaObra(empreendimentoId),
     listarLocais([empreendimentoId]),
     listarRegras(empreendimentoId),
   ]);
-  const novosCodigos = new Map<string, number>();
-  let codigos = 0;
-  if (o.recalcularCodigos) {
-    const porId = new Map(linhas.map((l) => [l.id, l]));
-    const mudar = codigosRecalculados(linhas, (l) => sugerirAtividade(l.nome, l.agrupador));
-    const grupos = new Map<string, string[]>();
-    for (const [id, cod] of mudar) grupos.set(cod, [...(grupos.get(cod) ?? []), id]);
-    for (const [cod, ids] of grupos)
-      for (const lote of emLotes(ids, 150)) {
-        const { error } = await supabase
-          .from("lp_tarefas")
-          .update({ codigo_sequencia: cod })
-          .in("id", lote);
-        falhou(error);
-      }
-    for (const [id, cod] of mudar) {
-      porId.get(id)!.codigo_sequencia = cod;
-      novosCodigos.set(cod, (novosCodigos.get(cod) ?? 0) + 1);
-    }
-    codigos = mudar.size;
-  }
   const chaves = chavesDaObra(linhas, caminhos(locais), seq, regrasDe(regras));
   const atualizadas = await gravarChaves(linhas, chaves);
   let fundidas = 0;
@@ -223,7 +196,7 @@ export async function revincular(
     }
   }
   const semChave = [...chaves.values()].filter((c) => !c.pavimento || !c.atividade).length;
-  return { total: chaves.size, atualizadas, fundidas, semChave, codigos, novosCodigos };
+  return { total: chaves.size, atualizadas, fundidas, semChave };
 }
 
 export async function idsComAvanco(empreendimentoId: string): Promise<Set<string>> {
