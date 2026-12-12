@@ -16,10 +16,13 @@ import { usePerfil } from "@/components/PerfilContext";
 import { LegendaGV, MatrizGestaoVista } from "@/components/gestao-vista/MatrizGestaoVista";
 import { ESTILO_STATUS } from "@/components/gestao-vista/estilo-status";
 import { useAtualizacao, useAutoRolagem } from "@/components/gestao-vista/useModoTv";
+import { OrdemColunas } from "@/components/gestao-vista/OrdemColunas";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
 import {
   contarStatusGV,
+  FRENTE_PADRAO,
+  FRENTE_SEM,
   dataGV,
   montarMatriz,
   pctGV,
@@ -31,6 +34,8 @@ import {
 } from "@/lib/gestao-vista";
 import {
   carregarGestaoVista,
+  lerOrdemColunas,
+  salvarOrdemColunas,
   criarLinkTv,
   listarLinksTv,
   revogarLinkTv,
@@ -56,6 +61,7 @@ function Page() {
   );
 }
 
+const PADRAO = "_padrao"; // valor do filtro: Apartamento + fora da sequência
 const SEQ = () => ATIVIDADES.map((a) => ({ codigo: a.codigo, nome: a.nome, frente: a.frente }));
 
 function GestaoVista({ emp }: { emp: Empreendimento }) {
@@ -64,7 +70,9 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
   const [itens, setItens] = useState<ItemGV[] | null>(null);
   const [erro, setErro] = useState("");
   const [torre, setTorre] = useState("*");
-  const [frente, setFrente] = useState("");
+  // padrão: frente Apartamento (por pavimento) + atividades fora da sequência
+  const [frente, setFrente] = useState(PADRAO);
+  const [ordemObra, setOrdemObra] = useState<string[]>([]);
   const [opcoes, setOpcoes] = useState<OpcoesGV>({
     termino: false,
     inicioReal: false,
@@ -91,6 +99,11 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
       .catch(() => setErro("Não foi possível carregar. Verifique a internet."));
   }, [emp.id, seq]);
   useEffect(carregar, [carregar]);
+  useEffect(() => {
+    lerOrdemColunas(emp.id)
+      .then(setOrdemObra)
+      .catch(() => setOrdemObra([]));
+  }, [emp.id]);
   useAtualizacao(tv, carregar);
   useAutoRolagem(caixa, tv);
 
@@ -118,11 +131,21 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
         hoje,
         sequencia: seq,
         torre,
-        ...(frente ? { frente } : {}),
+        ordem: ordemObra,
+        ...(frente === PADRAO
+          ? { frente: FRENTE_PADRAO, incluirSemFrente: true }
+          : frente
+            ? { frente }
+            : {}),
       }),
-    [itens, hoje, seq, torre, frente],
+    [itens, hoje, seq, torre, frente, ordemObra],
   );
   const contagem = useMemo(() => contarStatusGV(matriz), [matriz]);
+  // todas as colunas da obra (sem filtro de frente/torre), para reordenar
+  const todasColunas = useMemo(
+    () => montarMatriz(itens ?? [], { hoje, sequencia: seq, torre: "*", ordem: ordemObra }).colunas,
+    [itens, hoje, seq, ordemObra],
+  );
   const semChave = (itens ?? []).filter((i) => !i.pavimento || !i.atividade).length;
   const nomeTorre = torre === "*" ? "" : torre ? rotuloTorre(torre) : "Sem torre";
 
@@ -212,12 +235,14 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
                   value={frente}
                   onChange={(e) => setFrente(e.target.value)}
                 >
-                  <option value="">Todas</option>
+                  <option value={PADRAO}>Apartamento + fora da sequência</option>
+                  <option value="">Todas as frentes</option>
                   {matriz.frentes.map((f) => (
                     <option key={f} value={f}>
                       {nomeFrente(f)}
                     </option>
                   ))}
+                  <option value={FRENTE_SEM}>Fora da sequência</option>
                 </select>
               </label>
             )}
@@ -289,7 +314,7 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
         <div className="obra-card space-y-2 p-4 text-sm text-obra-suave">
           <p>
             Nenhum item do cronograma com pavimento e atividade
-            {torre !== "*" || frente ? " neste filtro" : ""}.
+            {torre !== "*" || frente !== PADRAO ? " neste filtro" : " na frente Apartamento"}.
           </p>
           {gerencia(perfil.papel) && (
             <p className="flex flex-wrap gap-3">
@@ -325,6 +350,16 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
         </div>
       )}
 
+      {!tv && gerencia(perfil.papel) && itens && (
+        <OrdemColunas
+          colunas={todasColunas}
+          personalizada={ordemObra.length > 0}
+          onSalvar={async (ordem) => {
+            await salvarOrdemColunas(emp.id, ordem);
+            setOrdemObra(ordem);
+          }}
+        />
+      )}
       {!tv && gerencia(perfil.papel) && <LinksTv emp={emp} torres={matriz.torres} />}
 
       {celula && <ResumoCelula celula={celula} hoje={hoje} onFechar={() => setCelula(null)} />}

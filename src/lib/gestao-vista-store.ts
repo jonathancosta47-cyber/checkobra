@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { listarLocais } from "./empreendimentos-store";
 import type { ItemGV } from "./gestao-vista";
-import { catalogoPadrao, ordenarCatalogo } from "./sequenciamento";
+import { catalogoPadrao, ordemDaSequencia, type Catalogo } from "./sequenciamento";
 import { chavesDaObra, datasReais, regrasDe, type AtividadeSeq } from "./vinculo-cronograma";
 import {
   caminhos,
@@ -97,6 +97,30 @@ async function linhaDeBaseRecente(empreendimentoId: string) {
   return m;
 }
 
+// ───────────── ordem das colunas da obra ─────────────
+
+// [] = padrão (ordem do sequenciamento executivo).
+export async function lerOrdemColunas(empreendimentoId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("lp_configuracoes")
+    .select("gv_ordem_colunas")
+    .eq("empreendimento_id", empreendimentoId)
+    .maybeSingle();
+  falhou(error);
+  const v = data?.gv_ordem_colunas;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+export async function salvarOrdemColunas(empreendimentoId: string, ordem: string[]) {
+  const { error } = await supabase
+    .from("lp_configuracoes")
+    .upsert(
+      { empreendimento_id: empreendimentoId, gv_ordem_colunas: ordem },
+      { onConflict: "empreendimento_id" },
+    );
+  falhou(error);
+}
+
 // ───────────── links de TV ─────────────
 
 export async function listarLinksTv(empreendimentoId: string): Promise<LinkTv[]> {
@@ -144,6 +168,7 @@ export interface DadosTv {
   torre: string;
   nome: string;
   geradoEm: string;
+  ordemColunas: string[];
   sequencia: AtividadeSeq[];
   itens: ItemGV[];
 }
@@ -159,7 +184,14 @@ export async function dadosDaTv(token: string): Promise<DadosTv | null> {
     torre: string;
     nome: string;
     gerado_em: string;
-    sequencia: { codigo: string; nome: string; frente: string }[];
+    ordem_colunas?: unknown;
+    sequencia: {
+      codigo: string;
+      nome: string;
+      frente: string;
+      frente_ordem?: number;
+      depende?: string[];
+    }[];
     itens: {
       id: string;
       nome: string;
@@ -177,19 +209,48 @@ export async function dadosDaTv(token: string): Promise<DadosTv | null> {
       base_fim: string | null;
     }[];
   };
-  const sequencia = d.sequencia.length
-    ? d.sequencia
-    : ordenarCatalogo(catalogoPadrao()).atividades.map((a) => ({
-        codigo: a.codigo,
-        nome: a.nome,
-        frente: a.frente,
-      }));
+  // mesma ordem de execução do app: o catálogo da empresa (ou o padrão) pela ordemDaSequencia
+  const cat: Catalogo = d.sequencia.length
+    ? {
+        frentes: [
+          ...new Map(d.sequencia.map((a) => [a.frente, a.frente_ordem ?? 0])).entries(),
+        ].map(([id, ordem]) => ({
+          id,
+          nome: id,
+          descricao: "",
+          porPavimento: false,
+          ordem,
+          ativo: true,
+        })),
+        atividades: d.sequencia.map((a, k) => ({
+          codigo: a.codigo,
+          frente: a.frente,
+          nome: a.nome,
+          depende: a.depende ?? [],
+          dias: 1,
+          ordem: k,
+          ativo: true,
+        })),
+      }
+    : catalogoPadrao();
+  let pos: Map<string, number>;
+  try {
+    pos = ordemDaSequencia(cat);
+  } catch {
+    pos = new Map(cat.atividades.map((a, k) => [a.codigo, k]));
+  }
+  const sequencia = [...cat.atividades]
+    .sort((a, b) => (pos.get(a.codigo) ?? 1e9) - (pos.get(b.codigo) ?? 1e9))
+    .map((a) => ({ codigo: a.codigo, nome: a.nome, frente: a.frente }));
   return {
     empresa: d.empresa,
     empreendimento: d.empreendimento,
     torre: d.torre,
     nome: d.nome,
     geradoEm: d.gerado_em,
+    ordemColunas: Array.isArray(d.ordem_colunas)
+      ? d.ordem_colunas.filter((x): x is string => typeof x === "string")
+      : [],
     sequencia,
     itens: d.itens.map((i) => ({
       id: i.id,

@@ -2,6 +2,8 @@
 // tarefas da semana, lookahead das 3 semanas seguintes, restrições pendentes, PPC e causas.
 // Só monta os dados; o desenho do PDF fica em plano-semanal-pdf.ts.
 import { posicaoNaSequencia } from "./sequenciamento";
+import { alturaParaOrdem } from "./last-planner";
+import { pavimentoDaTarefa } from "./vinculo-cronograma";
 import { caminhoDoLocal, nomeDoCaminho, type Local } from "./empreendimentos";
 import { antecessorasDaTarefa, type Antecessora } from "./programacao-sequencia";
 import {
@@ -38,6 +40,7 @@ export interface LinhaTarefa {
   agrupador: string;
   tarefa: string;
   local: string;
+  pavimento: string; // chave do pavimento ("" = não se sabe), para a ordem de execução
   empreiteiro: string;
   inicio: string;
   termino: string;
@@ -103,6 +106,7 @@ function porAgrupadorEInicio(a: LinhaTarefa, b: LinhaTarefa) {
   const gb = b.agrupador === SEM_AGRUPADOR ? "￿" : b.agrupador;
   return (
     posicaoNaSequencia(a.codigo) - posicaoNaSequencia(b.codigo) ||
+    alturaParaOrdem(a.pavimento) - alturaParaOrdem(b.pavimento) || // obra sobe: de baixo para cima
     ga.localeCompare(gb, "pt-BR") ||
     a.inicio.localeCompare(b.inicio) ||
     a.tarefa.localeCompare(b.tarefa, "pt-BR")
@@ -124,6 +128,7 @@ export function montarPlanoSemanal(d: DadosPlano, semana: string, hoje: string):
     agrupador: t.agrupador.trim() || SEM_AGRUPADOR,
     tarefa: t.nome,
     local: nomeLocal(t.local_id),
+    pavimento: pavimentoDaTarefa(t, d.locais),
     empreiteiro: (t.empreiteiro_id && empreiteiros.get(t.empreiteiro_id)) || "—",
     inicio: t.inicio,
     termino: t.termino,

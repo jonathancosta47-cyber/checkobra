@@ -1,7 +1,8 @@
 // Linhas do Gantt (EAP): resumos reais (pai_id) e, para quem não tem pai, um grupo por frente
 // (agrupador), numeração estilo MS Project, antecessoras em texto, status do Last Planner,
 // caminho crítico, linha de base e filtros. Só lógica, sem tela e sem banco.
-import { statusDaTarefa, type StatusTarefa } from "./last-planner";
+import { ordemDeExecucao, statusDaTarefa, type StatusTarefa } from "./last-planner";
+import { posicaoNaSequencia } from "./sequenciamento";
 import {
   duracaoUtil,
   resumos,
@@ -30,6 +31,7 @@ export interface TarefaBase {
   empreiteiro_id?: string | null;
   concluida_em?: string | null;
   pavimento?: string; // chave do pavimento (lote): "pav:12", "terreo"…
+  codigo_sequencia?: string;
 }
 
 export interface DepBase {
@@ -90,10 +92,18 @@ export const filtroCronoAtivo = (f: FiltroCrono) =>
 export const responsavelDe = (t: Pick<TarefaBase, "responsavel_nome">) =>
   (t.responsavel_nome ?? "").trim();
 
-const porOrdem = (a: TarefaBase, b: TarefaBase) =>
+const porEap = (a: TarefaBase, b: TarefaBase) =>
   (a.ordem_eap ?? Number.MAX_SAFE_INTEGER) - (b.ordem_eap ?? Number.MAX_SAFE_INTEGER) ||
   a.inicio.localeCompare(b.inicio) ||
   a.nome.localeCompare(b.nome, "pt-BR");
+// sequência executiva → pavimento (de baixo para cima) → início (a mesma do resto do app)
+const porSequencia = ordemDeExecucao<TarefaBase>(
+  (t) => t.codigo_sequencia,
+  (t) => t.pavimento ?? "",
+);
+// A obra tem EAP (importada do MS Project)? Então a ordem padrão é a da EAP.
+export const temEap = (ts: Pick<TarefaBase, "tipo" | "ordem_eap">[]) =>
+  ts.some((t) => t.tipo === "resumo" || t.ordem_eap !== null);
 
 export function montarLinhas(
   tarefas: TarefaBase[],
@@ -105,8 +115,13 @@ export function montarLinhas(
     base?: Map<string, { inicio: string; fim: string }> | null | undefined;
     filtro?: FiltroCrono | undefined;
     reais?: Map<string, string> | undefined; // início real (primeiro avanço) por tarefa
+    // "eap": a da EAP (MS Project); "sequencia": a do sequenciamento executivo.
+    // Sem informar: EAP se a obra tiver, senão sequência.
+    ordem?: "eap" | "sequencia" | undefined;
   },
 ): LinhaGantt[] {
+  const pelaSequencia = (o.ordem ?? (temEap(tarefas) ? "eap" : "sequencia")) === "sequencia";
+  const porOrdem = pelaSequencia ? porSequencia : porEap;
   const f = o.filtro ?? {};
   const termo = semAcento(f.q?.trim() ?? "");
   const ids = new Set(tarefas.map((t) => t.id));
@@ -121,6 +136,15 @@ export function montarLinhas(
     } else raiz.push(t);
   }
   const agregados = resumos(tarefas);
+  // posição na sequência de um bloco (a atividade mais cedo dele, descendo pela EAP)
+  const posicaoMinima = (ts: TarefaBase[]): number =>
+    Math.min(
+      ...ts.map((t) =>
+        t.tipo === "resumo" && filhos.get(t.id)?.length
+          ? posicaoMinima(filhos.get(t.id)!)
+          : posicaoNaSequencia(t.codigo_sequencia),
+      ),
+    );
 
   // filtro (as folhas que passam; resumos e grupos aparecem se algum descendente passar)
   const passa = (t: TarefaBase) => {
@@ -250,14 +274,16 @@ export function montarLinhas(
   // ordem: resumos/avulsas da raiz e grupos por frente, pela data de início
   const blocos: { inicio: string; render: () => void }[] = [
     ...raiz.map((t) => ({
+      posicao: pelaSequencia ? posicaoMinima([t]) : 0,
       inicio: (agregados.get(t.id) ?? t).inicio,
       render: () => void no(t, 0, null),
     })),
     ...[...grupos.entries()].map(([nome, ts]) => ({
+      posicao: pelaSequencia ? posicaoMinima(ts) : 0,
       inicio: ts.reduce((m, t) => (t.inicio < m ? t.inicio : m), ts[0]!.inicio),
       render: () => grupo(nome, ts),
     })),
-  ].sort((a, b) => a.inicio.localeCompare(b.inicio));
+  ].sort((a, b) => a.posicao - b.posicao || a.inicio.localeCompare(b.inicio));
   for (const b of blocos) b.render();
 
   // pavimento do resumo/grupo: o mesmo de todas as linhas abaixo (de baixo para cima)

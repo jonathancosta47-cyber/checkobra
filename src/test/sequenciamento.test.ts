@@ -9,6 +9,7 @@ import {
 } from "@/lib/sequenciamento-padrao";
 import {
   antecessorasDaTarefa,
+  defasagensDaNota,
   gerarProgramacao,
   liberadaPelaSequencia,
   resumoProgramacao,
@@ -173,5 +174,54 @@ describe("antecessoras de uma tarefa programada", () => {
   });
   it("tarefa avulsa não tem antecessoras", () => {
     expect(antecessorasDaTarefa({ codigo_sequencia: "", local_id: null }, todas)).toEqual([]);
+  });
+});
+
+describe("defasagem entre pavimentos das notas do fluxograma", () => {
+  const pavs = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, nome: `${n}º pavimento` }));
+  it("encunhamento anda 2 pavimentos abaixo da alvenaria", () => {
+    const ts = gerarProgramacao({
+      codigos: ["ap.alvenaria", "ap.encunhamento"],
+      locais: pavs,
+      inicio: "2027-01-04",
+      defasagem: 7,
+    });
+    const fimAlv = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.alvenaria" && t.localId === p)!.termino;
+    const iniEnc = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.encunhamento" && t.localId === p)!.inicio;
+    expect(iniEnc("p1") > fimAlv("p3")).toBe(true); // 1º espera a alvenaria do 3º
+    expect(iniEnc("p3") > fimAlv("p4")).toBe(true); // perto do topo: espera o último
+  });
+  it("impermeabilização espera a distribuição do teto do pavimento acima", () => {
+    expect([...defasagensDaNota(atividade("ap.imperm-umida")!).entries()]).toEqual([
+      ["ap.distrib-hidross-teto", 1],
+    ]);
+    expect([...defasagensDaNota(atividade("ap.encunhamento")!).entries()]).toEqual([
+      ["ap.alvenaria", 2],
+    ]);
+    // "Pavimento abaixo": a aranha de ralo espera o contrapiso do pavimento de cima
+    expect([...defasagensDaNota(atividade("ap.ralos")!).entries()]).toEqual([
+      ["ap.contrapiso-umida", 1],
+    ]);
+  });
+});
+
+describe("aranha de ralo", () => {
+  it("espera o contrapiso da área úmida do pavimento de cima", () => {
+    const pavs = [1, 2, 3].map((n) => ({ id: `p${n}`, nome: `${n}º pavimento` }));
+    const ts = gerarProgramacao({
+      codigos: ["ap.contrapiso-umida", "ap.ralos"],
+      locais: pavs,
+      inicio: "2027-01-04",
+      defasagem: 7,
+    });
+    const fimContrapiso = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.contrapiso-umida" && t.localId === p)!.termino;
+    const iniRalos = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.ralos" && t.localId === p)!.inicio;
+    expect(iniRalos("p1") > fimContrapiso("p2")).toBe(true);
+    expect(iniRalos("p2") > fimContrapiso("p3")).toBe(true);
+    expect(iniRalos("p3") > fimContrapiso("p3")).toBe(true); // último: o próprio pavimento
   });
 });

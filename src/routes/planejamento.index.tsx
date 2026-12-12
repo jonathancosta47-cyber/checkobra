@@ -251,10 +251,17 @@ function ListaTarefas({
   const [periodo, setPeriodo] = useState<Periodo>("proximas");
   const [status, setStatus] = useState<StatusTarefa | "todos">("todos");
   const [agrupador, setAgrupador] = useState("");
-  const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje, ordemLocal);
   const pavimentos = useMemo(
     () => new Map(dados.tarefas.map((t) => [t.id, pavimentoDaTarefa(t, locais)])),
     [dados.tarefas, locais],
+  );
+  // ordem de execução: sequência → pavimento (de baixo para cima) → local → início
+  const lista = filtrarTarefas(
+    dados.tarefas,
+    { q, periodo, status, agrupador },
+    hoje,
+    ordemLocal,
+    (t) => pavimentos.get(t.id) ?? "",
   );
   const pendentes = new Map<string, number>();
   for (const r of dados.restricoes)

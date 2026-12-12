@@ -70,6 +70,39 @@ export function ordenarCatalogo(c: Catalogo): Catalogo {
   return { frentes, atividades };
 }
 
+// Ordem única de execução (regra do CheckObra): frentes na ordem do catálogo e, dentro da frente,
+// ordem topológica pelas antecessoras da própria frente (a antecessora sempre antes); empate →
+// ordem em que aparece no catálogo. Antecessora de outra frente não mexe na ordem da frente.
+// Ciclo → erro (com as atividades envolvidas).
+export function ordemDaSequencia(c: Catalogo): Map<string, number> {
+  const { frentes, atividades } = ordenarCatalogo(c);
+  const pos = new Map<string, number>();
+  const frentesIds = [...frentes.map((f) => f.id)];
+  for (const a of atividades) if (!frentesIds.includes(a.frente)) frentesIds.push(a.frente);
+  for (const f of frentesIds) {
+    const daFrente = atividades.filter((a) => a.frente === f);
+    const ids = new Set(daFrente.map((a) => a.codigo));
+    const faltam = new Map(
+      daFrente.map((a) => [
+        a.codigo,
+        new Set(a.depende.filter((d) => ids.has(d) && d !== a.codigo)),
+      ]),
+    );
+    const restantes = [...daFrente];
+    while (restantes.length) {
+      const i = restantes.findIndex((a) => faltam.get(a.codigo)!.size === 0);
+      if (i < 0)
+        throw new Error(
+          `Ciclo no sequenciamento (${f}): ${restantes.map((a) => a.codigo).join(", ")}`,
+        );
+      const [a] = restantes.splice(i, 1);
+      pos.set(a!.codigo, pos.size);
+      for (const r of restantes) faltam.get(r.codigo)!.delete(a!.codigo);
+    }
+  }
+  return pos;
+}
+
 // null = volta para o padrão TH.
 export function definirCatalogo(c: Catalogo | null) {
   personalizado = !!c;
@@ -86,7 +119,15 @@ export function definirCatalogo(c: Catalogo | null) {
   for (const a of catalogoPadrao().atividades)
     if (!TODAS.has(a.codigo)) TODAS.set(a.codigo, { ...a, ativo: false });
   TODAS_FRENTES = new Map([...catalogoPadrao().frentes, ...frentes].map((f) => [f.id, f]));
-  POSICAO = new Map(atividades.map((a, k) => [a.codigo, k]));
+  try {
+    POSICAO = ordemDaSequencia({ frentes, atividades });
+  } catch {
+    // catálogo da empresa com ciclo: fica a ordem em que foi cadastrado
+    POSICAO = new Map(atividades.map((a, k) => [a.codigo, k]));
+  }
+  // a lista em uso também segue a ordem de execução
+  const p = POSICAO;
+  ATIVIDADES.sort((a, b) => (p.get(a.codigo) ?? 1e9) - (p.get(b.codigo) ?? 1e9));
 }
 definirCatalogo(null);
 

@@ -26,6 +26,7 @@ import {
 import {
   filtroCronoAtivo,
   montarLinhas,
+  temEap,
   responsavelDe,
   type FiltroCrono,
 } from "@/lib/cronograma-gantt";
@@ -141,10 +142,15 @@ export default function AbaCronograma({
       return { ...t, pavimento: pavimentoDaTarefa(t, locais) };
     });
   }, [dados, locais]);
+  // ordem da grade: a da EAP quando a obra tem (MS Project); senão a da sequência executiva
+  const comEap = useMemo(() => temEap(tarefas), [tarefas]);
+  const [pelaSequencia, setPelaSequencia] = useState(false);
+  const ordem: "eap" | "sequencia" = comEap && !pelaSequencia ? "eap" : "sequencia";
   const linhas = useMemo(
     () =>
       dados && cal
         ? montarLinhas(tarefas, dados.dependencias, cal, {
+            ordem,
             hoje,
             analise,
             base,
@@ -152,7 +158,7 @@ export default function AbaCronograma({
             reais: dados.inicioReal,
           })
         : [],
-    [dados, tarefas, cal, hoje, analise, base, filtro],
+    [dados, tarefas, cal, hoje, analise, base, filtro, ordem],
   );
   const visiveis = useMemo(() => {
     // esconde os filhos dos resumos/grupos recolhidos
@@ -394,6 +400,11 @@ export default function AbaCronograma({
           <Botao ativo={mostrarPav} onClick={alternarPav}>
             Coluna Pavimento
           </Botao>
+          {comEap && (
+            <Botao ativo={pelaSequencia} onClick={() => setPelaSequencia((v) => !v)}>
+              Ordenar pela sequência executiva
+            </Botao>
+          )}
           {dados.linhasBase.length > 0 && (
             <label className="min-w-0">
               <span className="sr-only">Linha de base</span>

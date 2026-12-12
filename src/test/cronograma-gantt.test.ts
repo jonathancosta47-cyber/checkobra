@@ -141,3 +141,20 @@ describe("pavimento (lote) no Gantt", () => {
     expect(ls[0]!.pavimento).toBe("pav:2");
   });
 });
+
+describe("ordem da grade do Cronograma", () => {
+  const sem = [
+    t("p", "Pintura 2ª", "2026-12-01", "2026-12-02", { codigo_sequencia: "ap.pintura-2" }),
+    t("e", "Estrutura", "2026-12-10", "2026-12-11", { codigo_sequencia: "ap.estrutura" }),
+  ];
+  it("sem EAP: pela sequência executiva", () => {
+    expect(montarLinhas(sem, [], CAL, { hoje: HOJE }).map((l) => l.id)).toEqual(["e", "p"]);
+  });
+  it("com EAP: a da EAP, e pela sequência quando pedir", () => {
+    const comEap = sem.map((x, k) => ({ ...x, ordem_eap: k + 1 }));
+    expect(montarLinhas(comEap, [], CAL, { hoje: HOJE }).map((l) => l.id)).toEqual(["p", "e"]);
+    expect(
+      montarLinhas(comEap, [], CAL, { hoje: HOJE, ordem: "sequencia" }).map((l) => l.id),
+    ).toEqual(["e", "p"]);
+  });
+});

@@ -4,7 +4,8 @@
 import type { Database } from "@/integrations/supabase/types";
 
 type Tabelas = Database["public"]["Tables"];
-import { compararPorSequencia } from "./sequenciamento";
+import { compararPorSequencia, posicaoNaSequencia } from "./sequenciamento";
+import { alturaPavimento } from "./vinculo-cronograma";
 
 export type Tarefa = Pick<
   Tabelas["lp_tarefas"]["Row"],
@@ -193,13 +194,16 @@ export function porGrupo(ts: Tarefa[], chave: "agrupador" | "pacote", hoje: stri
       executado: ponderado(lista, (t) => t.executado),
       status: contarStatus(lista, hoje),
       total: lista.length,
+      posicao: Math.min(...lista.map((t) => posicaoNaSequencia(t.codigo_sequencia))),
     }))
     .sort(
       (a, b) =>
+        a.posicao - b.posicao || // ordem do sequenciamento (a atividade mais cedo do grupo)
         b.previsto - a.previsto ||
         b.executado - a.executado ||
         a.grupo.localeCompare(b.grupo, "pt-BR"),
-    );
+    )
+    .map(({ posicao: _p, ...g }) => g);
 }
 
 // ───────────── PPC e causas ─────────────
@@ -394,6 +398,7 @@ export function filtrarTarefas(
   f: { q?: string; status?: StatusTarefa | "todos"; agrupador?: string; periodo?: Periodo },
   hoje: string,
   ordemLocal?: Map<string, number>,
+  pavimentoDe?: (t: Tarefa) => string, // desempate pelo pavimento, de baixo para cima
 ) {
   const intervalo = f.periodo ? intervaloDoPeriodo(f.periodo, hoje) : null;
   const q = f.q ? semAcento(f.q.trim()) : "";
@@ -409,6 +414,7 @@ export function filtrarTarefas(
       compararPorSequencia(
         (t) => t.codigo_sequencia,
         (a, b) =>
+          (pavimentoDe ? alturaParaOrdem(pavimentoDe(a)) - alturaParaOrdem(pavimentoDe(b)) : 0) ||
           (ordemLocal
             ? (ordemLocal.get(a.local_id ?? "") ?? 1e9) - (ordemLocal.get(b.local_id ?? "") ?? 1e9)
             : 0) ||
@@ -418,6 +424,29 @@ export function filtrarTarefas(
       ),
     );
 }
+
+// Pavimento para ordenar a execução: de baixo para cima (Subsolo, Térreo, 1º…); sem pavimento no fim.
+export const alturaParaOrdem = (pavimento: string) =>
+  pavimento ? alturaPavimento(pavimento) : Number.MAX_SAFE_INTEGER;
+
+// Ordem de execução única (tela e PDF): sequência executiva → pavimento (de baixo para cima) →
+// início → término → nome (natural: "1/2" antes de "2/2").
+export const ordemDeExecucao = <
+  T extends { inicio: string; termino?: string; nome?: string; tarefa?: string },
+>(
+  codigoDe: (t: T) => string | null | undefined,
+  pavimentoDe: (t: T) => string = () => "",
+) =>
+  compararPorSequencia<T>(
+    codigoDe,
+    (a, b) =>
+      alturaParaOrdem(pavimentoDe(a)) - alturaParaOrdem(pavimentoDe(b)) ||
+      a.inicio.localeCompare(b.inicio) ||
+      (a.termino ?? "").localeCompare(b.termino ?? "") ||
+      (a.nome ?? a.tarefa ?? "").localeCompare(b.nome ?? b.tarefa ?? "", "pt-BR", {
+        numeric: true,
+      }),
+  );
 
 export const agrupadores = (ts: Tarefa[]) =>
   [...new Set(ts.map((t) => t.agrupador.trim()).filter(Boolean))].sort((a, b) =>

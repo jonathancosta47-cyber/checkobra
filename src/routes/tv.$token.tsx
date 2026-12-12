@@ -39,7 +39,14 @@ function Page() {
   useAtualizacao(true, carregar);
   useAutoRolagem(caixa, !!d);
   const matriz = useMemo(
-    () => (d ? montarMatriz(d.itens, { hoje: hojeLocal(), sequencia: d.sequencia }) : null),
+    () =>
+      d
+        ? montarMatriz(d.itens, {
+            hoje: hojeLocal(),
+            sequencia: d.sequencia,
+            ordem: d.ordemColunas,
+          })
+        : null,
     [d],
   );
 

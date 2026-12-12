@@ -2259,6 +2259,7 @@ export type Database = {
         Row: {
           empreendimento_id: string;
           empresa_id: string;
+          gv_ordem_colunas: NonNullable<Json>;
           orcamento_peso_id: string | null;
           pesos_anteriores: NonNullable<Json>;
           pesos_aplicados_em: string | null;
@@ -2268,6 +2269,7 @@ export type Database = {
         Insert: {
           empreendimento_id: string;
           empresa_id?: string;
+          gv_ordem_colunas?: NonNullable<Json>;
           orcamento_peso_id?: string | null;
           pesos_anteriores?: NonNullable<Json>;
           pesos_aplicados_em?: string | null;
@@ -2276,6 +2278,7 @@ export type Database = {
         Update: {
           empreendimento_id?: string;
           empresa_id?: string;
+          gv_ordem_colunas?: NonNullable<Json>;
           orcamento_peso_id?: string | null;
           pesos_anteriores?: NonNullable<Json>;
           pesos_aplicados_em?: string | null;

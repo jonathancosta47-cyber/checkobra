@@ -8,6 +8,7 @@ import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr } from "@/lib/last-planner";
 import { ATIVIDADES } from "@/lib/sequenciamento";
+import { sugerirAtividade } from "@/lib/importar-cronograma";
 import {
   chavePavimento,
   chaveTorre,
@@ -138,9 +139,9 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
           disabled={!!ocupado}
           onClick={() =>
             void agir("Revinculando…", async () => {
-              const r = await revincular(emp.id, ATIVIDADES);
+              const r = await revincular(emp.id, ATIVIDADES, { recalcularCodigos: true });
               setMsg(
-                `${r.atualizadas} chaves atualizadas · ${r.fundidas} tarefas vinculadas · ${r.semChave} sem pavimento ou atividade.`,
+                `${r.codigos} com atividade da sequência corrigida · ${r.atualizadas} chaves atualizadas · ${r.fundidas} tarefas vinculadas · ${r.semChave} sem pavimento ou atividade.`,
               );
             })
           }
@@ -224,6 +225,7 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
                       {l.chave_manual && <Etiqueta tom="aberta">Corrigido à mão</Etiqueta>}
                       {l.fora_do_cronograma_em && <Etiqueta tom="nc">Sem vínculo</Etiqueta>}
                     </div>
+                    <Sugerida linha={l} />
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -341,15 +343,15 @@ function Corrigir({
   const chaveT = torre.trim() ? (chaveTorre(torre) ?? normalizarTexto(torre)) : "";
   const deAtividade = normalizarTexto(nomeSemLocal(linha.nome));
   const salvar = () => {
-    if (!chavePav || !atv) return;
+    if (!atv || (pav.trim() && !chavePav)) return;
     const regras: { tipo: "atividade" | "pavimento"; de: string; para: string }[] = [];
     if (lembrar) {
       if (deAtividade && atv !== linha.atividade_chave)
         regras.push({ tipo: "atividade", de: deAtividade, para: atv });
-      if (chavePav !== linha.pavimento && !chavePavimento(linha.nome))
+      if (chavePav && chavePav !== linha.pavimento && !chavePavimento(linha.nome))
         regras.push({ tipo: "pavimento", de: normalizarTexto(linha.nome), para: chavePav });
     }
-    void onSalvar({ torre: chaveT, pavimento: chavePav, atividade: atv }, regras);
+    void onSalvar({ torre: chaveT, pavimento: chavePav ?? "", atividade: atv }, regras);
   };
   return (
     <div className="space-y-2 rounded-2xl bg-obra-fundo p-3">
@@ -361,8 +363,12 @@ function Corrigir({
           onChange={(e) => setPav(e.target.value)}
           placeholder="Ex.: 12, Térreo, Subsolo 1, Cobertura"
         />
-        <span className={`text-xs ${chavePav ? "text-obra-ok" : "text-obra-nc"}`}>
-          {chavePav ? `Entendido: ${rotuloPavimento(chavePav)}` : "Pavimento não reconhecido"}
+        <span className={`text-xs ${chavePav || !pav.trim() ? "text-obra-ok" : "text-obra-nc"}`}>
+          {chavePav
+            ? `Entendido: ${rotuloPavimento(chavePav)}`
+            : pav.trim()
+              ? "Pavimento não reconhecido"
+              : "Sem pavimento (pode trocar só a atividade)"}
         </span>
       </label>
       <label className="block">
@@ -401,7 +407,7 @@ function Corrigir({
         <button
           type="button"
           className="obra-btn text-sm"
-          disabled={ocupado || !chavePav || !atv}
+          disabled={ocupado || !atv || (!!pav.trim() && !chavePav)}
           onClick={salvar}
         >
           Salvar
@@ -512,5 +518,20 @@ function ListaRegras({
         </li>
       ))}
     </ul>
+  );
+}
+
+// Atividade que o casamento de nomes sugere (para conferir com a gravada).
+function Sugerida({ linha }: { linha: LinhaVinculo }) {
+  const s = sugerirAtividade(linha.nome, linha.agrupador);
+  const gravada = linha.atividade_chave;
+  return (
+    <p className="mt-1 text-xs text-obra-suave">
+      Sugerida pelo nome:{" "}
+      <strong className="text-obra-grafite">
+        {s ? `${rotuloDaAtividade(s, ATIVIDADES)} (${s})` : "nenhuma (fica pelo nome)"}
+      </strong>
+      {s && gravada && s !== gravada ? " · diferente da gravada" : ""}
+    </p>
   );
 }
