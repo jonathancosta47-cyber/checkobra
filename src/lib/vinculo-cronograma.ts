@@ -437,3 +437,30 @@ export function classificarVinculos<T extends LinhaParaVinculo>(linhas: T[]): Cl
   }
   return r;
 }
+
+// ───────────── substituir o cronograma ─────────────
+
+export interface CronogramaAntigo {
+  apagar: string[]; // itens e resumos do cronograma (importados ou com UID do MS Project)
+  tarefas: number;
+  resumos: number;
+  comAvanco: number; // tarefas com avanço que vão junto (avanços e restrições também)
+  soltar: string[]; // tarefas que ficam, mas estão abaixo de um resumo que sai (pai_id → null)
+}
+
+// "Substituir": sai tudo o que veio do cronograma (inclusive o que ficou "fora do cronograma");
+// ficam as tarefas criadas à mão ou pelo sequenciamento que nunca foram do cronograma.
+export function cronogramaAntigo(
+  linhas: Pick<LinhaParaVinculo, "id" | "tipo" | "origem" | "uid_externo" | "pai_id">[],
+  comAvanco: ReadonlySet<string>,
+): CronogramaAntigo {
+  const sai = linhas.filter((l) => itemDoCronograma(l));
+  const ids = new Set(sai.map((l) => l.id));
+  return {
+    apagar: [...ids],
+    tarefas: sai.filter((l) => l.tipo !== "resumo").length,
+    resumos: sai.filter((l) => l.tipo === "resumo").length,
+    comAvanco: sai.filter((l) => l.tipo !== "resumo" && comAvanco.has(l.id)).length,
+    soltar: linhas.filter((l) => !ids.has(l.id) && l.pai_id && ids.has(l.pai_id)).map((l) => l.id),
+  };
+}

@@ -257,3 +257,38 @@ describe("reimportação (upsert por id, como o importarTarefas faz)", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("substituir o cronograma (como o apagarCronogramaAntigo faz)", () => {
+  it("solta as tarefas avulsas abaixo de resumos antigos, apaga o cronograma e os avanços dele", async () => {
+    const res = await tarefa("Torre B (antigo)", {
+      tipo: "resumo",
+      uid_externo: "s-r",
+      origem: "importacao",
+    });
+    const item = await tarefa("Pintura 2º pav (antigo)", {
+      uid_externo: "s-1",
+      origem: "importacao",
+      pai_id: res,
+    });
+    const avulsa = await tarefa("Limpeza manual", { pai_id: res });
+    await q(
+      ENG_A,
+      "insert into lp_avancos (empreendimento_id, tarefa_id, data, executado) values ($1, $2, '2026-12-02', 20)",
+      [emp, item],
+    );
+    // 1. solta a avulsa; 2. apaga o cronograma
+    await q(ENG_A, "update lp_tarefas set pai_id = null where id = $1", [avulsa]);
+    expect(
+      await resultado(q(ENG_A, "delete from lp_tarefas where id = any($1::uuid[])", [[res, item]])),
+    ).toBe("ok");
+    const ficam = (
+      await db.query<{ id: string }>("select id from lp_tarefas where id = any($1::uuid[])", [
+        [res, item, avulsa],
+      ])
+    ).rows.map((r) => r.id);
+    expect(ficam).toEqual([avulsa]);
+    expect(
+      (await db.query("select 1 from lp_avancos where tarefa_id = $1", [item])).rows,
+    ).toHaveLength(0);
+  });
+});

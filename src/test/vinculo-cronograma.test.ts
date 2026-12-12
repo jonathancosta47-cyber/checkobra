@@ -18,6 +18,7 @@ import {
   type LinhaParaVinculo,
   chavesDaObra,
   classificarVinculos,
+  cronogramaAntigo,
 } from "@/lib/vinculo-cronograma";
 
 const SEQ: AtividadeSeq[] = [
@@ -391,5 +392,39 @@ describe("obra inteira", () => {
       }),
     ]);
     expect(s.vinculados).toHaveLength(1);
+  });
+});
+
+describe("substituir o cronograma", () => {
+  const l = (id: string, extra: Partial<LinhaParaVinculo> = {}) => ({
+    id,
+    tipo: "tarefa",
+    origem: "importacao",
+    uid_externo: id,
+    pai_id: null as string | null,
+    ...extra,
+  });
+
+  it("apaga itens e resumos do cronograma (inclusive os sem vínculo) e mantém as tarefas avulsas", () => {
+    const r = cronogramaAntigo(
+      [
+        l("res", { tipo: "resumo" }),
+        l("a", { pai_id: "res" }),
+        l("b", { pai_id: "res" }),
+        l("obsoleta"), // ficou "fora do cronograma" numa reimportação
+        l("fundida", { origem: "manual" }), // tarefa do Prazo vinculada a um item (tem UID)
+        l("manual", { origem: "manual", uid_externo: null, pai_id: "res" }),
+        l("seq", { origem: "sequencia", uid_externo: null }),
+      ],
+      new Set(["a", "fundida", "manual"]),
+    );
+    expect(r.apagar.sort()).toEqual(["a", "b", "fundida", "obsoleta", "res"]);
+    expect(r).toMatchObject({ tarefas: 4, resumos: 1, comAvanco: 2, soltar: ["manual"] });
+  });
+
+  it("obra sem cronograma importado: nada sai", () => {
+    expect(
+      cronogramaAntigo([l("m", { origem: "manual", uid_externo: null })], new Set()).apagar,
+    ).toEqual([]);
   });
 });
