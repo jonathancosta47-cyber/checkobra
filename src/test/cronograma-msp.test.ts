@@ -28,6 +28,7 @@ const l = (
   base: null,
   antecessoras: "",
   editavel: tipo !== "grupo",
+  pavimento: "",
 });
 
 describe("XML do MS Project", () => {
@@ -63,5 +64,32 @@ describe("XML do MS Project", () => {
       ["3", [{ ref: "2", tipo: "TI", defasagem: 0 }]],
       ["4", [{ ref: "3", tipo: "II", defasagem: 2 }]],
     ]);
+  });
+
+  it('pavimento (lote) vai no Texto1 "Pavimento" e volta na importação', () => {
+    const comPav = linhas.map((x) => (x.id === "t2" ? { ...x, pavimento: "pav:12" } : x));
+    const xml = gerarXmlMsProject(comPav, deps, "Obra A");
+    expect(xml).toContain("<Alias>Pavimento</Alias>");
+    const r = lerMsProject(xml, "um_dia");
+    expect(r.linhas.map((x) => [x.tarefa, x.local])).toEqual([
+      ["Fôrma", "12º Pav."],
+      ["Armação", ""],
+      ["Concretagem", ""],
+    ]);
+  });
+
+  it("lê um campo personalizado chamado Lote do MS Project", () => {
+    const xml = `<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project">
+      <ExtendedAttributes>
+        <ExtendedAttribute><FieldID>188743734</FieldID><FieldName>Text2</FieldName><Alias>Lote</Alias></ExtendedAttribute>
+        <ExtendedAttribute><FieldID>188743731</FieldID><FieldName>Text1</FieldName><Alias>Fornecedor</Alias></ExtendedAttribute>
+      </ExtendedAttributes>
+      <Tasks>
+        <Task><UID>1</UID><Name>Alvenaria</Name><OutlineLevel>1</OutlineLevel><Start>2027-01-04T08:00:00</Start><Finish>2027-01-08T17:00:00</Finish>
+          <ExtendedAttribute><FieldID>188743731</FieldID><Value>ACME</Value></ExtendedAttribute>
+          <ExtendedAttribute><FieldID>188743734</FieldID><Value>Térreo</Value></ExtendedAttribute></Task>
+        <Task><UID>2</UID><Name>Contrapiso</Name><OutlineLevel>1</OutlineLevel><Start>2027-01-11T08:00:00</Start><Finish>2027-01-12T17:00:00</Finish></Task>
+      </Tasks></Project>`;
+    expect(lerMsProject(xml).linhas.map((x) => x.local)).toEqual(["Térreo", ""]);
   });
 });

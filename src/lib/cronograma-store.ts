@@ -31,12 +31,13 @@ export type TarefaGantt = Pick<
   | "tipo"
   | "duracao_dias"
   | "origem"
+  | "pavimento"
 >;
 export type Dependencia = Tabelas["lp_dependencias"]["Row"];
 export type LinhaBase = Tabelas["lp_linhas_base"]["Row"];
 
 const COLUNAS =
-  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, codigo_sequencia, responsavel_nome, responsavel_usuario_id, responsavel_empreiteiro_id, pai_id, ordem_eap, tipo, duracao_dias, origem";
+  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, codigo_sequencia, responsavel_nome, responsavel_usuario_id, responsavel_empreiteiro_id, pai_id, ordem_eap, tipo, duracao_dias, origem, pavimento";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);

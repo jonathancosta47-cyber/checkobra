@@ -115,3 +115,29 @@ describe("linhas do Gantt", () => {
     expect(TIPO_DO_SVAR["s2e"]).toBe("IT");
   });
 });
+
+describe("pavimento (lote) no Gantt", () => {
+  const ts = [
+    t("r5", "5º Pavimento", "2026-12-01", "2026-12-01", { tipo: "resumo" }),
+    t("a5", "Alvenaria", "2026-12-07", "2026-12-09", { pai_id: "r5", pavimento: "pav:5" }),
+    t("c5", "Contrapiso", "2026-12-10", "2026-12-11", { pai_id: "r5", pavimento: "pav:5" }),
+    t("rm", "Instalações", "2026-12-01", "2026-12-01", { tipo: "resumo" }),
+    t("e1", "Elétrica 1º", "2026-12-14", "2026-12-16", { pai_id: "rm", pavimento: "pav:1" }),
+    t("e2", "Elétrica 2º", "2026-12-14", "2026-12-16", { pai_id: "rm", pavimento: "pav:2" }),
+    t("g", "Mobilização", "2026-12-01", "2026-12-02"),
+  ];
+
+  it("tarefa mostra o seu; resumo só quando todas as de baixo são do mesmo pavimento", () => {
+    const p = new Map(montarLinhas(ts, [], CAL, { hoje: HOJE }).map((l) => [l.id, l.pavimento]));
+    expect(p.get("a5")).toBe("pav:5");
+    expect(p.get("r5")).toBe("pav:5");
+    expect(p.get("rm")).toBe("");
+    expect(p.get("g")).toBe("");
+  });
+
+  it("filtro por pavimento mantém os resumos acima", () => {
+    const ls = montarLinhas(ts, [], CAL, { hoje: HOJE, filtro: { pavimento: "pav:2" } });
+    expect(ls.map((l) => l.id)).toEqual(["rm", "e2"]);
+    expect(ls[0]!.pavimento).toBe("pav:2");
+  });
+});

@@ -3,6 +3,7 @@
 // grade + barras (SVAR, carregado sob demanda). Gerência edita; os demais só consultam.
 import { revincular } from "@/lib/vinculo-store";
 import { ATIVIDADES } from "@/lib/sequenciamento";
+import { alturaPavimento, chavePavimento, rotuloPavimento } from "@/lib/vinculo-cronograma";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePerfil } from "@/components/PerfilContext";
@@ -11,7 +12,7 @@ import { Pilulas, SeletorFiltro } from "@/components/modulos";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr, ROTULO_STATUS, type Tarefa } from "@/lib/last-planner";
 import { lerTarefa, registrarAvanco, salvarTarefa } from "@/lib/last-planner-store";
-import type { Empreendimento, Local } from "@/lib/empreendimentos";
+import { caminhoDoLocal, type Empreendimento, type Local } from "@/lib/empreendimentos";
 import {
   analisar,
   diaUtil,
@@ -85,6 +86,15 @@ export default function AbaCronograma({
   const [ocupado, setOcupado] = useState("");
   const [escala, setEscala] = useState<Escala>("semana");
   const [criticas, setCriticas] = useState(true);
+  // coluna Pavimento (lote): ligada por padrão; a escolha fica guardada no navegador
+  const [mostrarPav, setMostrarPav] = useState(
+    () => typeof window === "undefined" || localStorage.getItem("crono:pavimento") !== "0",
+  );
+  const alternarPav = () =>
+    setMostrarPav((v) => {
+      localStorage.setItem("crono:pavimento", v ? "0" : "1");
+      return !v;
+    });
   const [filtro, setFiltro] = useState<FiltroCrono>({});
   const [fechados, setFechados] = useState<Set<string>>(new Set());
   const [baseId, setBaseId] = useState("");
@@ -123,10 +133,24 @@ export default function AbaCronograma({
     () => (dados && cal ? analisar(dados.tarefas, dados.dependencias, cal) : null),
     [dados, cal],
   );
+  // pavimento de cada tarefa: o do vínculo; se ainda não foi calculado, pelo local e pelo nome
+  const tarefas = useMemo(() => {
+    if (!dados) return [];
+    return dados.tarefas.map((t) => {
+      if (t.pavimento || t.tipo === "resumo") return t;
+      const doLocal = t.local_id
+        ? caminhoDoLocal(locais, t.local_id)
+            .map((l) => chavePavimento(l.nome))
+            .filter(Boolean)
+            .at(-1)
+        : null;
+      return { ...t, pavimento: doLocal ?? chavePavimento(t.nome) ?? "" };
+    });
+  }, [dados, locais]);
   const linhas = useMemo(
     () =>
       dados && cal
-        ? montarLinhas(dados.tarefas, dados.dependencias, cal, {
+        ? montarLinhas(tarefas, dados.dependencias, cal, {
             hoje,
             analise,
             base,
@@ -134,7 +158,7 @@ export default function AbaCronograma({
             reais: dados.inicioReal,
           })
         : [],
-    [dados, cal, hoje, analise, base, filtro],
+    [dados, tarefas, cal, hoje, analise, base, filtro],
   );
   const visiveis = useMemo(() => {
     // esconde os filhos dos resumos/grupos recolhidos
@@ -157,8 +181,11 @@ export default function AbaCronograma({
       frentes: uniq(ts.map((t) => t.agrupador.trim())),
       responsaveis: uniq(ts.map((t) => responsavelDe(t))),
       locais: locais.filter((l) => comTarefa.has(l.id)),
+      pavimentos: [...new Set(tarefas.map((t) => t.pavimento ?? "").filter(Boolean))].sort(
+        (a, b) => alturaPavimento(b) - alturaPavimento(a),
+      ),
     };
-  }, [dados, locais]);
+  }, [dados, locais, tarefas]);
 
   const executar = async (rotulo: string, f: () => Promise<void>, ok = "") => {
     setOcupado(rotulo);
@@ -294,6 +321,7 @@ export default function AbaCronograma({
         empreendimento: emp.nome,
         hoje,
         criticas,
+        pavimento: mostrarPav,
         base: linhaBase ? linhaBase.nome : null,
       });
       baixarArquivo(blob, `cronograma-${emp.nome}-${hoje}.pdf`);
@@ -303,7 +331,7 @@ export default function AbaCronograma({
       if (!dados || !cal) return;
       const { gerarXmlMsProject } = await import("@/lib/cronograma-msp");
       const { baixarArquivo } = await import("@/lib/pdf");
-      const todas = montarLinhas(dados.tarefas, dados.dependencias, cal, { hoje });
+      const todas = montarLinhas(tarefas, dados.dependencias, cal, { hoje });
       const xml = gerarXmlMsProject(todas, dados.dependencias, emp.nome);
       baixarArquivo(
         new Blob([xml], { type: "application/xml" }),
@@ -368,6 +396,9 @@ export default function AbaCronograma({
           <Botao onClick={() => setFechados(new Set(resumosIds))}>Recolher</Botao>
           <Botao ativo={criticas} onClick={() => setCriticas((c) => !c)}>
             Caminho crítico
+          </Botao>
+          <Botao ativo={mostrarPav} onClick={alternarPav}>
+            Coluna Pavimento
           </Botao>
           {dados.linhasBase.length > 0 && (
             <label className="min-w-0">
@@ -451,6 +482,24 @@ export default function AbaCronograma({
               </select>
             </label>
           )}
+          {opcoes.pavimentos.length > 0 && (
+            <label className="block min-w-0 flex-1">
+              <span className="sr-only">Pavimento (lote)</span>
+              <select
+                className="field w-full text-sm font-semibold"
+                aria-label="Pavimento (lote)"
+                value={filtro.pavimento ?? ""}
+                onChange={(e) => setFiltro({ ...filtro, pavimento: e.target.value })}
+              >
+                <option value="">Todos os pavimentos</option>
+                {opcoes.pavimentos.map((p) => (
+                  <option key={p} value={p}>
+                    {rotuloPavimento(p)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <SeletorFiltro
             label="Responsável"
             todos="Todos os responsáveis"
@@ -527,6 +576,7 @@ export default function AbaCronograma({
                 hoje={hoje}
                 escala={escala}
                 criticas={criticas && !analise?.ciclo}
+                pavimento={mostrarPav}
                 readonly={!pode || !!ocupado}
                 fechados={fechados}
                 versao={versao}
@@ -540,6 +590,7 @@ export default function AbaCronograma({
           linhas={visiveis}
           fechados={fechados}
           criticas={criticas}
+          pavimento={mostrarPav}
           onAbrir={gestos.onAbrir}
           {...(pode ? { onEditar: gestos.onEditar } : {})}
         />
@@ -760,12 +811,14 @@ function GradeCompacta({
   linhas,
   fechados,
   criticas,
+  pavimento,
   onAbrir,
   onEditar,
 }: {
   linhas: ReturnType<typeof montarLinhas>;
   fechados: Set<string>;
   criticas: boolean;
+  pavimento: boolean;
   onAbrir: (id: string, aberto: boolean) => void;
   onEditar?: (id: string) => void;
 }) {
@@ -776,6 +829,7 @@ function GradeCompacta({
           <tr>
             <th className="px-2 py-2 text-right">Nº</th>
             <th className="px-2 py-2">Tarefa</th>
+            {pavimento && <th className="px-2 py-2">Pavimento</th>}
             <th className="px-2 py-2 text-right">Dur.</th>
             <th className="px-2 py-2">Início</th>
             <th className="px-2 py-2">Fim</th>
@@ -825,6 +879,11 @@ function GradeCompacta({
                     </button>
                   )}
                 </td>
+                {pavimento && (
+                  <td className="whitespace-nowrap px-2 py-1">
+                    {l.pavimento ? rotuloPavimento(l.pavimento) : ""}
+                  </td>
+                )}
                 <td className="px-2 py-1 text-right">{l.duracao}d</td>
                 <td className="px-2 py-1">{dataBr(l.inicio)}</td>
                 <td className="px-2 py-1">{dataBr(l.termino)}</td>
