@@ -292,3 +292,24 @@ describe("substituir o cronograma (como o apagarCronogramaAntigo faz)", () => {
     ).toHaveLength(0);
   });
 });
+
+describe("ordem das colunas da Gestão à Vista por obra", () => {
+  it("só a gerência grava; o link de TV devolve a mesma ordem; precisa ser lista", async () => {
+    const ins =
+      "insert into lp_configuracoes (empreendimento_id, gv_ordem_colunas) values ($1, $2::jsonb) on conflict (empreendimento_id) do update set gv_ordem_colunas = excluded.gv_ordem_colunas";
+    expect(await resultado(q(INSP_A, ins, [emp, '["ap.pintura-2"]']))).toBe("42501");
+    expect(await resultado(q(ENG_A, ins, [emp, '{"x":1}']))).toBe("23514");
+    expect(await resultado(q(ENG_A, ins, [emp, '["ap.pintura-2", "ap.estrutura"]']))).toBe("ok");
+    const link = (
+      await q<{ token: string }>(
+        ENG_A,
+        "insert into gv_links (empreendimento_id) values ($1) returning token",
+        [emp],
+      )
+    ).rows[0]!;
+    const d = (
+      await q<{ d: { ordem_colunas: string[] } }>(null, "select gv_dados($1) d", [link.token])
+    ).rows[0]!.d;
+    expect(d.ordem_colunas).toEqual(["ap.pintura-2", "ap.estrutura"]);
+  });
+});

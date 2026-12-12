@@ -31,6 +31,40 @@ const diasDe = (a: AtividadePadrao, dias?: Record<string, number>) => {
   return d && d > 0 ? Math.round(d) : a.dias;
 };
 
+// Defasagem entre pavimentos que vem da nota do fluxograma: antecessora → quantos locais acima ela
+// precisa ter terminado. "2 pavimentos abaixo" (ex.: encunhamento) = a atividade anda 2 pavimentos
+// abaixo da antecessora; "… do pavimento acima" (ex.: impermeabilização × distribuição do teto) = a
+// antecessora citada na nota, no pavimento de cima. "Pavimento abaixo" sozinho não é aplicado.
+const PALAVRAS_NOTA = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length > 3 && !["pavimento", "pavimentos", "acima", "abaixo"].includes(p));
+export function defasagensDaNota(
+  a: Pick<AtividadePadrao, "nota" | "depende">,
+): Map<string, number> {
+  const m = new Map<string, number>();
+  const nota = a.nota ?? "";
+  const abaixo = nota.match(/(\d+)\s+pavimentos?\s+abaixo/i);
+  if (abaixo) {
+    for (const d of a.depende) m.set(d, Number(abaixo[1]));
+    return m;
+  }
+  if (/pavimento acima/i.test(nota)) {
+    const alvo = PALAVRAS_NOTA(nota);
+    let melhor = { codigo: "", nota: 0 };
+    for (const d of a.depende) {
+      const ps = new Set(PALAVRAS_NOTA(atividade(d)?.nome ?? ""));
+      const n = alvo.filter((p) => ps.has(p)).length;
+      if (n > melhor.nota) melhor = { codigo: d, nota: n };
+    }
+    if (melhor.codigo) m.set(melhor.codigo, 1);
+  }
+  return m;
+}
+
 export function gerarProgramacao(o: OpcoesProgramacao): TarefaGerada[] {
   const escolhidas = new Set(o.codigos);
   const atividades = ATIVIDADES.filter((a) => escolhidas.has(a.codigo)); // na ordem do sequenciamento
@@ -39,24 +73,26 @@ export function gerarProgramacao(o: OpcoesProgramacao): TarefaGerada[] {
   const antecessoras = new Map(
     atividades.map((a) => [a.codigo, antecessorasNaSelecao(a.codigo, escolhidas)]),
   );
-  const fimNoLocalAnterior = new Map<string, string>(); // codigo → término no local anterior
-  const saida: TarefaGerada[] = [];
-
-  locais.forEach((local, k) => {
-    const inicioLocal = somarDias(o.inicio, k * defasagem);
-    const fim = new Map<string, string>(); // término de cada atividade neste local
-    for (const a of atividades) {
-      let inicio = inicioLocal;
+  // término de cada atividade em cada local (os locais vêm de baixo para cima)
+  const fim = locais.map(() => new Map<string, string>());
+  const geradas = locais.map(() => [] as TarefaGerada[]);
+  // atividade por atividade (na ordem de execução), local por local: a antecessora de um
+  // pavimento acima já está calculada quando a regra da nota pede
+  for (const a of atividades) {
+    const acima = defasagensDaNota(a);
+    locais.forEach((local, k) => {
+      let inicio = somarDias(o.inicio, k * defasagem);
       for (const ant of antecessoras.get(a.codigo) ?? []) {
-        const f = fim.get(ant);
+        const desloc = locais.length > 1 ? (acima.get(ant) ?? 0) : 0;
+        const f = fim[Math.min(locais.length - 1, k + desloc)]!.get(ant);
         if (f && somarDias(f, 1) > inicio) inicio = somarDias(f, 1);
       }
-      const anterior = fimNoLocalAnterior.get(a.codigo);
+      const anterior = k > 0 ? fim[k - 1]!.get(a.codigo) : undefined;
       if (o.equipeUnica && anterior && somarDias(anterior, 1) > inicio)
         inicio = somarDias(anterior, 1);
       const termino = somarDias(inicio, diasDe(a, o.dias) - 1);
-      fim.set(a.codigo, termino);
-      saida.push({
+      fim[k]!.set(a.codigo, termino);
+      geradas[k]!.push({
         codigoSequencia: a.codigo,
         agrupador: nomeFrente(a.frente),
         pacote: a.nome,
@@ -68,10 +104,9 @@ export function gerarProgramacao(o: OpcoesProgramacao): TarefaGerada[] {
         empreiteiroId: null,
         observacao: a.nota ?? "",
       });
-    }
-    for (const [c, f] of fim) fimNoLocalAnterior.set(c, f);
-  });
-  return saida;
+    });
+  }
+  return geradas.flat(); // local por local, como antes
 }
 
 // Resumo para mostrar antes de salvar.

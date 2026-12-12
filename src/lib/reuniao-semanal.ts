@@ -6,6 +6,7 @@ import {
   CAUSAS,
   inicioDaSemana,
   naoCumprida,
+  ordemDeExecucao,
   ppcSemanal,
   somarDias,
   type Tarefa,
@@ -142,10 +143,13 @@ export function montarReuniao(tarefas: Tarefa[], semana: string, hoje: string, n
       pendente: !cumpriu && (!causa || !responsavel),
     };
   };
+  // não cumpridas primeiro; dentro delas, a ordem de execução (sequência → pavimento → início)
+  const execucao = ordemDeExecucao<Tarefa>(
+    (t) => t.codigo_sequencia,
+    (t) => t.pavimento ?? "",
+  );
   const ordem = (a: LinhaReuniao, b: LinhaReuniao) =>
-    Number(a.cumpriu) - Number(b.cumpriu) ||
-    a.tarefa.termino.localeCompare(b.tarefa.termino) ||
-    a.tarefa.nome.localeCompare(b.tarefa.nome, "pt-BR");
+    Number(a.cumpriu) - Number(b.cumpriu) || execucao(a.tarefa, b.tarefa);
 
   const daSemana = tarefas
     .filter((t) => t.termino >= semana && t.termino <= fim)

@@ -1,12 +1,14 @@
 // Regras das Configurações (modelos de FVS e empreiteiros). Só lógica, sem acesso ao banco.
 import type { Database } from "@/integrations/supabase/types";
+import { atividadePrincipal } from "./fvs-planejamento";
+import { posicaoNaSequencia } from "./sequenciamento";
 
 type Tabelas = Database["public"]["Tables"];
 
 export type ModeloResumo = Pick<
   Tabelas["modelos_fvs"]["Row"],
   "id" | "empresa_id" | "nome" | "servico" | "versao" | "grupo_id" | "atual" | "ativo"
-> & { itens: ItemModelo[] };
+> & { itens: ItemModelo[]; codigos_sequencia?: string[] | null };
 export interface ItemModelo {
   id?: string;
   texto: string;
@@ -39,9 +41,21 @@ export const itensParaSalvar = (itens: ItemModelo[]) =>
   }));
 
 // Ordem de exibição: da empresa antes dos padrão; depois por nome.
-export const ordenarModelos = <T extends Pick<ModeloResumo, "empresa_id" | "nome">>(ms: T[]) =>
+// Próprios antes dos padrão; dentro de cada um, a ordem de execução da atividade do modelo (quando
+// ele tem atividades do sequenciamento) e depois o nome.
+export const ordenarModelos = <
+  T extends Pick<ModeloResumo, "empresa_id" | "nome"> & {
+    codigos_sequencia?: string[] | null;
+  },
+>(
+  ms: T[],
+) =>
   [...ms].sort(
-    (a, b) => Number(ehPadrao(a)) - Number(ehPadrao(b)) || a.nome.localeCompare(b.nome, "pt-BR"),
+    (a, b) =>
+      Number(ehPadrao(a)) - Number(ehPadrao(b)) ||
+      posicaoNaSequencia(atividadePrincipal(a.codigos_sequencia)) -
+        posicaoNaSequencia(atividadePrincipal(b.codigos_sequencia)) ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
   );
 
 // Modelos que podem ser usados numa FVS nova: ativos e na versão atual.

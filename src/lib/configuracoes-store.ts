@@ -16,7 +16,7 @@ const falhou = (error: { message: string } | null) => {
 // ───────────── modelos ─────────────
 
 const COLUNAS_MODELO =
-  "id, empresa_id, nome, servico, versao, grupo_id, atual, ativo, modelo_itens(id, ordem, texto, criterio, exige_foto)";
+  "id, empresa_id, nome, servico, versao, grupo_id, atual, ativo, codigos_sequencia, modelo_itens(id, ordem, texto, criterio, exige_foto)";
 type LinhaModelo = Omit<ModeloResumo, "itens"> & {
   modelo_itens: (ItemModelo & { ordem: number })[];
 };

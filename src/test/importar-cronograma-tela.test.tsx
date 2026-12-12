@@ -166,7 +166,7 @@ describe("tela de importação de cronograma", () => {
     fireEvent.click(screen.getByRole("button", { name: /Desfazer esta importação/ }));
     await screen.findByText("Importação desfeita");
     expect(desfazerImportacao).toHaveBeenCalledWith("imp1");
-  });
+  }, 20_000); // 300 linhas renderizadas no jsdom: lento quando a suíte roda em paralelo
 
   it("Substituir: avisa o que sai, confirma, apaga o cronograma antigo e importa o novo", async () => {
     importarTarefas.mockReset();

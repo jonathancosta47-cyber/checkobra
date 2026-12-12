@@ -85,6 +85,11 @@ export interface MatrizGV {
   frentes: string[];
 }
 
+// Filtro de frente "fora da sequência" (atividades sem código do sequenciamento).
+export const FRENTE_SEM = "_sem";
+// Padrão da tela: a frente Apartamento (por pavimento) e as atividades fora da sequência.
+export const FRENTE_PADRAO = "apartamento";
+
 export const chaveCelula = (pavimento: string, atividade: string) => `${pavimento}|${atividade}`;
 
 const minimo = (xs: (string | null)[]) =>
@@ -120,7 +125,14 @@ export function agregar(itens: ItemGV[], hoje: string): Omit<CelulaGV, "paviment
 
 export function montarMatriz(
   todos: ItemGV[],
-  o: { hoje: string; sequencia: AtividadeSeq[]; torre?: string; frente?: string },
+  o: {
+    hoje: string;
+    sequencia: AtividadeSeq[]; // na ordem de execução (ordemDaSequencia)
+    torre?: string;
+    frente?: string; // "" = todas; FRENTE_SEM = só as fora da sequência
+    incluirSemFrente?: boolean; // com a frente escolhida, mostra também as fora da sequência
+    ordem?: readonly string[]; // ordem da obra (arrastada na tela); o que não estiver nela vem depois
+  },
 ): MatrizGV {
   const torres = [...new Set(todos.map((i) => i.torre))].sort();
   const posSeq = new Map(o.sequencia.map((a, k) => [a.codigo, k]));
@@ -130,7 +142,9 @@ export function montarMatriz(
       i.pavimento &&
       i.atividade &&
       (o.torre === undefined || o.torre === "*" || i.torre === o.torre) &&
-      (!o.frente || frenteDe(i.atividade) === o.frente),
+      (!o.frente ||
+        frenteDe(i.atividade) === (o.frente === FRENTE_SEM ? "" : o.frente) ||
+        (o.incluirSemFrente && frenteDe(i.atividade) === "")),
   );
   const frentes = [...new Set(todos.map((i) => frenteDe(i.atividade)))]
     .filter(Boolean)
@@ -140,7 +154,8 @@ export function montarMatriz(
       return pa - pb;
     });
 
-  // colunas: ordem do sequenciamento; o resto pela EAP e pelo início no cronograma
+  // colunas: ordem da obra → ordem do sequenciamento → EAP → início no cronograma
+  const posObra = new Map((o.ordem ?? []).map((c, k) => [c, k]));
   const porAtividade = new Map<string, ItemGV[]>();
   for (const i of itens)
     porAtividade.set(i.atividade, [...(porAtividade.get(i.atividade) ?? []), i]);
@@ -149,16 +164,18 @@ export function montarMatriz(
       chave,
       rotulo: rotuloDaAtividade(chave, o.sequencia, lista[0]!.nome),
       frente: frenteDe(chave),
+      obra: posObra.get(chave) ?? Infinity,
       pos: posSeq.get(chave) ?? Infinity,
       eap: Math.min(...lista.map((i) => i.ordemEap ?? Infinity)),
       inicio: minimo(lista.map((i) => i.inicio))!,
     }))
     .sort(
       (a, b) =>
-        a.pos - b.pos ||
-        a.eap - b.eap ||
+        (a.obra === b.obra ? 0 : a.obra - b.obra) ||
+        (a.pos === b.pos ? 0 : a.pos - b.pos) ||
+        (a.eap === b.eap ? 0 : a.eap - b.eap) ||
         a.inicio.localeCompare(b.inicio) ||
-        a.rotulo.localeCompare(b.rotulo),
+        a.rotulo.localeCompare(b.rotulo, "pt-BR", { numeric: true }),
     )
     .map(({ chave, rotulo, frente }) => ({ chave, rotulo, frente }));
 

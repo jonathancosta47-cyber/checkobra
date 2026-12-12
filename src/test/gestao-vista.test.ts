@@ -3,6 +3,8 @@ import {
   agregar,
   chaveCelula,
   contarStatusGV,
+  FRENTE_PADRAO,
+  FRENTE_SEM,
   matrizEmTabela,
   montarMatriz,
   statusGV,
@@ -151,5 +153,55 @@ describe("montarMatriz", () => {
       ["01º Pav.", "01/03/27 · 40%\nFim 20/03/27\nReal 02/03/27\nBase 25/02/27"],
     ]);
     expect(contarStatusGV(m).em_dia + contarStatusGV(m).alerta).toBe(1);
+  });
+});
+
+describe("ordem das colunas", () => {
+  const its = [
+    item("pav:1", "fora", { nome: "Fora da sequência", ordemEap: 1 }),
+    item("pav:1", "fa.reboco"),
+    item("pav:1", "ap.alvenaria"),
+    item("pav:1", "ap.estrutura"),
+  ];
+  it("sequência primeiro; fora da sequência depois", () => {
+    expect(montarMatriz(its, { hoje: HOJE, sequencia: SEQ }).colunas.map((c) => c.chave)).toEqual([
+      "ap.estrutura",
+      "ap.alvenaria",
+      "fa.reboco",
+      "fora",
+    ]);
+  });
+  it("ordem personalizada da obra vem antes; o que não está nela segue a sequência", () => {
+    const m = montarMatriz(its, { hoje: HOJE, sequencia: SEQ, ordem: ["fora", "ap.alvenaria"] });
+    expect(m.colunas.map((c) => c.chave)).toEqual([
+      "fora",
+      "ap.alvenaria",
+      "ap.estrutura",
+      "fa.reboco",
+    ]);
+  });
+  it("frente padrão: apartamento + fora da sequência", () => {
+    const m = montarMatriz(its, {
+      hoje: HOJE,
+      sequencia: SEQ,
+      frente: FRENTE_PADRAO,
+      incluirSemFrente: true,
+    });
+    expect(m.colunas.map((c) => c.chave)).toEqual(["ap.estrutura", "ap.alvenaria", "fora"]);
+    expect(
+      montarMatriz(its, { hoje: HOJE, sequencia: SEQ, frente: FRENTE_SEM }).colunas.map(
+        (c) => c.chave,
+      ),
+    ).toEqual(["fora"]);
+  });
+  it("mesma atividade em etapas: 1/2 antes de 2/2", () => {
+    const m = montarMatriz(
+      [
+        item("pav:1", "drywall 2 2", { nome: "DW (2/2)" }),
+        item("pav:1", "drywall 1 2", { nome: "DW (1/2)" }),
+      ],
+      { hoje: HOJE, sequencia: SEQ },
+    );
+    expect(m.colunas.map((c) => c.chave)).toEqual(["drywall 1 2", "drywall 2 2"]);
   });
 });

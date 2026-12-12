@@ -3,6 +3,15 @@
 // A leitura do XLSX (read-excel-file) e a gravação ficam na tela e em last-planner-store.ts.
 import type { Local } from "./empreendimentos";
 import { caminhoDoLocal } from "./empreendimentos";
+import {
+  apelidoDe,
+  ehNumero,
+  expandirAbreviacoes,
+  frentesCitadas,
+  numerosDe,
+  palavrasDeFrente,
+} from "./apelidos-atividade";
+import { nomeSemLocal } from "./vinculo-cronograma";
 import { ATIVIDADES, FRENTES } from "./sequenciamento";
 
 import { defasagemDoMsp, lerPredecessoras, TIPO_MSP, type TipoVinculo } from "./cronograma";
@@ -187,12 +196,16 @@ export const normalizar = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-// Palavras significativas, sem plural simples ("alvenarias" = "alvenaria").
-export const palavras = (s: string) =>
-  normalizar(s)
-    .split(" ")
-    .filter((p) => p && !PALAVRAS_VAZIAS.has(p))
-    .map((p) => (p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p));
+// Palavras de conteúdo, sem repetição: abreviações expandidas (pint → pintura, dw → drywall…),
+// sem plural simples ("alvenarias" = "alvenaria"), sem palavras vazias e sem números/ordinais/
+// frações (esses ficam em numerosDe: só desempatam e impedem casar com número diferente).
+export const palavras = (s: string) => [
+  ...new Set(
+    expandirAbreviacoes(normalizar(s))
+      .split(" ")
+      .filter((p) => p && !PALAVRAS_VAZIAS.has(p) && !ehNumero(p)),
+  ),
+];
 
 // ───────────── colunas da planilha ─────────────
 
@@ -583,38 +596,99 @@ export function casadorDeLocais(locais: Local[]): CasadorDeLocais {
 // ───────────── atividade do sequenciamento ─────────────
 
 // calculados na hora: o catálogo em uso pode ser o da empresa
-const catalogo = () =>
-  ATIVIDADES.map((a, pos) => ({
-    codigo: a.codigo,
-    frente: a.frente,
-    pos,
-    palavras: new Set(palavras(a.nome)),
-  }));
-const frentePalavras = () => FRENTES.map((f) => ({ id: f.id, palavras: palavras(f.nome) }));
+type ItemCatalogo = {
+  codigo: string;
+  frente: string;
+  pos: number;
+  palavras: Set<string>;
+  numeros: Set<string>;
+  primeira: string; // primeira palavra de conteúdo ("Emboço interno…" → emboco)
+};
+let cacheCatalogo: {
+  chave: string;
+  itens: ItemCatalogo[];
+  frentes: { id: string; palavras: string[] }[];
+} | null = null;
+// recalculado só quando o catálogo em uso muda (o da empresa pode chegar depois)
+function catalogoCache() {
+  const chave = `${ATIVIDADES.length}:${ATIVIDADES.map((a) => a.codigo + a.nome).join("|")}:${FRENTES.map((f) => f.id + f.nome).join("|")}`;
+  if (cacheCatalogo?.chave !== chave)
+    cacheCatalogo = {
+      chave,
+      itens: ATIVIDADES.map((a, pos) => ({
+        codigo: a.codigo,
+        frente: a.frente,
+        pos,
+        // sem as palavras que só citam a frente ("Forro do hall" → forro)
+        palavras: new Set(
+          palavras(a.nome).filter((p, _k, ps) =>
+            ps.some((x) => !palavrasDeFrente.has(x)) ? !palavrasDeFrente.has(p) : true,
+          ),
+        ),
+        numeros: numerosDe(normalizar(a.nome)),
+        primeira: palavras(a.nome).find((p) => !palavrasDeFrente.has(p)) ?? "",
+      })),
+      frentes: FRENTES.map((f) => ({ id: f.id, palavras: palavras(f.nome) })),
+    };
+  return cacheCatalogo;
+}
+const catalogo = () => catalogoCache().itens;
+const frentePalavras = () => catalogoCache().frentes;
 
-// Sugere a atividade pelo nome (sem acento, maiúsculas e palavras como "de", "da").
-// O agrupador ajuda a escolher a frente (ex.: "Fachada" › emboço externo da fachada). "" = avulsa.
+// Sugere a atividade pelo nome (sem acento, maiúsculas e palavras como "de", "da"). "" = avulsa.
+//  • apelidos diretos (DW (1/2) → drywall perfil, Pint. 2ª demão → pintura 2ª demão…);
+//  • palavras de conteúdo em comum (ao menos uma), contadas sem repetição; números não contam e
+//    número diferente impede (1ª ≠ 2ª demão);
+//  • nome que cita uma frente (hall, sacada, fachada…) só casa com atividades dessa frente;
+//  • o agrupador ajuda a escolher a frente (ex.: "Fachada" › emboço externo da fachada).
 export function sugerirAtividade(nome: string, agrupador = ""): string {
-  const alvo = palavras(nome);
+  const semLocal = nomeSemLocal(nome) || nome;
+  const expandido = expandirAbreviacoes(normalizar(nome));
+  const ativas = new Set(ATIVIDADES.map((a) => a.codigo));
+  const apelido = apelidoDe(expandirAbreviacoes(normalizar(semLocal)));
+  if (apelido === "") return "";
+  if (apelido && ativas.has(apelido)) return apelido;
+  // as palavras que só citam a frente não precisam ser "explicadas" pela atividade
+  const todas = palavras(semLocal);
+  const semFrente = todas.filter((p) => !palavrasDeFrente.has(p));
+  const alvo = semFrente.length ? semFrente : todas;
   if (!alvo.length) return "";
+  const nums = numerosDe(normalizar(semLocal));
+  const citadas = frentesCitadas(expandido);
   const pg = new Set(palavras(agrupador));
   const frentes = new Set(
     frentePalavras()
       .filter((f) => f.palavras.some((p) => pg.has(p)))
       .map((f) => f.id),
   );
-  let melhor = { codigo: "", nota: 0, pos: Infinity };
-  for (const a of catalogo()) {
-    const comuns = alvo.filter((p) => a.palavras.has(p)).length;
-    if (!comuns) continue;
-    const cobreNome = comuns / alvo.length; // quanto do nome importado a atividade explica
-    const cobreAtividade = comuns / a.palavras.size;
-    if (cobreNome < 0.6) continue;
-    const nota = cobreNome * 0.7 + cobreAtividade * 0.3 + (frentes.has(a.frente) ? 0.15 : 0);
-    if (nota > melhor.nota + 1e-9 || (Math.abs(nota - melhor.nota) < 1e-9 && a.pos < melhor.pos))
-      melhor = { codigo: a.codigo, nota, pos: a.pos };
+  // nome que não cita frente: primeiro o apartamento (a frente por pavimento), depois as outras
+  const rodadas: ((a: ItemCatalogo) => boolean)[] = citadas.size
+    ? [(a) => citadas.has(a.frente)]
+    : [(a) => a.frente === "apartamento", (a) => a.frente !== "apartamento"];
+  for (const permitida of rodadas) {
+    let melhor = { codigo: "", nota: 0, pos: Infinity };
+    for (const a of catalogo()) {
+      if (!permitida(a)) continue;
+      // o serviço principal (primeira palavra) tem de ser o mesmo: "ELE PAR/TETO" não é emboço
+      if (a.primeira && a.primeira !== alvo[0]) continue;
+      const mesmoNumero = [...nums].some((x) => a.numeros.has(x));
+      if (nums.size && a.numeros.size && !mesmoNumero) continue;
+      const comuns = alvo.filter((p) => a.palavras.has(p)).length;
+      if (!comuns) continue;
+      const cobreNome = comuns / alvo.length; // quanto do nome importado a atividade explica
+      const cobreAtividade = comuns / Math.max(1, a.palavras.size);
+      if (cobreNome < 0.6) continue;
+      const nota =
+        cobreNome * 0.7 +
+        cobreAtividade * 0.3 +
+        (frentes.has(a.frente) ? 0.15 : 0) +
+        (mesmoNumero ? 0.05 : 0);
+      if (nota > melhor.nota + 1e-9 || (Math.abs(nota - melhor.nota) < 1e-9 && a.pos < melhor.pos))
+        melhor = { codigo: a.codigo, nota, pos: a.pos };
+    }
+    if (melhor.nota >= 0.55) return melhor.codigo;
   }
-  return melhor.nota >= 0.55 ? melhor.codigo : "";
+  return "";
 }
 
 // ───────────── empreiteiros ─────────────
