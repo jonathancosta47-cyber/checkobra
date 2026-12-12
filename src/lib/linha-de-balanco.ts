@@ -13,6 +13,7 @@ import {
 } from "./last-planner";
 import { filhosDe, type Local } from "./empreendimentos";
 import { posicaoNaSequencia } from "./sequenciamento";
+import { alturaPavimento, chavePavimento } from "./vinculo-cronograma";
 
 export interface LinhaLob {
   chave: string; // id do local, ou "geral"
@@ -99,7 +100,15 @@ export interface Lob {
 
 const numero = (nome: string) => {
   const m = nome.match(/\d+/);
-  return m ? Number(m[0]) : -1; // sem número (térreo, subsolo) fica embaixo
+  return m ? Number(m[0]) : -1;
+};
+// Altura do pavimento pelo nome: Cobertura, Caixa d'água, Barrilete, … 10º … 1º, Térreo, Subsolos;
+// nome que não diz o pavimento vai pelo número que tiver (ou para baixo).
+const altura = (nome: string) => {
+  const k = chavePavimento(nome);
+  if (k) return alturaPavimento(k);
+  const n = numero(nome);
+  return n >= 0 ? 1000 + n : -10_000;
 };
 
 export const chaveServico = (t: Pick<Tarefa, "codigo_sequencia" | "pacote" | "nome">) =>
@@ -114,7 +123,7 @@ export function ordemDasLinhas(locais: Local[]): LinhaLob[] {
     const filhos = filhosDe(locais, torre.id);
     const pavs = filhos
       .filter((l) => l.tipo === "pavimento")
-      .sort((a, b) => numero(b.nome) - numero(a.nome) || b.ordem - a.ordem);
+      .sort((a, b) => altura(b.nome) - altura(a.nome) || b.ordem - a.ordem);
     for (const p of pavs) linhas.push({ chave: p.id, rotulo: p.nome, grupo: torre.nome });
     for (const a of filhos.filter((l) => l.tipo === "area_comum"))
       linhas.push({ chave: a.id, rotulo: a.nome, grupo: torre.nome });
@@ -126,13 +135,19 @@ export function ordemDasLinhas(locais: Local[]): LinhaLob[] {
   return linhas;
 }
 
-// Em qual linha a tarefa entra: unidade conta no seu pavimento; sem local, em "Geral".
-function linhaDoLocal(localId: string | null, porId: Map<string, Local>): string {
-  if (!localId) return "geral";
-  const l = porId.get(localId);
-  if (!l) return "geral";
-  if (l.tipo === "unidade" && l.pai_id) return l.pai_id;
-  return l.id;
+// Em qual linha a tarefa entra: no próprio local, se ele for uma linha; senão no local de cima que
+// for (unidade e área comum dentro do pavimento contam no pavimento); sem local, em "Geral".
+export function linhaDoLocal(
+  localId: string | null,
+  porId: Map<string, Local>,
+  chaves: ReadonlySet<string>,
+): string {
+  let l = localId ? porId.get(localId) : undefined;
+  for (let i = 0; l && i < 6; i++) {
+    if (chaves.has(l.id)) return l.id;
+    l = l.pai_id ? porId.get(l.pai_id) : undefined;
+  }
+  return "geral";
 }
 
 export function montarLob(
@@ -146,7 +161,8 @@ export function montarLob(
   if (!ts.length) return null;
   const porId = new Map(locais.map((l) => [l.id, l]));
   const todas = ordemDasLinhas(locais);
-  const usadas = new Set(ts.map((t) => linhaDoLocal(t.local_id, porId)));
+  const chaves = new Set(todas.map((l) => l.chave));
+  const usadas = new Set(ts.map((t) => linhaDoLocal(t.local_id, porId, chaves)));
   const linhas = todas.filter((l) => usadas.has(l.chave));
   const idxLinha = new Map(linhas.map((l, i) => [l.chave, i]));
 
@@ -159,7 +175,7 @@ export function montarLob(
         const real = datasReais(tarefa, avancos, hoje);
         return {
           tarefa,
-          linha: idxLinha.get(linhaDoLocal(tarefa.local_id, porId))!,
+          linha: idxLinha.get(linhaDoLocal(tarefa.local_id, porId, chaves))!,
           status: statusDaTarefa(tarefa, hoje),
           real,
           desvio: desvioDaTarefa(tarefa, real),

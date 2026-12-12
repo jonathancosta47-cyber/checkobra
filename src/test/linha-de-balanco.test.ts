@@ -7,6 +7,7 @@ import {
   marcasDeTempo,
   montarLob,
   ordemDasLinhas,
+  linhaDoLocal,
   rotuloDesvio,
 } from "@/lib/linha-de-balanco";
 import type { Avanco } from "@/lib/last-planner";
@@ -201,5 +202,51 @@ describe("datas reais e desvios", () => {
     expect(it3.real).toMatchObject({ emAndamento: true, fim: "2026-04-03" });
     expect(it3.desvio).toEqual({ inicio: 14, termino: null });
     expect(lob.fim >= "2026-04-03").toBe(true); // a faixa real em andamento cabe no gráfico
+  });
+});
+
+describe("locais fora do padrão torre › pavimento", () => {
+  const locs = [
+    loc("tA", "torre", null, "Torre A", 1),
+    loc("cob", "pavimento", "tA", "Cobertura", 30),
+    loc("bar", "pavimento", "tA", "Barrilete", 29),
+    loc("p3", "pavimento", "tA", "3º Pavimento", 3),
+    loc("ter", "pavimento", "tA", "Térreo", 0),
+    loc("ss1", "pavimento", "tA", "Subsolo 1", -1),
+    loc("lazer", "area_comum", "p3", "Área de lazer do 3º", 1), // área comum dentro do pavimento
+  ];
+  const porId = new Map(locs.map((l) => [l.id, l]));
+
+  it("Cobertura e Barrilete no topo, Térreo e Subsolo embaixo", () => {
+    expect(ordemDasLinhas(locs).map((l) => l.rotulo)).toEqual([
+      "Cobertura",
+      "Barrilete",
+      "3º Pavimento",
+      "Térreo",
+      "Subsolo 1",
+      "Torre A (inteira)",
+      "Empreendimento todo",
+    ]);
+  });
+
+  it("área comum dentro do pavimento conta no pavimento; local desconhecido vai para Geral", () => {
+    const chaves = new Set(ordemDasLinhas(locs).map((l) => l.chave));
+    expect(linhaDoLocal("lazer", porId, chaves)).toBe("p3");
+    expect(linhaDoLocal("sumiu", porId, chaves)).toBe("geral");
+    expect(linhaDoLocal(null, porId, chaves)).toBe("geral");
+  });
+
+  it("monta sem quebrar com tarefa em área comum de pavimento (todas as faixas têm linha)", () => {
+    const lob = montarLob(
+      [
+        t("ap.alvenaria", "Alvenaria", "p3", "2026-02-02", "2026-02-06"),
+        t("ap.alvenaria", "Alvenaria", "lazer", "2026-02-09", "2026-02-13"),
+      ],
+      locs,
+      "2026-02-10",
+    )!;
+    const itens = lob.servicos.flatMap((s) => s.itens);
+    expect(itens.every((i) => lob.linhas[i.linha] !== undefined)).toBe(true);
+    expect(lob.linhas.map((l) => l.rotulo)).toEqual(["3º Pavimento"]);
   });
 });
