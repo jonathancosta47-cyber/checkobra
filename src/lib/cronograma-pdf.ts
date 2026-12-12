@@ -2,6 +2,7 @@
 // desenhadas com o jsPDF, com o mesmo cabeçalho e rodapé dos PDFs do plano semanal.
 import { dataBr } from "./last-planner";
 import type { LinhaGantt } from "./cronograma-gantt";
+import { rotuloPavimento } from "./vinculo-cronograma";
 import {
   cabecalhoDaEmpresa,
   COR,
@@ -36,6 +37,7 @@ export async function gerarPdfCronograma(
     empreendimento: string;
     hoje: string;
     criticas: boolean;
+    pavimento?: boolean; // coluna Pavimento (lote)
     base: string | null;
   },
 ): Promise<Blob> {
@@ -52,10 +54,20 @@ export async function gerarPdfCronograma(
     { t: "Nº", w: 9, v: (l: LinhaGantt) => String(l.numero), a: "right" as const },
     {
       t: "Tarefa",
-      w: 92,
+      w: o.pavimento ? 74 : 92,
       v: (l: LinhaGantt) => `${"  ".repeat(l.nivel)}${l.nome}`,
       a: "left" as const,
     },
+    ...(o.pavimento
+      ? [
+          {
+            t: "Pavimento",
+            w: 18,
+            v: (l: LinhaGantt) => (l.pavimento ? rotuloPavimento(l.pavimento) : ""),
+            a: "left" as const,
+          },
+        ]
+      : []),
     {
       t: "Dur.",
       w: 11,

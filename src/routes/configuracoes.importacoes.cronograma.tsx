@@ -337,7 +337,7 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
             {
               nome: l.tarefa,
               codigoSequencia: l.codigoSequencia,
-              local: l.localId ? caminho(l.localId) : [],
+              local: l.localId ? caminho(l.localId) : l.local ? [l.local] : [],
               ancestrais: ancestrais(l),
             },
             ATIVIDADES,

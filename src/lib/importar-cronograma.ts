@@ -397,6 +397,26 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
   const raiz = doc.documentElement;
   if (raiz?.localName !== "Project")
     throw new Error("Este XML não é um cronograma do MS Project (formato MSPDI).");
+  // campo personalizado com o pavimento (lote): o que tiver o nome Pavimento, Lote, Andar ou Local
+  const camposPav = new Set(
+    Array.from(raiz.children)
+      .filter((c) => c.localName === "ExtendedAttributes")
+      .flatMap((c) => Array.from(c.children))
+      .filter((a) =>
+        /^(pavimentos?|lotes?|andar(es)?|pav|local)$/.test(
+          normalizar(filho(a, "Alias") || filho(a, "FieldName")),
+        ),
+      )
+      .map((a) => filho(a, "FieldID"))
+      .filter(Boolean),
+  );
+  const pavimentoDa = (t: Element) =>
+    camposPav.size
+      ? (Array.from(t.children)
+          .filter((c) => c.localName === "ExtendedAttribute" && camposPav.has(filho(c, "FieldID")))
+          .map((c) => filho(c, "Value"))
+          .find(Boolean) ?? "")
+      : "";
   const tasks = Array.from(doc.getElementsByTagNameNS("*", "Task"));
   const pilha: string[] = []; // nomes das tarefas-resumo por nível (índice = nível - 1)
   const pilhaUid: string[] = []; // UIDs das tarefas-resumo por nível
@@ -454,7 +474,7 @@ export function lerMsProject(xml: string, marcos: Marcos = "ignorar"): Resultado
       agrupador: resumosAcima[0] ?? "",
       pacote: resumosAcima.length > 1 ? resumosAcima[resumosAcima.length - 1]! : "",
       tarefa: nome,
-      local: "",
+      local: pavimentoDa(t),
       inicio,
       termino,
       inicioTexto: filho(t, "Start"),

@@ -1,7 +1,12 @@
 // Exporta o cronograma em XML do MS Project (MSPDI): EAP (OutlineLevel), resumos, marcos, % e
-// predecessoras com tipo e defasagem. O importador do app lê o mesmo formato.
+// predecessoras com tipo e defasagem. O pavimento (lote) vai no campo personalizado Texto1, com o
+// nome "Pavimento". O importador do app lê o mesmo formato.
 import { MSP_DO_TIPO, type TipoVinculo } from "./cronograma";
 import type { DepBase, LinhaGantt } from "./cronograma-gantt";
+import { rotuloPavimento } from "./vinculo-cronograma";
+
+// campo personalizado Texto1 do MS Project
+export const CAMPO_PAVIMENTO = "188743731";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -33,7 +38,11 @@ export function gerarXmlMsProject(linhas: LinhaGantt[], deps: DepBase[], nome: s
       <Start>${l.inicio}T08:00:00</Start>
       <Finish>${l.termino}T${marco ? "08" : "17"}:00:00</Finish>
       <Duration>PT${l.duracao * 8}H0M0S</Duration>
-      <PercentComplete>${Math.round(l.executado)}</PercentComplete>${links ? `\n${links}` : ""}
+      <PercentComplete>${Math.round(l.executado)}</PercentComplete>${
+        l.pavimento && !resumo
+          ? `\n      <ExtendedAttribute><FieldID>${CAMPO_PAVIMENTO}</FieldID><Value>${esc(rotuloPavimento(l.pavimento))}</Value></ExtendedAttribute>`
+          : ""
+      }${links ? `\n${links}` : ""}
     </Task>`;
     })
     .join("\n");
@@ -41,6 +50,9 @@ export function gerarXmlMsProject(linhas: LinhaGantt[], deps: DepBase[], nome: s
 <Project xmlns="http://schemas.microsoft.com/project">
   <Name>${esc(nome)}</Name>
   <StartDate>${inicio || new Date().toISOString().slice(0, 10)}T08:00:00</StartDate>
+  <ExtendedAttributes>
+    <ExtendedAttribute><FieldID>${CAMPO_PAVIMENTO}</FieldID><FieldName>Text1</FieldName><Alias>Pavimento</Alias></ExtendedAttribute>
+  </ExtendedAttributes>
   <Tasks>
 ${tarefas}
   </Tasks>

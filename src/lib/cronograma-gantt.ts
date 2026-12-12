@@ -29,6 +29,7 @@ export interface TarefaBase {
   responsavel_empreiteiro_id?: string | null;
   empreiteiro_id?: string | null;
   concluida_em?: string | null;
+  pavimento?: string; // chave do pavimento (lote): "pav:12", "terreo"…
 }
 
 export interface DepBase {
@@ -61,11 +62,14 @@ export interface LinhaGantt {
   // realizado (vem das tarefas do Prazo): primeiro avanço e conclusão
   inicioReal?: string | null;
   terminoReal?: string | null;
+  // pavimento (lote): da tarefa; no resumo/grupo, quando todas as de baixo são do mesmo
+  pavimento: string;
 }
 
 export interface FiltroCrono {
   frente?: string;
   local?: string;
+  pavimento?: string; // chave do pavimento (lote)
   responsavel?: string; // nome do responsável
   soCriticas?: boolean;
   soAtrasadas?: boolean;
@@ -73,7 +77,15 @@ export interface FiltroCrono {
 }
 
 export const filtroCronoAtivo = (f: FiltroCrono) =>
-  !!(f.frente || f.local || f.responsavel || f.soCriticas || f.soAtrasadas || f.q?.trim());
+  !!(
+    f.frente ||
+    f.local ||
+    f.pavimento ||
+    f.responsavel ||
+    f.soCriticas ||
+    f.soAtrasadas ||
+    f.q?.trim()
+  );
 
 export const responsavelDe = (t: Pick<TarefaBase, "responsavel_nome">) =>
   (t.responsavel_nome ?? "").trim();
@@ -115,6 +127,7 @@ export function montarLinhas(
     if (t.tipo === "resumo") return false;
     if (f.frente && t.agrupador.trim() !== f.frente) return false;
     if (f.local && t.local_id !== f.local) return false;
+    if (f.pavimento && (t.pavimento ?? "") !== f.pavimento) return false;
     if (f.responsavel && responsavelDe(t) !== f.responsavel) return false;
     if (f.soCriticas && !o.analise?.tarefas.get(t.id)?.critica) return false;
     if (f.soAtrasadas && statusDaTarefa(t, o.hoje) !== "atrasado") return false;
@@ -147,6 +160,7 @@ export function montarLinhas(
       editavel: true,
       inicioReal: o.reais?.get(t.id) ?? null,
       terminoReal: t.concluida_em ?? null,
+      pavimento: t.pavimento ?? "",
     });
   };
   // devolve se algo foi incluído
@@ -180,6 +194,7 @@ export function montarLinhas(
       base: o.base?.get(t.id) ?? null,
       antecessoras: "",
       editavel: false,
+      pavimento: "",
     });
     let algum = false;
     for (const c of [...(fs ?? [])].sort(porOrdem)) algum = no(c, nivel + 1, t.id) || algum;
@@ -207,6 +222,7 @@ export function montarLinhas(
       base: null,
       antecessoras: "",
       editavel: false,
+      pavimento: "",
     });
     let algum = false;
     for (const t of [...ts].sort(porOrdem)) algum = no(t, 1, id) || algum;
@@ -243,6 +259,14 @@ export function montarLinhas(
     })),
   ].sort((a, b) => a.inicio.localeCompare(b.inicio));
   for (const b of blocos) b.render();
+
+  // pavimento do resumo/grupo: o mesmo de todas as linhas abaixo (de baixo para cima)
+  for (let i = linhas.length - 1; i >= 0; i--) {
+    const l = linhas[i]!;
+    if (l.tipo !== "resumo" && l.tipo !== "grupo") continue;
+    const pavs = new Set(linhas.filter((x) => x.pai === l.id).map((x) => x.pavimento));
+    if (pavs.size === 1) l.pavimento = [...pavs][0]!;
+  }
 
   linhas.forEach((l, i) => {
     l.numero = i + 1;

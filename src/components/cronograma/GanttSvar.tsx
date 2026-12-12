@@ -1,6 +1,7 @@
 // Gantt (SVAR React Gantt, edição open-source MIT). O componente só desenha e devolve os gestos;
 // quem decide e grava é a AbaCronograma (reprogramação, vínculos, % e edição pelo FormTarefa).
 // Caminho crítico, folgas e linha de base vêm de src/lib/cronograma.ts (sem recursos PRO).
+import { rotuloPavimento } from "@/lib/vinculo-cronograma";
 import "@svar-ui/react-gantt/all.css";
 import "./gantt.css";
 import { useMemo, useRef } from "react";
@@ -112,6 +113,7 @@ type TarefaSvar = {
   inicioTxt: string;
   fimTxt: string;
   pctTxt: string;
+  pavTxt: string;
   realTxt: string;
   fimRealTxt: string;
   antecessoras: string;
@@ -159,6 +161,7 @@ export default function GanttSvar({
   hoje,
   escala,
   criticas,
+  pavimento = true,
   readonly,
   fechados,
   versao,
@@ -170,11 +173,23 @@ export default function GanttSvar({
   hoje: string;
   escala: Escala;
   criticas: boolean;
+  pavimento?: boolean; // coluna Pavimento (lote)
   readonly: boolean;
   fechados: Set<string>;
   versao: number; // muda para redesenhar (ex.: depois de cancelar um arraste)
   gestos: GestosGantt;
 }) {
+  const colunas = useMemo(
+    () =>
+      pavimento
+        ? COLUNAS.flatMap((c) =>
+            c.id === "text"
+              ? [c, { id: "pavTxt", header: "Pavimento", width: 92 } as IColumnConfig]
+              : [c],
+          )
+        : COLUNAS,
+    [pavimento],
+  );
   const ref = useRef(gestos);
   ref.current = gestos;
   const porId = useMemo(() => new Map(linhas.map((l) => [l.id, l])), [linhas]);
@@ -207,6 +222,7 @@ export default function GanttSvar({
             inicioTxt: dataBr(l.inicio),
             fimTxt: dataBr(l.termino),
             pctTxt: `${Math.round(l.executado)}%`,
+            pavTxt: l.pavimento ? rotuloPavimento(l.pavimento) : "",
             realTxt: l.inicioReal ? dataBr(l.inicioReal) : "",
             fimRealTxt: l.terminoReal ? dataBr(l.terminoReal) : "",
             antecessoras: l.antecessoras,
@@ -300,7 +316,7 @@ export default function GanttSvar({
           key={escala}
           tasks={tasks}
           links={links}
-          columns={COLUNAS}
+          columns={colunas}
           scales={conf.scales}
           cellWidth={conf.cellWidth}
           cellHeight={34}
