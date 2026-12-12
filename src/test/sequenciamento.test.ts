@@ -200,6 +200,28 @@ describe("defasagem entre pavimentos das notas do fluxograma", () => {
     expect([...defasagensDaNota(atividade("ap.encunhamento")!).entries()]).toEqual([
       ["ap.alvenaria", 2],
     ]);
-    expect(defasagensDaNota(atividade("ap.ralos")!).size).toBe(0); // "Pavimento abaixo": não aplicado
+    // "Pavimento abaixo": a aranha de ralo espera o contrapiso do pavimento de cima
+    expect([...defasagensDaNota(atividade("ap.ralos")!).entries()]).toEqual([
+      ["ap.contrapiso-umida", 1],
+    ]);
+  });
+});
+
+describe("aranha de ralo", () => {
+  it("espera o contrapiso da área úmida do pavimento de cima", () => {
+    const pavs = [1, 2, 3].map((n) => ({ id: `p${n}`, nome: `${n}º pavimento` }));
+    const ts = gerarProgramacao({
+      codigos: ["ap.contrapiso-umida", "ap.ralos"],
+      locais: pavs,
+      inicio: "2027-01-04",
+      defasagem: 7,
+    });
+    const fimContrapiso = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.contrapiso-umida" && t.localId === p)!.termino;
+    const iniRalos = (p: string) =>
+      ts.find((t) => t.codigoSequencia === "ap.ralos" && t.localId === p)!.inicio;
+    expect(iniRalos("p1") > fimContrapiso("p2")).toBe(true);
+    expect(iniRalos("p2") > fimContrapiso("p3")).toBe(true);
+    expect(iniRalos("p3") > fimContrapiso("p3")).toBe(true); // último: o próprio pavimento
   });
 });

@@ -33,8 +33,9 @@ const diasDe = (a: AtividadePadrao, dias?: Record<string, number>) => {
 
 // Defasagem entre pavimentos que vem da nota do fluxograma: antecessora → quantos locais acima ela
 // precisa ter terminado. "2 pavimentos abaixo" (ex.: encunhamento) = a atividade anda 2 pavimentos
-// abaixo da antecessora; "… do pavimento acima" (ex.: impermeabilização × distribuição do teto) = a
-// antecessora citada na nota, no pavimento de cima. "Pavimento abaixo" sozinho não é aplicado.
+// abaixo da antecessora; "Pavimento abaixo" (aranhas de ralo) = 1 pavimento abaixo, isto é, espera
+// o contrapiso do pavimento de cima; "… do pavimento acima" (ex.: impermeabilização × distribuição
+// do teto) = a antecessora citada na nota, no pavimento de cima.
 const PALAVRAS_NOTA = (t: string) =>
   t
     .normalize("NFD")
@@ -47,9 +48,9 @@ export function defasagensDaNota(
 ): Map<string, number> {
   const m = new Map<string, number>();
   const nota = a.nota ?? "";
-  const abaixo = nota.match(/(\d+)\s+pavimentos?\s+abaixo/i);
+  const abaixo = nota.match(/(?:(\d+)\s+)?pavimentos?\s+abaixo/i);
   if (abaixo) {
-    for (const d of a.depende) m.set(d, Number(abaixo[1]));
+    for (const d of a.depende) m.set(d, Number(abaixo[1] ?? 1));
     return m;
   }
   if (/pavimento acima/i.test(nota)) {
