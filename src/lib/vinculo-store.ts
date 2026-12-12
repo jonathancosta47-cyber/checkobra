@@ -33,6 +33,7 @@ export type LinhaVinculo = Pick<
   | "atividade_chave"
   | "chave_manual"
   | "fora_do_cronograma_em"
+  | "local_texto"
   | "inicio"
   | "termino"
   | "executado"
@@ -44,7 +45,7 @@ export type LinhaVinculo = Pick<
 export type RegraVinculo = Pick<Tabelas["lp_vinculo_regras"]["Row"], "id" | "tipo" | "de" | "para">;
 
 const COLUNAS =
-  "id, nome, agrupador, tipo, origem, uid_externo, codigo_sequencia, local_id, pai_id, torre, pavimento, atividade_chave, chave_manual, fora_do_cronograma_em, inicio, termino, executado, peso, concluida_em, ordem_eap, importacao_id";
+  "id, nome, agrupador, tipo, origem, uid_externo, codigo_sequencia, local_id, pai_id, torre, pavimento, atividade_chave, chave_manual, fora_do_cronograma_em, local_texto, inicio, termino, executado, peso, concluida_em, ordem_eap, importacao_id";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -254,6 +255,20 @@ export async function corrigirChaves(
     );
     falhou(e2);
   }
+}
+
+// Regras de de/para da obra (ex.: lote "10º PAV OESTE" → 10º pavimento).
+export async function lembrarRegras(
+  empreendimentoId: string,
+  regras: { tipo: "atividade" | "pavimento"; de: string; para: string }[],
+) {
+  const validas = regras.filter((r) => r.de.trim() && r.para.trim());
+  if (!validas.length) return;
+  const { error } = await supabase.from("lp_vinculo_regras").upsert(
+    validas.map((r) => ({ empreendimento_id: empreendimentoId, ...r })),
+    { onConflict: "empreendimento_id,tipo,de" },
+  );
+  falhou(error);
 }
 
 // Volta a calcular sozinho (desfaz a correção à mão).

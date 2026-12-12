@@ -19,6 +19,7 @@ import {
   chavesDaObra,
   classificarVinculos,
   cronogramaAntigo,
+  lotesNaoReconhecidos,
   pavimentoDaTarefa,
 } from "@/lib/vinculo-cronograma";
 
@@ -468,5 +469,54 @@ describe("pavimento da tarefa (para mostrar)", () => {
       "pav:3",
     );
     expect(pavimentoDaTarefa({ local_id: "t", nome: "Fachada" }, locais)).toBe("");
+  });
+});
+
+describe("texto do lote", () => {
+  const base = {
+    id: "x",
+    nome: "Alvenaria",
+    tipo: "tarefa",
+    origem: "importacao",
+    uid_externo: "1",
+    codigo_sequencia: "",
+    local_id: null,
+    pai_id: null,
+    torre: "",
+    pavimento: "",
+    atividade_chave: "",
+    chave_manual: false,
+    fora_do_cronograma_em: null,
+  };
+  it("o lote vira pavimento mesmo sem local cadastrado, e a regra da obra vale para ele", () => {
+    const ch = chavesDaObra(
+      [
+        { ...base, id: "a", local_texto: "10º PAV OESTE" },
+        { ...base, id: "b", local_texto: "SS2" },
+        { ...base, id: "c", local_texto: "FL LAT DIR – 9º AO 5º PVTO" },
+      ],
+      () => [],
+      [],
+      regrasDe([{ tipo: "pavimento", de: "fl lat dir 9 ao 5 pvto", para: "pav:5" }]),
+    );
+    expect(ch.get("a")!.pavimento).toBe("pav:10");
+    expect(ch.get("b")!.pavimento).toBe("subsolo:2");
+    expect(ch.get("c")!.pavimento).toBe("pav:5");
+  });
+
+  it("lista os lotes não reconhecidos, com a quantidade", () => {
+    expect(
+      lotesNaoReconhecidos([
+        { tipo: "tarefa", pavimento: "", local_texto: "GERAL" },
+        { tipo: "tarefa", pavimento: "", local_texto: "geral" },
+        { tipo: "tarefa", pavimento: "", local_texto: "CANTEIRO" },
+        { tipo: "tarefa", pavimento: "pav:2", local_texto: "2º PAV" },
+        { tipo: "resumo", pavimento: "", local_texto: "X" },
+        { tipo: "tarefa", pavimento: "", local_texto: "" },
+      ]),
+    ).toEqual([
+      { texto: "GERAL", qtd: 2 },
+      { texto: "CANTEIRO", qtd: 1 },
+    ]);
   });
 });

@@ -313,3 +313,17 @@ describe("ordem das colunas da Gestão à Vista por obra", () => {
     expect(d.ordem_colunas).toEqual(["ap.pintura-2", "ap.estrutura"]);
   });
 });
+
+describe("texto do lote", () => {
+  it("guarda o texto como veio; inspetor não altera", async () => {
+    const id = await tarefa("Alvenaria", { local_texto: "10º PAV OESTE" });
+    expect(
+      (await db.query<{ t: string }>("select local_texto t from lp_tarefas where id = $1", [id]))
+        .rows[0]!.t,
+    ).toBe("10º PAV OESTE");
+    expect(
+      await resultado(q(INSP_A, "update lp_tarefas set local_texto = 'x' where id = $1", [id])),
+    ).toBe("42501");
+    expect(await resultado(tarefa("Longo", { local_texto: "x".repeat(201) }))).toBe("23514");
+  });
+});

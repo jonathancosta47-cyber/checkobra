@@ -2696,6 +2696,7 @@ export type Database = {
           importacao_id: string | null;
           inicio: string;
           local_id: string | null;
+          local_texto: string;
           nome: string;
           observacao: string;
           ordem_eap: number | null;
@@ -2734,6 +2735,7 @@ export type Database = {
           importacao_id?: string | null;
           inicio: string;
           local_id?: string | null;
+          local_texto?: string;
           nome: string;
           observacao?: string;
           ordem_eap?: number | null;
@@ -2771,6 +2773,7 @@ export type Database = {
           importacao_id?: string | null;
           inicio?: string;
           local_id?: string | null;
+          local_texto?: string;
           nome?: string;
           observacao?: string;
           ordem_eap?: number | null;

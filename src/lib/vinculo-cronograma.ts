@@ -163,6 +163,7 @@ export interface ItemParaChave {
   nome: string;
   codigoSequencia: string;
   local: string[]; // nomes do caminho do local, da raiz para a folha (Torre A › 12º pavimento)
+  localTexto?: string; // texto do lote/local como veio no arquivo ("10º PAV OESTE")
   ancestrais: string[]; // nomes dos resumos da EAP, do mais próximo para o mais distante
 }
 export interface Chaves {
@@ -182,7 +183,12 @@ function pavimentoDoTexto(texto: string, regras: Regras): string | null {
 }
 
 export function extrairChaves(item: ItemParaChave, seq: AtividadeSeq[], regras: Regras): Chaves {
-  const fontes = [...[...item.local].reverse(), item.nome, ...item.ancestrais];
+  const fontes = [
+    ...[...item.local].reverse(),
+    ...(item.localTexto ? [item.localTexto] : []),
+    item.nome,
+    ...item.ancestrais,
+  ];
   let pavimento = "";
   for (const f of fontes) {
     const p = pavimentoDoTexto(f, regras);
@@ -192,7 +198,7 @@ export function extrairChaves(item: ItemParaChave, seq: AtividadeSeq[], regras: 
     }
   }
   let torre = "";
-  for (const f of [...item.local, item.nome, ...item.ancestrais]) {
+  for (const f of [...item.local, item.localTexto ?? "", item.nome, ...item.ancestrais]) {
     const t = chaveTorre(f);
     if (t) {
       torre = t;
@@ -377,6 +383,7 @@ export interface LinhaParaVinculo {
   atividade_chave: string;
   chave_manual: boolean;
   fora_do_cronograma_em: string | null;
+  local_texto?: string; // texto do lote/local como veio no arquivo
 }
 
 // Chaves calculadas de cada linha (menos resumos e as corrigidas à mão): local → nome → EAP.
@@ -406,6 +413,7 @@ export function chavesDaObra(
           nome: l.nome,
           codigoSequencia: l.codigo_sequencia,
           local: l.local_id ? caminhoDoLocal(l.local_id) : [],
+          ...(l.local_texto ? { localTexto: l.local_texto } : {}),
           ancestrais,
         },
         seq,
@@ -482,4 +490,21 @@ export function pavimentoDaTarefa(
         .at(-1)
     : undefined;
   return doLocal ?? chavePavimento(t.nome) ?? "";
+}
+
+// Textos de lote/local que vieram no arquivo e não viraram pavimento ("FL LAT DIR – 9º AO 5º
+// PVTO", "10º PAV OESTE"…), com quantas tarefas cada um tem — para a tela Vínculos.
+export function lotesNaoReconhecidos(
+  linhas: Pick<LinhaParaVinculo, "tipo" | "pavimento" | "local_texto">[],
+): { texto: string; qtd: number }[] {
+  const m = new Map<string, { texto: string; qtd: number }>();
+  for (const l of linhas) {
+    const t = (l.local_texto ?? "").trim();
+    if (l.tipo === "resumo" || !t || l.pavimento) continue;
+    const k = normalizarTexto(t);
+    const g = m.get(k) ?? { texto: t, qtd: 0 };
+    g.qtd++;
+    m.set(k, g);
+  }
+  return [...m.values()].sort((a, b) => b.qtd - a.qtd || a.texto.localeCompare(b.texto, "pt-BR"));
 }
