@@ -403,3 +403,21 @@ describe("validação e prévia", () => {
     expect(emLotes([])).toEqual([]);
   });
 });
+
+describe("coluna Lote (pavimento) da planilha", () => {
+  it("é reconhecida como Local, e os valores dela viram pavimento", () => {
+    const m = sugerirMapa([
+      "Pacote de trabalho/tarefas",
+      "Lote",
+      "Data de Início",
+      "Data de Término",
+      "Data de referência",
+      "Previsto",
+      "Realizado",
+    ]);
+    expect(m.local).toBe(1);
+    expect(chaveDoLocal("2º PAV")).toBe("pav:2");
+    expect(chaveDoLocal("TÉRREO")).toBe("terreo");
+    expect(chaveDoLocal("SS2")).toBe("subsolo:2");
+  });
+});

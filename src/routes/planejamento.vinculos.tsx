@@ -139,9 +139,9 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
           disabled={!!ocupado}
           onClick={() =>
             void agir("Revinculando…", async () => {
-              const r = await revincular(emp.id, ATIVIDADES, { recalcularCodigos: true });
+              const r = await revincular(emp.id, ATIVIDADES);
               setMsg(
-                `${r.codigos} com atividade da sequência corrigida · ${r.atualizadas} chaves atualizadas · ${r.fundidas} tarefas vinculadas · ${r.semChave} sem pavimento ou atividade.`,
+                `${r.atualizadas} chaves atualizadas · ${r.fundidas} tarefas vinculadas · ${r.semChave} sem pavimento ou atividade.`,
               );
             })
           }
