@@ -5,7 +5,16 @@ import { lazy, Suspense } from "react";
 import { ReuniaoSemanal } from "@/components/ReuniaoSemanal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
-import { CalendarRange, LayoutGrid, Link2, ListChecks, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  CalendarRange,
+  Layers,
+  LayoutGrid,
+  Link2,
+  ListChecks,
+  ShieldAlert,
+  Trash2,
+} from "lucide-react";
+import { pavimentoDaTarefa, rotuloPavimento } from "@/lib/vinculo-cronograma";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
@@ -243,6 +252,10 @@ function ListaTarefas({
   const [status, setStatus] = useState<StatusTarefa | "todos">("todos");
   const [agrupador, setAgrupador] = useState("");
   const lista = filtrarTarefas(dados.tarefas, { q, periodo, status, agrupador }, hoje, ordemLocal);
+  const pavimentos = useMemo(
+    () => new Map(dados.tarefas.map((t) => [t.id, pavimentoDaTarefa(t, locais)])),
+    [dados.tarefas, locais],
+  );
   const pendentes = new Map<string, number>();
   for (const r of dados.restricoes)
     if (statusDaRestricao(r, hoje) !== "concluida")
@@ -375,8 +388,17 @@ function ListaTarefas({
                         {[t.agrupador, t.pacote].filter(Boolean).join(" › ") || "Sem agrupador"}
                       </p>
                       <p className="font-extrabold text-obra-grafite">{t.nome}</p>
-                      <p className="text-sm text-obra-suave">
-                        {dataBr(t.inicio)} a {dataBr(t.termino)}
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-obra-suave">
+                        <span>
+                          {dataBr(t.inicio)} a {dataBr(t.termino)}
+                        </span>
+                        {pavimentos.get(t.id) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-obra-info-fundo px-2 py-0.5 text-xs font-bold text-obra-info">
+                            <Layers className="h-3.5 w-3.5" aria-hidden />
+                            <span className="sr-only">Pavimento: </span>
+                            {rotuloPavimento(pavimentos.get(t.id)!)}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <EtiquetaStatus status={st} />

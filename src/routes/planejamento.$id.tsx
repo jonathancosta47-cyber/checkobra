@@ -1,5 +1,6 @@
 import { listarDiarios } from "@/lib/diario-store";
 import { datasDoCronograma } from "@/lib/vinculo-store";
+import { pavimentoDaTarefa, rotuloPavimento } from "@/lib/vinculo-cronograma";
 import { CamposAtraso } from "@/components/CamposAtraso";
 import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { PendenciasProjeto } from "@/components/projetos/PendenciasProjeto";
@@ -166,6 +167,9 @@ function Detalhe({
             ["Término", dataBr(t.termino)],
             ["Duração", `${duracao(t)} dias`],
             ["Peso", t.peso ? String(t.peso) : `${pesoDe(t)} (duração)`],
+            ...(pavimentoDaTarefa(t, [])
+              ? [["Pavimento", rotuloPavimento(pavimentoDaTarefa(t, []))]]
+              : []),
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-obra-fundo p-2.5">
               <dt className="text-xs font-bold text-obra-suave">{k}</dt>

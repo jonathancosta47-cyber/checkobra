@@ -27,7 +27,9 @@ export type Tarefa = Pick<
   | "acao_corretiva"
   | "codigo_sequencia"
   | "observacao"
->;
+> & {
+  pavimento?: string; // chave do pavimento (lote), calculada pelo vínculo do cronograma
+};
 export type Avanco = Pick<Tabelas["lp_avancos"]["Row"], "tarefa_id" | "data" | "executado">;
 export type Restricao = Pick<
   Tabelas["lp_restricoes"]["Row"],

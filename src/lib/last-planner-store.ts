@@ -15,7 +15,7 @@ const falhou = (error: { message: string } | null) => {
 };
 
 const COLUNAS_TAREFA =
-  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, causa_nao_cumprimento, responsavel_empreiteiro_id, responsavel_usuario_id, responsavel_nome, acao_corretiva, observacao, codigo_sequencia";
+  "id, empreendimento_id, local_id, empreiteiro_id, agrupador, pacote, nome, inicio, termino, peso, executado, concluida_em, causa_nao_cumprimento, responsavel_empreiteiro_id, responsavel_usuario_id, responsavel_nome, acao_corretiva, observacao, codigo_sequencia, pavimento";
 const COLUNAS_RESTRICAO = "id, tarefa_id, tipo, descricao, responsavel, data_limite, concluida_em";
 
 export interface Planejamento {
