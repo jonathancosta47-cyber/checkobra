@@ -337,7 +337,8 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
             {
               nome: l.tarefa,
               codigoSequencia: l.codigoSequencia,
-              local: l.localId ? caminho(l.localId) : l.local ? [l.local] : [],
+              local: l.localId ? caminho(l.localId) : [],
+              localTexto: l.local,
               ancestrais: ancestrais(l),
             },
             ATIVIDADES,
@@ -356,6 +357,7 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
             concluidaEm: executado >= 100 ? menor(l.termino!, hoje) : null,
             peso: l.peso,
             localId: l.localId,
+            localTexto: l.local,
             empreiteiroId: l.empreiteiroId,
             codigoSequencia: l.codigoSequencia,
             chave: l.chave,

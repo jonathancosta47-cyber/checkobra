@@ -13,6 +13,7 @@ import {
   chavePavimento,
   chaveTorre,
   classificarVinculos,
+  lotesNaoReconhecidos,
   itemDoCronograma,
   nomeSemLocal,
   normalizarTexto,
@@ -25,6 +26,7 @@ import {
   chaveAutomatica,
   corrigirChaves,
   desvincular,
+  lembrarRegras,
   linhasDaObra,
   listarRegras,
   revincular,
@@ -58,7 +60,7 @@ function Page() {
   );
 }
 
-type Aba = "vinculados" | "semChave" | "foraDoCronograma" | "regras";
+type Aba = "vinculados" | "semChave" | "foraDoCronograma" | "lotes" | "regras";
 const POR_PAGINA = 60;
 
 function Vinculos({ emp }: { emp: Empreendimento }) {
@@ -82,6 +84,7 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
   }, [carregar]);
 
   const grupos = useMemo(() => classificarVinculos(linhas ?? []), [linhas]);
+  const lotes = useMemo(() => lotesNaoReconhecidos(linhas ?? []), [linhas]);
   const itensCronograma = useMemo(
     () =>
       (linhas ?? []).filter(
@@ -117,9 +120,11 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
 
   if (!linhas) return <p className="obra-card p-4 text-sm text-obra-suave">Carregando…</p>;
 
-  const lista = aba === "regras" ? [] : grupos[aba];
+  const lista = aba === "regras" || aba === "lotes" ? [] : grupos[aba];
   const q = normalizarTexto(busca);
-  const filtrada = q ? lista.filter((l) => normalizarTexto(l.nome).includes(q)) : lista;
+  const filtrada = q
+    ? lista.filter((l) => normalizarTexto(`${l.nome} ${l.local_texto}`).includes(q))
+    : lista;
 
   return (
     <>
@@ -173,11 +178,29 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
           { v: "semChave", l: `Sem pavimento/atividade (${grupos.semChave.length})` },
           { v: "foraDoCronograma", l: `Fora do cronograma (${grupos.foraDoCronograma.length})` },
           { v: "vinculados", l: `Vinculados (${grupos.vinculados.length})` },
+          { v: "lotes", l: `Lote não reconhecido (${lotes.length})` },
           { v: "regras", l: `Regras (${regras.length})` },
         ]}
       />
 
-      {aba === "regras" ? (
+      {aba === "lotes" ? (
+        <ListaLotes
+          lotes={lotes}
+          ocupado={!!ocupado}
+          onDefinir={(texto, pavimento) =>
+            void agir(
+              "Aplicando…",
+              async () => {
+                await lembrarRegras(emp.id, [
+                  { tipo: "pavimento", de: normalizarTexto(texto), para: pavimento },
+                ]);
+                await revincular(emp.id, ATIVIDADES, { fundir: false });
+              },
+              `"${texto}" agora é ${rotuloPavimento(pavimento)} (regra lembrada nesta obra).`,
+            )
+          }
+        />
+      ) : aba === "regras" ? (
         <ListaRegras
           regras={regras}
           ocupado={!!ocupado}
@@ -188,8 +211,8 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
           <input
             type="search"
             className="obra-input w-full"
-            placeholder="Buscar pelo nome"
-            aria-label="Buscar pelo nome"
+            placeholder="Buscar pelo nome ou lote"
+            aria-label="Buscar pelo nome ou lote"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
@@ -213,6 +236,7 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
                       {l.uid_externo ? ` · Id ${l.uid_externo}` : ""}
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">
+                      {l.local_texto && <Etiqueta tom="aberta">Lote: {l.local_texto}</Etiqueta>}
                       {l.torre && <Etiqueta tom="aberta">{rotuloTorre(l.torre)}</Etiqueta>}
                       <Etiqueta tom={l.pavimento ? "andamento" : "nc"}>
                         {l.pavimento ? rotuloPavimento(l.pavimento) : "Sem pavimento"}
@@ -336,7 +360,9 @@ function Corrigir({
   onAutomatico: () => Promise<void>;
 }) {
   const [torre, setTorre] = useState(linha.torre ? rotuloTorre(linha.torre) : "");
-  const [pav, setPav] = useState(linha.pavimento ? rotuloPavimento(linha.pavimento) : "");
+  const [pav, setPav] = useState(
+    linha.pavimento ? rotuloPavimento(linha.pavimento) : (linha.local_texto ?? ""),
+  );
   const [atv, setAtv] = useState(linha.atividade_chave);
   const [lembrar, setLembrar] = useState(true);
   const chavePav = chavePavimento(pav);
@@ -348,8 +374,17 @@ function Corrigir({
     if (lembrar) {
       if (deAtividade && atv !== linha.atividade_chave)
         regras.push({ tipo: "atividade", de: deAtividade, para: atv });
-      if (chavePav && chavePav !== linha.pavimento && !chavePavimento(linha.nome))
-        regras.push({ tipo: "pavimento", de: normalizarTexto(linha.nome), para: chavePav });
+      // o texto do lote é o que melhor identifica o pavimento; sem ele, o nome da tarefa
+      if (chavePav && chavePav !== linha.pavimento) {
+        if (linha.local_texto)
+          regras.push({
+            tipo: "pavimento",
+            de: normalizarTexto(linha.local_texto),
+            para: chavePav,
+          });
+        else if (!chavePavimento(linha.nome))
+          regras.push({ tipo: "pavimento", de: normalizarTexto(linha.nome), para: chavePav });
+      }
     }
     void onSalvar({ torre: chaveT, pavimento: chavePav ?? "", atividade: atv }, regras);
   };
@@ -533,5 +568,85 @@ function Sugerida({ linha }: { linha: LinhaVinculo }) {
       </strong>
       {s && gravada && s !== gravada ? " · diferente da gravada" : ""}
     </p>
+  );
+}
+
+// Textos de lote que não viraram pavimento: dizer qual pavimento é (vale para todas as tarefas com
+// esse lote, e para as próximas importações desta obra).
+function ListaLotes({
+  lotes,
+  ocupado,
+  onDefinir,
+}: {
+  lotes: { texto: string; qtd: number }[];
+  ocupado: boolean;
+  onDefinir: (texto: string, pavimento: string) => void;
+}) {
+  if (!lotes.length)
+    return (
+      <p className="obra-card p-4 text-sm text-obra-suave">
+        Todos os lotes do cronograma foram reconhecidos como pavimento (ou a importação não trouxe a
+        coluna Lote).
+      </p>
+    );
+  return (
+    <section className="space-y-2">
+      <p className="text-sm text-obra-suave">
+        Textos da coluna Lote que não viraram pavimento. Os que não são pavimento (Geral, Canteiro,
+        fachadas…) podem ficar assim.
+      </p>
+      <ul className="space-y-2">
+        {lotes.map((l) => (
+          <LoteItem key={l.texto} lote={l} ocupado={ocupado} onDefinir={onDefinir} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LoteItem({
+  lote,
+  ocupado,
+  onDefinir,
+}: {
+  lote: { texto: string; qtd: number };
+  ocupado: boolean;
+  onDefinir: (texto: string, pavimento: string) => void;
+}) {
+  const [pav, setPav] = useState("");
+  const chave = chavePavimento(pav);
+  return (
+    <li className="obra-card space-y-2 p-3">
+      <p className="font-bold text-obra-grafite">
+        {lote.texto}{" "}
+        <span className="text-xs font-semibold text-obra-suave">
+          ({lote.qtd} {lote.qtd === 1 ? "tarefa" : "tarefas"})
+        </span>
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-0 flex-1">
+          <span className="obra-label">É o pavimento</span>
+          <input
+            className="obra-input w-full"
+            value={pav}
+            onChange={(e) => setPav(e.target.value)}
+            placeholder="Ex.: 10, Térreo, Subsolo 1, Cobertura"
+          />
+          {pav.trim() && (
+            <span className={`text-xs ${chave ? "text-obra-ok" : "text-obra-nc"}`}>
+              {chave ? `Entendido: ${rotuloPavimento(chave)}` : "Pavimento não reconhecido"}
+            </span>
+          )}
+        </label>
+        <button
+          type="button"
+          className="obra-btn min-h-12 text-sm"
+          disabled={ocupado || !chave}
+          onClick={() => chave && onDefinir(lote.texto, chave)}
+        >
+          Aplicar
+        </button>
+      </div>
+    </li>
   );
 }

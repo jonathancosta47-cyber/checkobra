@@ -32,6 +32,7 @@ export interface TarefaImportada {
   executado: number;
   peso: number | null;
   localId: string | null;
+  localTexto?: string | undefined; // texto do lote/local como veio no arquivo
   empreiteiroId: string | null;
   codigoSequencia: string;
   concluidaEm: string | null;
@@ -266,6 +267,7 @@ export async function importarTarefas(p: {
             ordem: t.ordem ?? e.ordem_eap,
           }),
           uid_externo: t.chave ? t.chave.slice(0, 64) : e.uid_externo,
+          local_texto: (t.localTexto ?? "").trim().slice(0, 200),
           torre: e.chave_manual ? e.torre : (t.torre ?? e.torre),
           pavimento: e.chave_manual ? e.pavimento : (t.pavimento ?? e.pavimento),
           atividade_chave: e.chave_manual ? e.atividade_chave : (t.atividade ?? e.atividade_chave),
@@ -298,6 +300,7 @@ export async function importarTarefas(p: {
           concluida_em: t.concluidaEm,
           peso: t.peso,
           local_id: t.localId,
+          local_texto: (t.localTexto ?? "").trim().slice(0, 200),
           empreiteiro_id: t.empreiteiroId,
           codigo_sequencia: t.codigoSequencia,
           ordem_eap: t.ordem ?? null,
