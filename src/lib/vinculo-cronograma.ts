@@ -7,6 +7,8 @@
 //  • achar tarefas do Prazo que repetem um item do cronograma (para fundir);
 //  • datas reais (primeiro avanço e conclusão).
 
+import { caminhoDoLocal, type Local } from "./empreendimentos";
+
 // ───────────── texto ─────────────
 
 export const normalizarTexto = (s: string) =>
@@ -463,4 +465,21 @@ export function cronogramaAntigo(
     comAvanco: sai.filter((l) => l.tipo !== "resumo" && comAvanco.has(l.id)).length,
     soltar: linhas.filter((l) => !ids.has(l.id) && l.pai_id && ids.has(l.pai_id)).map((l) => l.id),
   };
+}
+
+// Pavimento de uma tarefa para mostrar: o do vínculo; se ainda não foi calculado, o do local
+// (o pavimento mais baixo do caminho, ex.: Torre A › 12º pavimento › Apto 1201) e, por último, o
+// que estiver no nome ("Alvenaria - 12º Pav."). "" = não dá para saber.
+export function pavimentoDaTarefa(
+  t: { pavimento?: string | null | undefined; local_id: string | null; nome: string },
+  locais: Local[],
+): string {
+  if (t.pavimento) return t.pavimento;
+  const doLocal = t.local_id
+    ? caminhoDoLocal(locais, t.local_id)
+        .map((l) => chavePavimento(l.nome))
+        .filter((k): k is string => !!k)
+        .at(-1)
+    : undefined;
+  return doLocal ?? chavePavimento(t.nome) ?? "";
 }

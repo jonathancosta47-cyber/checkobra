@@ -3,7 +3,7 @@
 // grade + barras (SVAR, carregado sob demanda). Gerência edita; os demais só consultam.
 import { revincular } from "@/lib/vinculo-store";
 import { ATIVIDADES } from "@/lib/sequenciamento";
-import { alturaPavimento, chavePavimento, rotuloPavimento } from "@/lib/vinculo-cronograma";
+import { alturaPavimento, pavimentoDaTarefa, rotuloPavimento } from "@/lib/vinculo-cronograma";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePerfil } from "@/components/PerfilContext";
@@ -12,7 +12,7 @@ import { Pilulas, SeletorFiltro } from "@/components/modulos";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr, ROTULO_STATUS, type Tarefa } from "@/lib/last-planner";
 import { lerTarefa, registrarAvanco, salvarTarefa } from "@/lib/last-planner-store";
-import { caminhoDoLocal, type Empreendimento, type Local } from "@/lib/empreendimentos";
+import type { Empreendimento, Local } from "@/lib/empreendimentos";
 import {
   analisar,
   diaUtil,
@@ -138,13 +138,7 @@ export default function AbaCronograma({
     if (!dados) return [];
     return dados.tarefas.map((t) => {
       if (t.pavimento || t.tipo === "resumo") return t;
-      const doLocal = t.local_id
-        ? caminhoDoLocal(locais, t.local_id)
-            .map((l) => chavePavimento(l.nome))
-            .filter(Boolean)
-            .at(-1)
-        : null;
-      return { ...t, pavimento: doLocal ?? chavePavimento(t.nome) ?? "" };
+      return { ...t, pavimento: pavimentoDaTarefa(t, locais) };
     });
   }, [dados, locais]);
   const linhas = useMemo(

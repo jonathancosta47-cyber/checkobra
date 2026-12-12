@@ -19,6 +19,7 @@ import {
   chavesDaObra,
   classificarVinculos,
   cronogramaAntigo,
+  pavimentoDaTarefa,
 } from "@/lib/vinculo-cronograma";
 
 const SEQ: AtividadeSeq[] = [
@@ -426,5 +427,46 @@ describe("substituir o cronograma", () => {
     expect(
       cronogramaAntigo([l("m", { origem: "manual", uid_externo: null })], new Set()).apagar,
     ).toEqual([]);
+  });
+});
+
+describe("pavimento da tarefa (para mostrar)", () => {
+  const locais = [
+    {
+      id: "t",
+      empreendimento_id: "e",
+      pai_id: null,
+      tipo: "torre" as const,
+      nome: "Torre A",
+      ordem: 1,
+    },
+    {
+      id: "p",
+      empreendimento_id: "e",
+      pai_id: "t",
+      tipo: "pavimento" as const,
+      nome: "12º pavimento",
+      ordem: 12,
+    },
+    {
+      id: "u",
+      empreendimento_id: "e",
+      pai_id: "p",
+      tipo: "unidade" as const,
+      nome: "Apto 1201",
+      ordem: 1,
+    },
+  ];
+  it("o do vínculo; senão pelo local (unidade → pavimento); senão pelo nome", () => {
+    expect(pavimentoDaTarefa({ pavimento: "terreo", local_id: "u", nome: "x" }, locais)).toBe(
+      "terreo",
+    );
+    expect(pavimentoDaTarefa({ pavimento: "", local_id: "u", nome: "Pintura" }, locais)).toBe(
+      "pav:12",
+    );
+    expect(pavimentoDaTarefa({ local_id: null, nome: "Alvenaria - 3º Pav." }, locais)).toBe(
+      "pav:3",
+    );
+    expect(pavimentoDaTarefa({ local_id: "t", nome: "Fachada" }, locais)).toBe("");
   });
 });
