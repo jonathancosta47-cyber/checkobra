@@ -197,7 +197,7 @@ export async function revincular(
   return { total: chaves.size, atualizadas, fundidas, semChave };
 }
 
-async function idsComAvanco(empreendimentoId: string): Promise<Set<string>> {
+export async function idsComAvanco(empreendimentoId: string): Promise<Set<string>> {
   const rs = await emPaginas<{ tarefa_id: string }>((de, ate) =>
     supabase
       .from("lp_avancos")

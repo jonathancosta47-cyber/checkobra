@@ -10,7 +10,13 @@ import { listarEmpreiteiros } from "@/lib/configuracoes-store";
 import { ATIVIDADES, FRENTES, atividade } from "@/lib/sequenciamento";
 import { dataBr, hojeLocal, menor } from "@/lib/last-planner";
 import { baixarArquivo } from "@/lib/pdf";
-import { desfazerImportacao, importarTarefas } from "@/lib/importacao-store";
+import {
+  apagarCronogramaAntigo,
+  desfazerImportacao,
+  importarTarefas,
+  previaCronogramaAntigo,
+} from "@/lib/importacao-store";
+import type { CronogramaAntigo } from "@/lib/vinculo-cronograma";
 import { caminhos, listarRegras, revincular } from "@/lib/vinculo-store";
 import { extrairChaves, regrasDe } from "@/lib/vinculo-cronograma";
 import {
@@ -108,7 +114,16 @@ function Importador() {
   const [previa, setPrevia] = useState<LinhaPrevia[] | null>(null);
   const [locaisEscolhidos, setLocaisEscolhidos] = useState<Record<string, string>>({});
   const [atividadesEscolhidas, setAtividadesEscolhidas] = useState<Record<string, string>>({});
-  const [modo, setModo] = useState<"adicionar" | "atualizar">("atualizar");
+  const [modo, setModo] = useState<"adicionar" | "atualizar" | "substituir">("atualizar");
+  const [antigo, setAntigo] = useState<CronogramaAntigo | null>(null);
+  // ao escolher "Substituir", conta o que vai sair para o aviso
+  useEffect(() => {
+    if (modo !== "substituir" || !empId) return;
+    setAntigo(null);
+    previaCronogramaAntigo(empId)
+      .then(setAntigo)
+      .catch(() => setAntigo(null));
+  }, [modo, empId]);
   const [ocupado, setOcupado] = useState("");
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -124,6 +139,7 @@ function Importador() {
     foraDoCronograma: number;
     fundidas: number;
     semChave: number;
+    apagadas: number | null; // "Substituir": tarefas do cronograma antigo que saíram
   } | null>(null);
 
   const emp = empreendimentos.find((e) => e.id === empId) ?? null;
@@ -259,9 +275,29 @@ function Importador() {
   const importar = async () => {
     if (!emp || !arquivo) return;
     const validas = final.filter((l) => !l.erros.length);
+    if (
+      modo === "substituir" &&
+      !window.confirm(
+        `Apagar o cronograma atual de ${emp.nome} e importar este arquivo no lugar?${
+          antigo
+            ? `
+
+Saem ${antigo.tarefas} tarefas e ${antigo.resumos} resumos${antigo.comAvanco ? `; ${antigo.comAvanco} têm avanços, que também serão apagados` : ""}.`
+            : ""
+        }
+
+Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam. Não dá para desfazer.`,
+      )
+    )
+      return;
     setErro("");
     try {
       const hoje = hojeLocal();
+      let apagadas: number | null = null;
+      if (modo === "substituir") {
+        setOcupado("Apagando o cronograma antigo…");
+        apagadas = (await apagarCronogramaAntigo(emp.id)).tarefas;
+      }
       // chaves do vínculo (torre, pavimento, atividade): local → nome → EAP do arquivo
       const regras = regrasDe(await listarRegras(emp.id));
       const caminho = caminhos(locais);
@@ -294,7 +330,7 @@ function Importador() {
               ),
             }
           : {}),
-        modo,
+        modo: modo === "substituir" ? "adicionar" : modo,
         tarefas: validas.map((l) => {
           const executado = Math.max(0, Math.min(100, Math.round(l.executado ?? 0)));
           const ch = extrairChaves(
@@ -345,6 +381,7 @@ function Importador() {
         foraDoCronograma: r.foraDoCronograma,
         fundidas: v?.fundidas ?? 0,
         semChave: v?.semChave ?? 0,
+        apagadas,
       });
       setEtapa("resultado");
     } catch {
@@ -595,6 +632,7 @@ function Importador() {
                     "atualizar",
                     "Atualizar o cronograma (casa com as tarefas que já existem e mantém os avanços)",
                   ],
+                  ["substituir", "Substituir: apagar o cronograma antigo e importar este no lugar"],
                   ["adicionar", "Adicionar tudo como tarefas novas"],
                 ] as const
               ).map(([v, l]) => (
@@ -612,11 +650,27 @@ function Importador() {
                   <span className="text-sm font-bold text-obra-grafite">{l}</span>
                 </label>
               ))}
-              <p className="text-xs text-obra-suave">
-                Nada é apagado: casa primeiro pelo Id (UID) do MS Project e depois por torre +
-                pavimento + atividade. O que sumiu do arquivo fica marcado &quot;fora do
-                cronograma&quot;.
-              </p>
+              {modo === "substituir" ? (
+                <p role="alert" className="obra-alerta-erro text-sm">
+                  {antigo
+                    ? antigo.tarefas + antigo.resumos
+                      ? `Saem ${antigo.tarefas} tarefas e ${antigo.resumos} resumos do cronograma atual (inclusive as obsoletas)${antigo.comAvanco ? `; ${antigo.comAvanco} têm avanços, que também serão apagados` : ""}. `
+                      : "Esta obra ainda não tem cronograma importado. "
+                    : "Contando o cronograma atual… "}
+                  Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam; FVS
+                  ligadas ficam sem a ligação. Não dá para desfazer.
+                </p>
+              ) : modo === "atualizar" ? (
+                <p className="text-xs text-obra-suave">
+                  Nada é apagado: casa primeiro pelo Id (UID) do MS Project e depois por torre +
+                  pavimento + atividade. O que sumiu do arquivo fica marcado &quot;fora do
+                  cronograma&quot;. Para tirar as obsoletas, use &quot;Substituir&quot;.
+                </p>
+              ) : (
+                <p className="text-xs text-obra-suave">
+                  Tudo entra como tarefa nova, sem casar com as que já existem.
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -661,6 +715,12 @@ function Importador() {
                 {resultado.atualizadas ? ` · ${resultado.atualizadas} atualizadas` : ""}
               </p>
               <ul className="space-y-0.5 text-sm text-obra-suave">
+                {resultado.apagadas !== null && (
+                  <li>
+                    Cronograma antigo apagado ({resultado.apagadas}{" "}
+                    {resultado.apagadas === 1 ? "tarefa" : "tarefas"}).
+                  </li>
+                )}
                 {resultado.atualizadas > 0 && (
                   <li>
                     Casadas com as que já existiam: {resultado.porUid} pelo Id do Project,{" "}

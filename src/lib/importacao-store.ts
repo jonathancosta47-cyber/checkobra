@@ -2,8 +2,13 @@
 // registra a importação e desfaz (apaga as tarefas daquela importação).
 import { supabase } from "@/integrations/supabase/client";
 import { emLotes, type Formato } from "./importar-cronograma";
-import { camposDaReimportacao, casarImportacao } from "./vinculo-cronograma";
-import { linhasDaObra } from "./vinculo-store";
+import {
+  camposDaReimportacao,
+  casarImportacao,
+  cronogramaAntigo,
+  type CronogramaAntigo,
+} from "./vinculo-cronograma";
+import { idsComAvanco, linhasDaObra } from "./vinculo-store";
 
 const falhou = (error: { message: string } | null) => {
   if (error) throw new Error(error.message);
@@ -52,20 +57,39 @@ export async function listarImportacoes(empreendimentoId: string): Promise<Impor
   return data ?? [];
 }
 
-// Modo "Substituir": apaga só as tarefas que vieram de importações deste empreendimento
-// (nunca as criadas à mão ou pelo sequenciamento) e os registros dessas importações.
-export async function apagarImportadas(empreendimentoId: string) {
-  const { error } = await supabase
-    .from("lp_tarefas")
-    .delete()
-    .eq("empreendimento_id", empreendimentoId)
-    .eq("origem", "importacao");
-  falhou(error);
+// Modo "Substituir": prévia do que sai (para o aviso antes de apagar).
+export async function previaCronogramaAntigo(empreendimentoId: string): Promise<CronogramaAntigo> {
+  const [linhas, comAvanco] = await Promise.all([
+    linhasDaObra(empreendimentoId),
+    idsComAvanco(empreendimentoId),
+  ]);
+  return cronogramaAntigo(linhas, comAvanco);
+}
+
+// Modo "Substituir": apaga o cronograma atual inteiro (itens importados, resumos da EAP, os que
+// ficaram "fora do cronograma" e as tarefas do Prazo vinculadas a eles, com avanços e restrições;
+// FVS ficam sem a ligação). Tarefas criadas à mão ou pelo sequenciamento que não são do
+// cronograma ficam (as que estavam abaixo de um resumo apagado sobem para a raiz).
+export async function apagarCronogramaAntigo(empreendimentoId: string): Promise<CronogramaAntigo> {
+  const antigo = await previaCronogramaAntigo(empreendimentoId);
+  for (const ids of emLotes(antigo.soltar, 150)) {
+    const { error } = await supabase.from("lp_tarefas").update({ pai_id: null }).in("id", ids);
+    falhou(error);
+  }
+  for (const ids of emLotes(antigo.apagar, 150)) {
+    const { error } = await supabase
+      .from("lp_tarefas")
+      .delete()
+      .eq("empreendimento_id", empreendimentoId)
+      .in("id", ids);
+    falhou(error);
+  }
   const { error: e2 } = await supabase
     .from("lp_importacoes")
     .delete()
     .eq("empreendimento_id", empreendimentoId);
   falhou(e2);
+  return antigo;
 }
 
 // Registra a importação e grava as tarefas em lotes de no máximo 500.

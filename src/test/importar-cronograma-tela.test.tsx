@@ -7,7 +7,8 @@ import type { Local } from "@/lib/empreendimentos";
 // atividades → prévia → importar (em lotes) → desfazer.
 const importarTarefas = vi.fn();
 const desfazerImportacao = vi.fn();
-const apagarImportadas = vi.fn();
+const apagarCronogramaAntigo = vi.fn();
+const previaCronogramaAntigo = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (opcoes: object) => opcoes,
@@ -36,7 +37,8 @@ vi.mock("@/lib/configuracoes-store", () => ({ listarEmpreiteiros: async () => []
 vi.mock("@/lib/importacao-store", () => ({
   importarTarefas: (...a: unknown[]) => importarTarefas(...a),
   desfazerImportacao: (...a: unknown[]) => desfazerImportacao(...a),
-  apagarImportadas: (...a: unknown[]) => apagarImportadas(...a),
+  apagarCronogramaAntigo: (...a: unknown[]) => apagarCronogramaAntigo(...a),
+  previaCronogramaAntigo: (...a: unknown[]) => previaCronogramaAntigo(...a),
 }));
 const revincular = vi.fn();
 vi.mock("@/lib/vinculo-store", () => ({
@@ -59,6 +61,8 @@ beforeAll(() => {
       },
     });
 });
+
+const QUEBRA = String.fromCharCode(13, 10);
 
 function csv300() {
   const linhas = ["Etapa;Atividade;Pavimento;Data início;Fim;% concluído"];
@@ -157,11 +161,111 @@ describe("tela de importação de cronograma", () => {
       executado: 0,
       concluidaEm: null,
     });
-    expect(apagarImportadas).not.toHaveBeenCalled();
+    expect(apagarCronogramaAntigo).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /Desfazer esta importação/ }));
     await screen.findByText("Importação desfeita");
     expect(desfazerImportacao).toHaveBeenCalledWith("imp1");
+  });
+
+  it("Substituir: avisa o que sai, confirma, apaga o cronograma antigo e importa o novo", async () => {
+    importarTarefas.mockReset();
+    importarTarefas.mockImplementation(async (p: { tarefas: unknown[] }) => ({
+      importacaoId: "imp2",
+      importadas: p.tarefas.length,
+      atualizadas: 0,
+      porUid: 0,
+      porChave: 0,
+      foraDoCronograma: 0,
+      erro: null,
+    }));
+    revincular.mockResolvedValue({ total: 2, atualizadas: 0, fundidas: 0, semChave: 0 });
+    const antigo = { apagar: [], tarefas: 7, resumos: 2, comAvanco: 3, soltar: [] };
+    previaCronogramaAntigo.mockResolvedValue(antigo);
+    const ordem: string[] = [];
+    apagarCronogramaAntigo.mockImplementation(async () => {
+      ordem.push("apagar");
+      return antigo;
+    });
+    importarTarefas.mockImplementationOnce(async (p: { tarefas: unknown[] }) => {
+      ordem.push("importar");
+      return {
+        importacaoId: "imp2",
+        importadas: p.tarefas.length,
+        atualizadas: 0,
+        porUid: 0,
+        porChave: 0,
+        foraDoCronograma: 0,
+        erro: null,
+      };
+    });
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { Route } = await import("@/routes/configuracoes.importacoes.cronograma");
+    const Tela = (Route as unknown as { component: () => ReactNode }).component;
+    const { container } = render(<Tela />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const csv = [
+      "Atividade;Data início;Fim",
+      "Alvenaria;02/03/2026;13/03/2026",
+      "Contrapiso;16/03/2026;20/03/2026",
+    ].join(QUEBRA);
+    fireEvent.change(input, {
+      target: { files: [new File([csv], "novo.csv", { type: "text/csv" })] },
+    });
+    await screen.findByText("novo.csv");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByLabelText(/^Tarefa/);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText(/tarefas com atividade sugerida/);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText("vão entrar");
+
+    fireEvent.click(screen.getByLabelText(/Substituir: apagar o cronograma antigo/));
+    expect(await screen.findByText(/Saem 7 tarefas e 2 resumos/)).toBeTruthy();
+    expect(screen.getByText(/3 têm avanços/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Importar 2 tarefas" }));
+    await screen.findByText(/Cronograma antigo apagado \(7 tarefas\)/);
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(ordem).toEqual(["apagar", "importar"]);
+    expect((importarTarefas.mock.calls[0]![0] as { modo: string }).modo).toBe("adicionar");
+    confirmar.mockRestore();
+  });
+
+  it("Substituir cancelado no aviso não apaga nada", async () => {
+    apagarCronogramaAntigo.mockClear();
+    importarTarefas.mockClear();
+    previaCronogramaAntigo.mockResolvedValue({
+      apagar: [],
+      tarefas: 1,
+      resumos: 0,
+      comAvanco: 0,
+      soltar: [],
+    });
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { Route } = await import("@/routes/configuracoes.importacoes.cronograma");
+    const Tela = (Route as unknown as { component: () => ReactNode }).component;
+    const { container } = render(<Tela />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const csv = ["Atividade;Data início;Fim", "Alvenaria;02/03/2026;13/03/2026"].join(QUEBRA);
+    fireEvent.change(input, {
+      target: { files: [new File([csv], "x.csv", { type: "text/csv" })] },
+    });
+    await screen.findByText("x.csv");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByLabelText(/^Tarefa/);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText(/tarefas? com atividade sugerida/);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText("vão entrar");
+    fireEvent.click(screen.getByLabelText(/Substituir: apagar o cronograma antigo/));
+    await screen.findByText(/Saem 1 tarefas/);
+    fireEvent.click(screen.getByRole("button", { name: "Importar 1 tarefa" }));
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(apagarCronogramaAntigo).not.toHaveBeenCalled();
+    expect(importarTarefas).not.toHaveBeenCalled();
+    confirmar.mockRestore();
   });
 
   it("arquivo .mpp explica como exportar para XML", async () => {
