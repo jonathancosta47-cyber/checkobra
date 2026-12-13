@@ -9,6 +9,8 @@
 //   POST { tipo: "pedido_fornecedor", oc_id, pdf (base64), mensagem? }  (OC com o PDF ao fornecedor;
 //          suprimentos/admin; marca o pedido como enviado)
 //   POST { tipo: "divergencia", oc_id, recebimento_id }  (aviso ao comprador e ao e-mail do setor)
+//   POST { tipo: "sst_nc", inspecao_id }  (Segurança do Trabalho: não conformidades da inspeção a
+//          cada empreiteiro responsável, com prazo das ações; marca as ações como notificadas)
 //   POST { tipo: "diario" } com o cabeçalho x-cron-secret                      (pg_cron, 7h)
 //   POST { tipo: "convite", proposta_id, mensagem? }  (link da proposta ao fornecedor; suprimentos/admin)
 // Secrets: RESEND_API_KEY, EMAIL_REMETENTE, APP_URL (opcional) e SUP_CRON_SECRET. As chamadas da
@@ -30,6 +32,7 @@ import {
   type DemandaEmail,
   type EmailMontado,
 } from "../_shared/suprimentos-email.ts";
+import { montarEmailNcEmpreiteiro } from "../_shared/sst-email.ts";
 
 declare const Deno: {
   env: { get(nome: string): string | undefined };
@@ -380,6 +383,107 @@ Deno.serve(async (req) => {
     return r.ok
       ? json({ ok: true, para: para.validos })
       : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+  }
+
+  // ── Segurança do Trabalho: não conformidades ao empreiteiro ──
+  if (tipo === "sst_nc") {
+    const inspId = String(corpo["inspecao_id"] ?? "");
+    // RLS: só quem vê a obra lê a inspeção
+    const { data: ins } = await usuario.cliente
+      .from("sst_inspecoes")
+      .select(
+        "id, empresa_id, numero, modelo_nome, data, local_texto, empreiteiro_id, empreendimentos(nome)",
+      )
+      .eq("id", inspId)
+      .maybeSingle();
+    if (!ins) return json({ erro: "Inspeção não encontrada ou sem acesso." }, 404);
+    const { data: resps } = await usuario.cliente
+      .from("sst_respostas")
+      .select("id, texto, referencia_nr, gravidade, observacao, empreiteiro_id")
+      .eq("inspecao_id", ins.id)
+      .eq("resultado", "NC");
+    const ncs = (resps ?? []) as {
+      id: string;
+      texto: string;
+      referencia_nr: string;
+      gravidade: string | null;
+      observacao: string;
+      empreiteiro_id: string | null;
+    }[];
+    if (!ncs.length) return json({ ok: true, enviados: 0 });
+    const { data: acoes } = await admin
+      .from("sst_acoes")
+      .select("id, resposta_id, prazo")
+      .in(
+        "resposta_id",
+        ncs.map((r) => r.id),
+      );
+    const acaoDe = new Map(
+      ((acoes ?? []) as { id: string; resposta_id: string; prazo: string | null }[]).map((a) => [
+        a.resposta_id,
+        a,
+      ]),
+    );
+    const porEmp = new Map<string, typeof ncs>();
+    for (const r of ncs) {
+      const e = r.empreiteiro_id ?? (ins.empreiteiro_id as string | null);
+      if (!e) continue;
+      porEmp.set(e, [...(porEmp.get(e) ?? []), r]);
+    }
+    if (!porEmp.size)
+      return json({ ok: true, enviados: 0, ignorado: "sem empreiteiro nas não conformidades" });
+    const [{ data: emps }, { data: emp }] = await Promise.all([
+      admin
+        .from("empreiteiros")
+        .select("id, nome, email")
+        .in("id", [...porEmp.keys()]),
+      admin.from("empresas").select("nome").eq("id", ins.empresa_id).maybeSingle(),
+    ]);
+    const obra = (ins.empreendimentos as unknown as { nome: string } | null)?.nome ?? "";
+    let enviados = 0;
+    const falhas: string[] = [];
+    for (const e of (emps ?? []) as { id: string; nome: string; email: string }[]) {
+      const para = normalizarEmails(e.email ?? "");
+      if (!para.validos.length) {
+        falhas.push(`${e.nome} sem e-mail`);
+        continue;
+      }
+      const itens = porEmp.get(e.id) ?? [];
+      const m = montarEmailNcEmpreiteiro({
+        empresa: (emp as { nome: string } | null)?.nome ?? "",
+        empreiteiro: e.nome,
+        obra,
+        numero: ins.numero as number,
+        tema: String(ins.modelo_nome ?? ""),
+        data: String(ins.data ?? ""),
+        local: String(ins.local_texto ?? ""),
+        itens: itens.map((r) => ({
+          texto: r.texto,
+          referencia: r.referencia_nr,
+          gravidade: r.gravidade ?? "media",
+          observacao: r.observacao,
+          prazo: acaoDe.get(r.id)?.prazo ?? null,
+        })),
+      });
+      const r = await enviarResend(para.validos, [], m);
+      if (!r.ok) {
+        falhas.push(`${e.nome}: ${r.erro}`);
+        continue;
+      }
+      enviados++;
+      const ids = itens.map((x) => acaoDe.get(x.id)?.id).filter((x): x is string => !!x);
+      if (ids.length)
+        await admin
+          .from("sst_acoes")
+          .update({ notificada_em: new Date().toISOString() })
+          .in("id", ids);
+    }
+    if (!enviados && falhas.length)
+      return json(
+        { erro: falhas.join("; "), configurado: configurado() },
+        configurado() ? 502 : 503,
+      );
+    return json({ ok: true, enviados, falhas });
   }
 
   // ── pedido de compra: avisos, envio ao fornecedor e divergência ──

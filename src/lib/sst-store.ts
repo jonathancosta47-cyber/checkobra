@@ -384,3 +384,332 @@ export async function tarefasParaFase(empreendimentoId: string) {
   falhou(error);
   return data ?? [];
 }
+
+// ───────────── modelos de inspeção ─────────────
+
+export type ModeloRow = Tabelas["sst_modelos"]["Row"];
+export type ModeloItemRow = Tabelas["sst_modelo_itens"]["Row"];
+export interface Modelo extends ModeloRow {
+  itens: ModeloItemRow[];
+}
+export async function listarModelos(): Promise<Modelo[]> {
+  const { data, error } = await supabase
+    .from("sst_modelos")
+    .select("*, sst_modelo_itens(*)")
+    .order("nome");
+  falhou(error);
+  return (data ?? []).map(({ sst_modelo_itens, ...m }) => ({
+    ...m,
+    itens: [...(sst_modelo_itens ?? [])].sort((a, b) => a.ordem - b.ordem),
+  }));
+}
+export async function salvarModelo(
+  id: string | null,
+  d: Pick<ModeloRow, "tema" | "nome" | "descricao" | "ativo">,
+): Promise<string> {
+  const r = id
+    ? await supabase.from("sst_modelos").update(d).eq("id", id).select("id").single()
+    : await supabase.from("sst_modelos").insert(d).select("id").single();
+  falhou(r.error);
+  return r.data!.id;
+}
+export async function apagarModelo(id: string) {
+  const { error } = await supabase.from("sst_modelos").delete().eq("id", id);
+  falhou(error);
+}
+export async function salvarItemModelo(
+  id: string | null,
+  d: Pick<ModeloItemRow, "modelo_id" | "ordem" | "texto" | "referencia_nr" | "gravidade_padrao">,
+) {
+  const r = id
+    ? await supabase.from("sst_modelo_itens").update(d).eq("id", id)
+    : await supabase.from("sst_modelo_itens").insert(d);
+  falhou(r.error);
+}
+export async function apagarItemModelo(id: string) {
+  const { error } = await supabase.from("sst_modelo_itens").delete().eq("id", id);
+  falhou(error);
+}
+
+// ───────────── inspeções ─────────────
+
+export type InspecaoRow = Tabelas["sst_inspecoes"]["Row"];
+export type RespostaRow = Tabelas["sst_respostas"]["Row"];
+export interface InspecaoResumo extends InspecaoRow {
+  nc: number;
+  graves: number;
+}
+export async function listarInspecoes(empreendimentoId: string): Promise<InspecaoResumo[]> {
+  const { data, error } = await supabase
+    .from("sst_inspecoes")
+    .select("*, sst_respostas(resultado, gravidade)")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("data", { ascending: false })
+    .order("numero", { ascending: false })
+    .limit(300);
+  falhou(error);
+  return (data ?? []).map(({ sst_respostas, ...i }) => ({
+    ...i,
+    nota: i.nota === null ? null : Number(i.nota),
+    nc: (sst_respostas ?? []).filter((r) => r.resultado === "NC").length,
+    graves: (sst_respostas ?? []).filter(
+      (r) => r.gravidade === "grave_iminente" && r.resultado === "NC",
+    ).length,
+  }));
+}
+
+// Cria a inspeção copiando os itens do modelo (texto e referência ficam guardados na resposta).
+export async function criarInspecao(p: {
+  empreendimentoId: string;
+  modelo: Modelo;
+  localId: string | null;
+  localTexto: string;
+  empreiteiroId: string | null;
+  inspetorId: string;
+}): Promise<string> {
+  const { data, error } = await supabase
+    .from("sst_inspecoes")
+    .insert({
+      empreendimento_id: p.empreendimentoId,
+      modelo_id: p.modelo.id,
+      modelo_nome: p.modelo.nome,
+      tema: p.modelo.tema,
+      local_id: p.localId,
+      local_texto: p.localTexto,
+      empreiteiro_id: p.empreiteiroId,
+      inspetor_id: p.inspetorId,
+    })
+    .select("id")
+    .single();
+  falhou(error);
+  const id = data!.id;
+  if (p.modelo.itens.length) {
+    const { error: e2 } = await supabase.from("sst_respostas").insert(
+      p.modelo.itens.map((i) => ({
+        inspecao_id: id,
+        ordem: i.ordem,
+        texto: i.texto,
+        referencia_nr: i.referencia_nr,
+        empreiteiro_id: p.empreiteiroId,
+      })),
+    );
+    if (e2) {
+      await supabase.from("sst_inspecoes").delete().eq("id", id);
+      throw new Error(e2.message);
+    }
+  }
+  return id;
+}
+export async function lerInspecao(
+  id: string,
+): Promise<{ inspecao: InspecaoRow; respostas: RespostaRow[] } | null> {
+  const [i, r] = await Promise.all([
+    supabase.from("sst_inspecoes").select("*").eq("id", id).maybeSingle(),
+    supabase.from("sst_respostas").select("*").eq("inspecao_id", id).order("ordem"),
+  ]);
+  falhou(i.error ?? r.error);
+  if (!i.data) return null;
+  return {
+    inspecao: { ...i.data, nota: i.data.nota === null ? null : Number(i.data.nota) },
+    respostas: r.data ?? [],
+  };
+}
+export async function salvarResposta(
+  id: string,
+  campos: Partial<
+    Pick<RespostaRow, "resultado" | "gravidade" | "observacao" | "empreiteiro_id" | "fotos">
+  >,
+) {
+  const { error } = await supabase.from("sst_respostas").update(campos).eq("id", id);
+  falhou(error);
+}
+export async function atualizarInspecao(
+  id: string,
+  campos: Partial<
+    Pick<InspecaoRow, "status" | "observacoes" | "assinatura" | "empreiteiro_id" | "local_texto">
+  >,
+) {
+  const { error } = await supabase.from("sst_inspecoes").update(campos).eq("id", id);
+  if (error)
+    throw new Error(
+      error.code === "42501"
+        ? "Sem permissão: só a Segurança do Trabalho faz isso."
+        : error.message,
+    );
+}
+export async function apagarInspecao(id: string) {
+  const { error } = await supabase.from("sst_inspecoes").delete().eq("id", id);
+  falhou(error);
+}
+
+// ───────────── ações ─────────────
+
+export type AcaoRow = Tabelas["sst_acoes"]["Row"];
+export async function listarAcoes(empreendimentoId: string): Promise<AcaoRow[]> {
+  const { data, error } = await supabase
+    .from("sst_acoes")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("numero", { ascending: false })
+    .limit(500);
+  falhou(error);
+  return data ?? [];
+}
+// Uma ação por não conformidade da inspeção (não duplica se já existir para a resposta).
+export async function acoesDasNaoConformidades(
+  inspecao: Pick<InspecaoRow, "id" | "empreendimento_id" | "empreiteiro_id">,
+  respostas: RespostaRow[],
+  prazo: (gravidade: string) => string,
+): Promise<number> {
+  const ncs = respostas.filter((r) => r.resultado === "NC");
+  if (!ncs.length) return 0;
+  const { data: ja, error } = await supabase
+    .from("sst_acoes")
+    .select("resposta_id")
+    .in(
+      "resposta_id",
+      ncs.map((r) => r.id),
+    );
+  falhou(error);
+  const tem = new Set((ja ?? []).map((a) => a.resposta_id));
+  const novas = ncs
+    .filter((r) => !tem.has(r.id))
+    .map((r) => ({
+      empreendimento_id: inspecao.empreendimento_id,
+      origem: "inspecao",
+      resposta_id: r.id,
+      descricao: `${r.texto}${r.observacao ? ` — ${r.observacao}` : ""}`.slice(0, 1000),
+      gravidade: r.gravidade,
+      empreiteiro_id: r.empreiteiro_id ?? inspecao.empreiteiro_id,
+      prazo: prazo(r.gravidade ?? "media"),
+    }));
+  if (!novas.length) return 0;
+  const { error: e2 } = await supabase.from("sst_acoes").insert(novas);
+  falhou(e2);
+  return novas.length;
+}
+export async function criarAcao(
+  d: Pick<
+    AcaoRow,
+    "empreendimento_id" | "origem" | "descricao" | "prazo" | "responsavel_texto" | "empreiteiro_id"
+  > &
+    Partial<Pick<AcaoRow, "risco_id" | "ocorrencia_id" | "gravidade" | "responsavel_id">>,
+) {
+  const { error } = await supabase.from("sst_acoes").insert(d);
+  falhou(error);
+}
+export async function atualizarAcao(
+  id: string,
+  campos: Partial<
+    Pick<
+      AcaoRow,
+      | "status"
+      | "correcao"
+      | "correcao_fotos"
+      | "prazo"
+      | "responsavel_texto"
+      | "responsavel_id"
+      | "descricao"
+    >
+  >,
+) {
+  const { error } = await supabase.from("sst_acoes").update(campos).eq("id", id);
+  if (error)
+    throw new Error(
+      error.code === "42501" ? "Só a Segurança do Trabalho verifica a ação." : error.message,
+    );
+}
+
+// ───────────── paralisação (grave e iminente) ─────────────
+
+export type ParalisacaoRow = Tabelas["sst_paralisacoes"]["Row"];
+export async function listarParalisacoes(empreendimentoId: string): Promise<ParalisacaoRow[]> {
+  const { data, error } = await supabase
+    .from("sst_paralisacoes")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("inicio", { ascending: false });
+  falhou(error);
+  return data ?? [];
+}
+export async function registrarParalisacao(
+  d: Pick<
+    ParalisacaoRow,
+    "empreendimento_id" | "inspecao_id" | "resposta_id" | "local_id" | "tarefa_id" | "descricao"
+  >,
+): Promise<number> {
+  const { data, error } = await supabase.from("sst_paralisacoes").insert(d).select("id").single();
+  falhou(error);
+  const { count } = await supabase
+    .from("lp_restricoes")
+    .select("id", { count: "exact", head: true })
+    .eq("sst_paralisacao_id", data!.id);
+  return count ?? 0;
+}
+export async function liberarParalisacao(id: string, obs: string) {
+  const { error } = await supabase
+    .from("sst_paralisacoes")
+    .update({ liberada_em: new Date().toISOString(), obs_liberacao: obs })
+    .eq("id", id);
+  if (error)
+    throw new Error(
+      error.code === "42501" ? "Só a Segurança do Trabalho libera a frente." : error.message,
+    );
+}
+// tarefas do Prazo em andamento (para escolher qual paralisar)
+export async function tarefasEmAndamento(empreendimentoId: string, hoje: string) {
+  const { data, error } = await supabase
+    .from("lp_tarefas")
+    .select("id, nome, local_id, inicio, termino")
+    .eq("empreendimento_id", empreendimentoId)
+    .lte("inicio", hoje)
+    .gte("termino", hoje)
+    .is("concluida_em", null)
+    .order("inicio");
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── e-mail ao empreiteiro (Edge Function) ─────────────
+
+export async function avisarEmpreiteiros(inspecaoId: string): Promise<{ enviados: number }> {
+  const { data, error } = await supabase.functions.invoke("enviar-email-suprimentos", {
+    body: { tipo: "sst_nc", inspecao_id: inspecaoId },
+  });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    let msg = error.message;
+    try {
+      const j = ctx ? await ctx.json() : null;
+      if (j?.erro) msg = j.erro;
+    } catch {
+      /* sem corpo */
+    }
+    throw new Error(msg);
+  }
+  return data as { enviados: number };
+}
+
+// Não conformidades das inspeções concluídas da obra (para reincidência e conformidade por tema).
+export async function respostasDaObra(empreendimentoId: string, desde: string | null = null) {
+  let q = supabase
+    .from("sst_inspecoes")
+    .select(
+      "id, tema, empreiteiro_id, data, status, sst_respostas(resultado, empreiteiro_id, gravidade)",
+    )
+    .eq("empreendimento_id", empreendimentoId)
+    .neq("status", "rascunho");
+  if (desde) q = q.gte("data", desde);
+  const { data, error } = await q;
+  falhou(error);
+  return (data ?? []).flatMap((i) =>
+    (i.sst_respostas ?? []).map((r) => ({
+      inspecao_id: i.id,
+      tema: i.tema,
+      data: i.data,
+      resultado: r.resultado as "C" | "NC" | "NA" | null,
+      gravidade: r.gravidade,
+      empreiteiro_id: r.empreiteiro_id ?? i.empreiteiro_id,
+    })),
+  );
+}
