@@ -359,3 +359,152 @@ export async function pdfOrdemCompra(
   rodapeDasPaginas(pdf, L, `${numeroOc(oc.numero)} — ${empresa}`);
   return pdf.output("blob");
 }
+
+// Pedido de compra (OC) gerado da cotação ou avulso: fornecedor, itens e valores, condições,
+// entrega e as requisições atendidas, com o QR que o almoxarife lê para receber na obra.
+export async function pdfPedidoCompra(
+  oc: {
+    id: string;
+    numero: number;
+    emitida_em: string;
+    valor_total: number;
+    frete_tipo: string;
+    frete_valor: number;
+    impostos: number;
+    desconto: number;
+    condicao_pagamento: string;
+    local_entrega: string;
+    data_entrega_prevista: string | null;
+    observacoes: string;
+    avulso: boolean;
+    justificativa_avulso: string;
+    itens: {
+      descricao: string;
+      unidade: string;
+      marca: string;
+      quantidade: number;
+      valor_unitario: number;
+    }[];
+  },
+  extra: {
+    obra: string;
+    empresa: string;
+    fornecedor: {
+      razao_social: string;
+      nome_fantasia: string;
+      documento: string | null;
+      contato: string;
+      telefone: string;
+      email: string;
+      cidade: string;
+      uf: string;
+    } | null;
+    cotacao: number | null;
+    requisicoes: string[];
+    qr: string;
+  },
+): Promise<Blob> {
+  const [{ jsPDF }, QR] = await Promise.all([import("jspdf"), import("qrcode")]);
+  const L = A4_RETRATO;
+  const pdf = new jsPDF({ orientation: L.orientacao, unit: "mm", format: "a4" });
+  const f = extra.fornecedor;
+  const cabecalho = await cabecalhoDaEmpresa(pdf, L, {
+    empresa: extra.empresa,
+    linhaEsquerda: `Obra: ${extra.obra}`,
+    titulo: `Pedido de Compra ${numeroOc(oc.numero)}`,
+    subtitulo: `Emitido em ${dataBr(oc.emitida_em.slice(0, 10))}${
+      extra.cotacao
+        ? ` · cotação ${numeroPedido(extra.cotacao)}`
+        : oc.avulso
+          ? " · pedido avulso"
+          : ""
+    }`,
+  });
+  const dd = new Desenho(pdf, L, cabecalho);
+  dd.titulo("Fornecedor");
+  // QR no canto, ao lado do fornecedor
+  const qr = await QR.toDataURL(extra.qr, { margin: 0, width: 240, errorCorrectionLevel: "M" });
+  const lado = 26;
+  const yQr = dd.y;
+  pdf.addImage(qr, "PNG", L.largura - L.margem - lado, yQr, lado, lado);
+  dd.fonte(9);
+  for (const l of [
+    `${f?.razao_social || f?.nome_fantasia || "—"}${f?.nome_fantasia && f.razao_social ? ` (${f.nome_fantasia})` : ""}`,
+    [
+      f?.documento ? `CNPJ/CPF ${formatarDocumento(f.documento)}` : "",
+      f?.contato,
+      f?.telefone,
+      f?.email,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    [f?.cidade, f?.uf].filter(Boolean).join("/"),
+  ].filter(Boolean)) {
+    for (const t of dd.linhas(l, dd.larguraUtil - lado - 4)) {
+      dd.garantir(5);
+      pdf.text(t, L.margem, dd.y + 4);
+      dd.y += 5;
+    }
+  }
+  dd.y = Math.max(dd.y, yQr + lado) + 3;
+  type It = (typeof oc.itens)[number];
+  dd.tabela(
+    [
+      {
+        titulo: "Item",
+        largura: 80,
+        valor: (i: It) => `${i.descricao}${i.marca ? ` — ${i.marca}` : ""}`,
+      },
+      {
+        titulo: "Qtd.",
+        largura: 22,
+        alinhar: "right",
+        valor: (i: It) => i.quantidade.toLocaleString("pt-BR"),
+      },
+      { titulo: "Un.", largura: 14, valor: (i: It) => i.unidade || "—" },
+      {
+        titulo: "Unitário",
+        largura: 30,
+        alinhar: "right",
+        valor: (i: It) => valor2(i.valor_unitario),
+      },
+      {
+        titulo: "Total",
+        largura: 34,
+        alinhar: "right",
+        valor: (i: It) => valor2(Math.round(i.quantidade * i.valor_unitario * 100) / 100),
+        negrito: () => true,
+      },
+    ],
+    oc.itens,
+    { titulo: "Itens" },
+  );
+  dd.fonte(11, "bold");
+  dd.garantir(8);
+  pdf.text(textoPdf(`Total: ${reais(oc.valor_total)}`), L.largura - L.margem, dd.y + 5, {
+    align: "right",
+  });
+  dd.y += 10;
+  dd.titulo("Condições e entrega");
+  dd.fonte(9);
+  for (const l of [
+    `Pagamento: ${oc.condicao_pagamento || "a combinar"}`,
+    `Entrega prevista: ${oc.data_entrega_prevista ? dataBr(oc.data_entrega_prevista) : "a combinar"}`,
+    `Local de entrega: ${oc.local_entrega || extra.obra}`,
+    `Frete: ${oc.frete_tipo === "FOB" ? `FOB (${reais(oc.frete_valor)})` : "CIF — entrega na obra"}`,
+    oc.impostos ? `Impostos: ${reais(oc.impostos)}` : "",
+    oc.desconto ? `Desconto: ${reais(oc.desconto)}` : "",
+    oc.avulso ? `Pedido avulso (emergência): ${oc.justificativa_avulso}` : "",
+    extra.requisicoes.length ? `Requisições atendidas: ${extra.requisicoes.join(", ")}` : "",
+    oc.observacoes ? `Observações: ${oc.observacoes}` : "",
+    "Mencione o número deste pedido na nota fiscal.",
+  ].filter(Boolean)) {
+    for (const t of dd.linhas(l, dd.larguraUtil)) {
+      dd.garantir(5);
+      pdf.text(t, L.margem, dd.y + 4);
+      dd.y += 5;
+    }
+  }
+  rodapeDasPaginas(pdf, L, `${numeroOc(oc.numero)} — ${extra.empresa}`);
+  return pdf.output("blob");
+}

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   esc,
   linkDemanda,
+  montarEmailDivergencia,
+  montarEmailPedidoFornecedor,
   montarEmailDemanda,
   montarEmailDiario,
   montarEmailStatus,
@@ -43,9 +45,9 @@ describe("e-mail da demanda", () => {
     expect(e.html).toContain("20/12/2026");
     expect(e.html).toContain("Mestre José");
     expect(e.html).toContain("Entregar pela manhã<br>portão 2");
-    expect(e.html).toContain('href="https://checkobra.com.br/suprimentos?demanda=abc-123"');
+    expect(e.html).toContain('href="https://checkobra.com.br/suprimentos/requisicoes?req=abc-123"');
     expect(e.texto).toContain(
-      "Abrir no CheckObra: https://checkobra.com.br/suprimentos?demanda=abc-123",
+      "Abrir no CheckObra: https://checkobra.com.br/suprimentos/requisicoes?req=abc-123",
     );
   });
   it("data limite em vermelho só se for hoje ou já passou", () => {
@@ -136,7 +138,9 @@ describe("avisos diários", () => {
     expect(esc(`<a href="x">'&'</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
     );
-    expect(linkDemanda("https://a.b///", "1 2")).toBe("https://a.b/suprimentos?demanda=1%202");
+    expect(linkDemanda("https://a.b///", "1 2")).toBe(
+      "https://a.b/suprimentos/requisicoes?req=1%202",
+    );
   });
 });
 
@@ -160,5 +164,53 @@ describe("convite de cotação ao fornecedor", () => {
     expect(e.html).toContain("Casa &lt;do&gt; Piso");
     expect(e.html).toContain("20/12/2026");
     expect(e.texto).toContain("26/12/2026");
+  });
+});
+
+describe("fluxo da obra", () => {
+  it("em cotação e entregue em parte, com os pedidos de compra", () => {
+    const c = montarEmailStatus({ ...D, responsavel: "Ana" }, "em_cotacao", { appUrl: APP });
+    expect(c.assunto).toContain("em cotação");
+    expect(c.html).toContain("Ana");
+    const e = montarEmailStatus({ ...D, data_entrega_real: "2026-12-17" }, "entregue_parcial", {
+      appUrl: APP,
+      pedidos: [{ numero: 3, fornecedor: "Gerdau <SA>", entrega: "2026-12-20" }],
+    });
+    expect(e.assunto).toContain("entregue em parte");
+    expect(e.html).toContain("OC-0003");
+    expect(e.html).toContain("Gerdau &lt;SA&gt;");
+    expect(e.html).toContain("/suprimentos/requisicoes?req=");
+  });
+  it("pedido ao fornecedor e divergência ao comprador", () => {
+    const p = montarEmailPedidoFornecedor({
+      empresa: "Construtora",
+      fornecedor: "Gerdau",
+      numero: 12,
+      obra: "Aurora",
+      local: "",
+      entrega: "2026-12-20",
+      pagamento: "28 dias",
+      total: 1234.5,
+      itens: [{ descricao: "Aço", unidade: "kg", quantidade: 100, valor_unitario: 12.345 }],
+    });
+    expect(p.assunto).toBe("Pedido de compra OC-0012 — Construtora");
+    expect(p.html).toContain("20/12/2026");
+    expect(p.html).toContain("Aurora");
+    const d = montarEmailDivergencia(
+      {
+        ocId: "x",
+        numero: 12,
+        obra: "Aurora",
+        fornecedor: "Gerdau",
+        recebidoPor: "Almox",
+        notaFiscal: "123",
+        divergencias: [{ tipo: "avaria", item: "Cimento", quantidade: 3, observacao: "rasgados" }],
+      },
+      { appUrl: APP },
+    );
+    expect(d.assunto).toContain("OC-0012");
+    expect(d.html).toContain("Avaria");
+    expect(d.html).toContain("/suprimentos/pedidos?oc=x");
+    expect(d.texto).toContain("rasgados");
   });
 });

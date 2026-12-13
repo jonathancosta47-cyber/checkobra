@@ -1,8 +1,9 @@
-// Nova demanda de compra (formulário rápido, pensado para o celular: o mestre pede da obra).
-// Itens do cadastro de insumos (empresa + SINAPI) com o lead time sugerido na hora; atalhos
-// "Criar a partir de tarefa do planejamento" e "Criar a partir do orçamento".
-import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, Calculator, Plus, Search, Trash2, X } from "lucide-react";
+// Nova requisição de compra (formulário rápido, pensado para o celular: o almoxarife ou a
+// engenharia pede da obra). Itens do cadastro de insumos (empresa + SINAPI) ou texto livre, cada um
+// material ou mão de obra, com o lead time e a data limite calculados na hora; atalhos "Da tarefa do
+// Prazo", "Do orçamento" e "Do estoque abaixo do mínimo"; anexos. Salva como rascunho ou envia.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Boxes, CalendarRange, Calculator, Paperclip, Plus, Search, Trash2, X } from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
@@ -17,7 +18,11 @@ import {
   type LeadTime,
   type PrioridadeSup,
 } from "@/lib/suprimentos";
+import { itensParaRepor } from "@/lib/estoque-store";
+import { enviarRequisicao } from "@/lib/requisicoes-store";
+import { ROTULO_STATUS_REQ } from "@/lib/suprimentos-fluxo";
 import {
+  anexarSup,
   buscarInsumosSup,
   criarDemanda,
   itensDoOrcamentoVigente,
@@ -30,7 +35,9 @@ import { opcoesDeVinculo, type OpcoesVinculo } from "@/lib/projetos-store";
 
 interface ItemForm extends NovoItem {
   chave: string;
+  tipo_linha: "material" | "mao_de_obra";
 }
+type Origem = "manual" | "tarefa" | "orcamento" | "estoque";
 
 export function NovaDemanda({
   obras,
@@ -52,7 +59,7 @@ export function NovaDemanda({
   config: ConfigSup;
   feriados: ReadonlySet<string>;
   tarefaInicial?: string | undefined;
-  onCriada: (d: Demanda) => void;
+  onCriada: (d: Demanda, aviso: string) => void;
   onCancelar: () => void;
 }) {
   const perfil = usePerfil();
@@ -69,7 +76,10 @@ export function NovaDemanda({
   const [codigoSeq, setCodigoSeq] = useState("");
   const [orcItem, setOrcItem] = useState<string | null>(null);
   const [valorEstimado, setValorEstimado] = useState<number | null>(null);
-  const [painel, setPainel] = useState<null | "tarefa" | "orcamento">(null);
+  const [painel, setPainel] = useState<null | "tarefa" | "orcamento" | "estoque">(null);
+  const [origem, setOrigem] = useState<Origem>("manual");
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const entradaArquivo = useRef<HTMLInputElement>(null);
   const [vinculos, setVinculos] = useState<OpcoesVinculo | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -107,6 +117,7 @@ export function NovaDemanda({
     setCodigoSeq(t.codigo_sequencia);
     setDataNecessaria(necessidadeDaTarefa(t.inicio, config.folga_dias, cal));
     if (!titulo.trim()) setTitulo(`Material para ${t.nome}`.slice(0, 200));
+    setOrigem((o) => (o === "manual" ? "tarefa" : o));
     setPainel(null);
   };
   useEffect(() => {
@@ -124,6 +135,8 @@ export function NovaDemanda({
         unidade: i.unidade ?? "",
         quantidade: i.quantidade ?? 1,
         especificacao: i.especificacao ?? "",
+        tipo_linha: i.tipo_linha ?? "material",
+        est_item_id: i.est_item_id ?? null,
       },
     ]);
     if (!categoria && i.descricao) {
@@ -132,19 +145,20 @@ export function NovaDemanda({
     }
     if (!titulo.trim() && i.descricao) setTitulo(i.descricao.slice(0, 200));
   };
-  const mudarItem = (chave: string, campos: Partial<NovoItem>) =>
+  const mudarItem = (chave: string, campos: Partial<ItemForm>) =>
     setItens((xs) => xs.map((x) => (x.chave === chave ? { ...x, ...campos } : x)));
 
-  const criar = async () => {
-    if (!titulo.trim()) return setErro("Dê um título à demanda (o que precisa comprar).");
+  const criar = async (enviar: boolean) => {
+    if (!titulo.trim()) return setErro("Dê um título à requisição (o que precisa comprar).");
     if (!dataNecessaria) return setErro("Informe a data em que o material precisa estar na obra.");
+    if (enviar && !itens.length) return setErro("Inclua pelo menos um item antes de enviar.");
     const invalidos = itens.filter((i) => !i.descricao.trim() || !(Number(i.quantidade) > 0));
     if (invalidos.length)
       return setErro("Confira os itens: descrição e quantidade maior que zero.");
     setSalvando(true);
     setErro("");
     try {
-      const d = await criarDemanda(
+      const criada = await criarDemanda(
         {
           empreendimento_id: obra,
           quadro_id: quadroId,
@@ -162,12 +176,29 @@ export function NovaDemanda({
           orcamento_item_id: orcItem,
           valor_estimado: valorEstimado,
           solicitante_id: perfil.id,
+          status: "rascunho",
+          origem,
         },
         itens.map(({ chave: _c, ...i }) => ({ ...i, quantidade: Number(i.quantidade) })),
       );
-      onCriada(d);
+      const falhas: string[] = [];
+      for (const a of arquivos)
+        await anexarSup(criada, a, "outro", perfil.id).catch(() => falhas.push(a.name));
+      let d = criada;
+      let aviso = `Requisição salva como rascunho.`;
+      if (enviar) {
+        const st = await enviarRequisicao(criada.id);
+        d = { ...criada, status: st };
+        aviso =
+          st === "aguardando_obra"
+            ? "Requisição enviada: aguarda a aprovação do engenheiro da obra."
+            : `Requisição enviada a suprimentos (${ROTULO_STATUS_REQ[st].toLowerCase()}).`;
+      }
+      d = { ...d, anexos: arquivos.length - falhas.length };
+      if (falhas.length) aviso += ` Não foi possível anexar: ${falhas.join(", ")}.`;
+      onCriada(d, aviso);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível criar a demanda.");
+      setErro(e instanceof Error ? e.message : "Não foi possível criar a requisição.");
       setSalvando(false);
     }
   };
@@ -178,7 +209,7 @@ export function NovaDemanda({
       className="no-print fixed inset-0 z-40"
       role="dialog"
       aria-modal="true"
-      aria-label="Nova demanda"
+      aria-label="Nova requisição"
     >
       <button
         type="button"
@@ -188,7 +219,7 @@ export function NovaDemanda({
       />
       <div className="absolute inset-0 overflow-y-auto bg-obra-card sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[32rem] sm:shadow-obra">
         <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-obra-borda bg-obra-card px-4 py-2">
-          <h2 className="flex-1 font-extrabold text-obra-grafite">Nova demanda de compra</h2>
+          <h2 className="flex-1 font-extrabold text-obra-grafite">Nova requisição de compra</h2>
           <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onCancelar}>
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -201,7 +232,15 @@ export function NovaDemanda({
               aria-expanded={painel === "tarefa"}
               onClick={() => setPainel(painel === "tarefa" ? null : "tarefa")}
             >
-              <CalendarRange className="h-4 w-4" aria-hidden /> Da tarefa do planejamento
+              <CalendarRange className="h-4 w-4" aria-hidden /> Da tarefa do Prazo
+            </button>
+            <button
+              type="button"
+              className="obra-btn-claro min-h-12 px-2 text-sm"
+              aria-expanded={painel === "estoque"}
+              onClick={() => setPainel(painel === "estoque" ? null : "estoque")}
+            >
+              <Boxes className="h-4 w-4" aria-hidden /> Do estoque abaixo do mínimo
             </button>
             {gerencia(perfil.papel) && (
               <button
@@ -248,6 +287,32 @@ export function NovaDemanda({
               </p>
             </div>
           )}
+          {painel === "estoque" && (
+            <DoEstoque
+              obra={obra}
+              onEscolher={(sel) => {
+                for (const i of sel)
+                  adicionarItem({
+                    insumo_codigo: i.codigo,
+                    descricao: i.nome,
+                    unidade: i.unidade,
+                    quantidade: i.quantidade,
+                    est_item_id: i.id,
+                  });
+                if (!categoria && sel[0]?.categoria) setCategoria(sel[0].categoria);
+                if (sel.some((i) => i.abaixoMinimo)) setPrioridade("alta");
+                if (!titulo.trim())
+                  setTitulo(
+                    (sel.length === 1
+                      ? `Reposição de estoque: ${sel[0]!.nome}`
+                      : `Reposição de estoque (${sel.length} itens)`
+                    ).slice(0, 200),
+                  );
+                setOrigem("estoque");
+                setPainel(null);
+              }}
+            />
+          )}
           {painel === "orcamento" && (
             <DoOrcamento
               obra={obra}
@@ -266,6 +331,7 @@ export function NovaDemanda({
                   Math.round(sel.reduce((s, i) => s + i.quantidade * i.custo_unitario, 0) * 100) /
                     100,
                 );
+                setOrigem("orcamento");
                 setPainel(null);
               }}
             />
@@ -340,6 +406,28 @@ export function NovaDemanda({
                     value={i.unidade}
                     onChange={(e) => mudarItem(i.chave, { unidade: e.target.value })}
                   />
+                </div>
+                <div role="group" aria-label="Tipo do item" className="grid grid-cols-2 gap-1">
+                  {(
+                    [
+                      ["material", "Material"],
+                      ["mao_de_obra", "Mão de obra"],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={i.tipo_linha === v}
+                      onClick={() => mudarItem(i.chave, { tipo_linha: v })}
+                      className={`min-h-11 rounded-lg border text-sm font-bold ${
+                        i.tipo_linha === v
+                          ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+                          : "border-obra-borda bg-obra-card text-obra-suave"
+                      }`}
+                    >
+                      {l}
+                    </button>
+                  ))}
                 </div>
                 <input
                   className="obra-input text-sm"
@@ -466,20 +554,63 @@ export function NovaDemanda({
               onChange={(e) => setObservacoes(e.target.value)}
             />
           </label>
+          <section className="space-y-2" aria-label="Anexos">
+            <input
+              ref={entradaArquivo}
+              type="file"
+              multiple
+              className="hidden"
+              accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.dwg"
+              onChange={(e) => {
+                const fs = [...(e.target.files ?? [])];
+                setArquivos((a) => [...a, ...fs]);
+                e.target.value = "";
+              }}
+            />
+            {arquivos.map((a, k) => (
+              <p key={`${a.name}-${k}`} className="flex items-center gap-2 text-sm">
+                <Paperclip className="h-4 w-4 shrink-0 text-obra-suave" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                <button
+                  type="button"
+                  className="obra-icone-btn"
+                  aria-label={`Tirar ${a.name}`}
+                  onClick={() => setArquivos((xs) => xs.filter((_, j) => j !== k))}
+                >
+                  <X className="h-4 w-4" aria-hidden />
+                </button>
+              </p>
+            ))}
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 w-full text-sm"
+              onClick={() => entradaArquivo.current?.click()}
+            >
+              <Paperclip className="h-4 w-4" aria-hidden /> Anexar foto ou arquivo
+            </button>
+          </section>
           {erro && (
             <p role="alert" className="obra-alerta-erro">
               {erro}
             </p>
           )}
         </div>
-        <div className="fixed inset-x-0 bottom-0 border-t border-obra-borda bg-obra-card p-3 sm:left-auto sm:w-[32rem]">
+        <div className="fixed inset-x-0 bottom-0 grid grid-cols-[auto_1fr] gap-2 border-t border-obra-borda bg-obra-card p-3 sm:left-auto sm:w-[32rem]">
           <button
             type="button"
-            className="obra-btn w-full"
+            className="obra-btn-claro min-h-12 px-3 text-sm"
             disabled={salvando}
-            onClick={() => void criar()}
+            onClick={() => void criar(false)}
           >
-            {salvando ? "Criando…" : "Criar demanda"}
+            Salvar rascunho
+          </button>
+          <button
+            type="button"
+            className="obra-btn min-h-12"
+            disabled={salvando}
+            onClick={() => void criar(true)}
+          >
+            {salvando ? "Salvando…" : "Enviar requisição"}
           </button>
         </div>
       </div>
@@ -639,6 +770,75 @@ function DoOrcamento({ obra, onEscolher }: { obra: string; onEscolher: (i: ItemO
         className="obra-btn min-h-11 w-full text-sm"
         disabled={!sel.size}
         onClick={() => onEscolher(dados.itens.filter((i) => sel.has(i.id)))}
+      >
+        Usar {sel.size} {sel.size === 1 ? "item" : "itens"}
+      </button>
+    </div>
+  );
+}
+
+type ItemRepor = Awaited<ReturnType<typeof itensParaRepor>>[number];
+
+function DoEstoque({ obra, onEscolher }: { obra: string; onEscolher: (i: ItemRepor[]) => void }) {
+  const [itens, setItens] = useState<ItemRepor[] | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    setItens(null);
+    itensParaRepor(obra)
+      .then((xs) => {
+        setItens(xs);
+        setSel(new Set(xs.filter((x) => !x.jaPedido).map((x) => x.id)));
+      })
+      .catch(() => setItens([]));
+  }, [obra]);
+  if (!itens)
+    return (
+      <p className="rounded-xl bg-obra-fundo p-3 text-sm text-obra-suave">Carregando estoque…</p>
+    );
+  if (!itens.length)
+    return (
+      <p className="rounded-xl bg-obra-fundo p-3 text-sm text-obra-suave">
+        Nenhum item do estoque desta obra está no ponto de pedido.
+      </p>
+    );
+  return (
+    <div className="space-y-2 rounded-xl bg-obra-fundo p-3">
+      <ul className="max-h-64 space-y-1 overflow-y-auto">
+        {itens.map((i) => (
+          <li key={i.id}>
+            <label className="flex min-h-11 items-start gap-2 rounded-lg bg-obra-card p-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5"
+                checked={sel.has(i.id)}
+                onChange={(e) =>
+                  setSel((s) => {
+                    const n = new Set(s);
+                    if (e.target.checked) n.add(i.id);
+                    else n.delete(i.id);
+                    return n;
+                  })
+                }
+              />
+              <span className="min-w-0">
+                <span className="block text-obra-grafite">{i.nome}</span>
+                <span
+                  className={`text-[11px] ${i.abaixoMinimo ? "text-obra-nc" : "text-obra-suave"}`}
+                >
+                  Saldo {i.saldo.toLocaleString("pt-BR")} {i.unidade} · mínimo{" "}
+                  {i.minimo.toLocaleString("pt-BR")} · repor {i.quantidade.toLocaleString("pt-BR")}
+                  {i.jaPedido && " · já tem requisição aberta"}
+                </span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="obra-btn min-h-11 w-full text-sm"
+        disabled={!sel.size}
+        onClick={() => onEscolher(itens.filter((i) => sel.has(i.id)))}
       >
         Usar {sel.size} {sel.size === 1 ? "item" : "itens"}
       </button>

@@ -49,8 +49,8 @@ export function SuprimentosDaTarefa({ tarefaId }: { tarefaId: string }) {
         {ds.map((d, i) => (
           <li key={d.id}>
             <Link
-              to="/suprimentos"
-              search={{ demanda: d.id }}
+              to="/suprimentos/requisicoes"
+              search={{ req: d.id }}
               className="flex min-h-12 items-center gap-2 py-2"
             >
               <span className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ export function SuprimentosDaTarefa({ tarefaId }: { tarefaId: string }) {
         ))}
       </ul>
       <Link
-        to="/suprimentos"
+        to="/suprimentos/requisicoes"
         search={{ nova: true, tarefa: tarefaId }}
         className="obra-btn-claro min-h-11 w-full text-sm"
       >

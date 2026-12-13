@@ -60,7 +60,12 @@ const qtd = (n: number) =>
   Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 4, minimumFractionDigits: 0 });
 
 export const linkDemanda = (appUrl: string, id: string) =>
-  `${appUrl.replace(/\/+$/, "")}/suprimentos?demanda=${encodeURIComponent(id)}`;
+  `${appUrl.replace(/\/+$/, "")}/suprimentos/requisicoes?req=${encodeURIComponent(id)}`;
+export const linkPedido = (appUrl: string, id: string) =>
+  `${appUrl.replace(/\/+$/, "")}/suprimentos/pedidos?oc=${encodeURIComponent(id)}`;
+export const numeroOc = (n: number) => `OC-${String(n).padStart(4, "0")}`;
+const reais = (n: number) =>
+  Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 // Data limite em vermelho se for hoje ou já passou.
 export const limiteVencido = (limite: string | null | undefined, hoje: string) =>
@@ -160,32 +165,149 @@ export function montarEmailDemanda(
   return { assunto, html, texto };
 }
 
-// Aviso ao solicitante: pedido emitido ou demanda entregue.
+// Aviso ao solicitante: a requisição entrou em cotação, o pedido de compra foi emitido, ou o
+// material chegou na obra (todo ou em parte).
+export type EventoStatus = "em_cotacao" | "pedido_emitido" | "entregue" | "entregue_parcial";
+export interface PedidoDoAviso {
+  numero: number;
+  fornecedor: string;
+  entrega: string | null;
+}
+const TITULO_STATUS: Record<EventoStatus, string> = {
+  em_cotacao: "Requisição em cotação",
+  pedido_emitido: "Pedido de compra emitido",
+  entregue: "Material entregue",
+  entregue_parcial: "Material entregue em parte",
+};
+const ASSUNTO_STATUS: Record<EventoStatus, string> = {
+  em_cotacao: "em cotação",
+  pedido_emitido: "pedido emitido",
+  entregue: "entregue",
+  entregue_parcial: "entregue em parte",
+};
 export function montarEmailStatus(
   d: DemandaEmail,
-  tipo: "pedido_emitido" | "entregue",
-  opcoes: { appUrl: string },
+  tipo: EventoStatus,
+  opcoes: { appUrl: string; pedidos?: PedidoDoAviso[] },
 ): EmailMontado {
   const link = linkDemanda(opcoes.appUrl, d.id);
-  const pedido = tipo === "pedido_emitido";
-  const assunto = `${numeroSup(d.numero)} · ${d.titulo}: ${pedido ? "pedido emitido" : "entregue"} — ${d.obra}`;
-  const dados = pedido
-    ? [
+  const assunto = `${numeroSup(d.numero)} · ${d.titulo}: ${ASSUNTO_STATUS[tipo]} — ${d.obra}`;
+  const peds = opcoes.pedidos ?? [];
+  const linhasPedidos = peds.length
+    ? peds.map((p) =>
+        linhaDado(
+          numeroOc(p.numero),
+          `${esc(p.fornecedor || "—")}${p.entrega ? ` · entrega prevista ${esc(dataBr(p.entrega))}` : ""}`,
+        ),
+      )
+    : [
         linhaDado("Pedido / OC", esc(d.numero_pedido || "—")),
         linhaDado("Fornecedor", esc(d.fornecedor || "—")),
-        linhaDado("Data do pedido", esc(dataBr(d.data_pedido))),
         linhaDado("Entrega prevista", esc(dataBr(d.data_prevista_entrega)), "forte"),
-        linhaDado("Necessário na obra", esc(dataBr(d.data_necessaria))),
-      ]
-    : [
-        linhaDado("Entregue em", esc(dataBr(d.data_entrega_real)), "forte"),
-        linhaDado("Fornecedor", esc(d.fornecedor || "—")),
-        linhaDado("Necessário na obra", esc(dataBr(d.data_necessaria))),
       ];
+  const dados =
+    tipo === "em_cotacao"
+      ? [
+          linhaDado("Necessário na obra", esc(dataBr(d.data_necessaria)), "forte"),
+          linhaDado("Comprador", esc(d.responsavel || "—")),
+        ]
+      : tipo === "pedido_emitido"
+        ? [...linhasPedidos, linhaDado("Necessário na obra", esc(dataBr(d.data_necessaria)))]
+        : [
+            linhaDado("Recebido em", esc(dataBr(d.data_entrega_real)), "forte"),
+            ...linhasPedidos,
+            linhaDado("Necessário na obra", esc(dataBr(d.data_necessaria))),
+          ];
   const html = moldura(
-    `<h2 style="margin:0 0 4px">${pedido ? "Pedido emitido" : "Material entregue"}</h2><p style="margin:0 0 12px;color:#52606d">${numeroSup(d.numero)} · ${esc(d.titulo)} · ${esc(d.obra)}</p><table>${dados.join("")}</table>${tabelaItens(d.itens)}<p style="margin-top:20px"><a href="${esc(link)}" style="${ESTILO.botao}">Abrir no CheckObra</a></p>`,
+    `<h2 style="margin:0 0 4px">${TITULO_STATUS[tipo]}</h2><p style="margin:0 0 12px;color:#52606d">${numeroSup(d.numero)} · ${esc(d.titulo)} · ${esc(d.obra)}</p><table>${dados.join("")}</table>${tabelaItens(d.itens)}<p style="margin-top:20px"><a href="${esc(link)}" style="${ESTILO.botao}">Abrir no CheckObra</a></p>`,
   );
-  const texto = `${pedido ? "Pedido emitido" : "Material entregue"}: ${d.titulo} (${numeroSup(d.numero)}) — ${d.obra}\n${link}`;
+  const texto = `${TITULO_STATUS[tipo]}: ${d.titulo} (${numeroSup(d.numero)}) — ${d.obra}\n${link}`;
+  return { assunto, html, texto };
+}
+
+// ───────────── pedido de compra ao fornecedor ─────────────
+
+export interface PedidoFornecedorEmail {
+  empresa: string;
+  fornecedor: string;
+  numero: number;
+  obra: string;
+  local: string;
+  entrega: string | null;
+  pagamento: string;
+  total: number;
+  mensagem?: string;
+  itens: { descricao: string; unidade: string; quantidade: number; valor_unitario: number }[];
+}
+export function montarEmailPedidoFornecedor(p: PedidoFornecedorEmail): EmailMontado {
+  const oc = numeroOc(p.numero);
+  const assunto = `Pedido de compra ${oc} — ${p.empresa}`;
+  const msg = p.mensagem?.trim()
+    ? `<p style="margin:0 0 12px">${esc(p.mensagem.trim()).replace(/\n/g, "<br>")}</p>`
+    : "";
+  const linhas = p.itens
+    .map(
+      (i) =>
+        `<tr><td style="${ESTILO.td}">${esc(i.descricao)}</td><td style="${ESTILO.td};text-align:right;white-space:nowrap">${esc(qtd(i.quantidade))} ${esc(i.unidade)}</td><td style="${ESTILO.td};text-align:right;white-space:nowrap">${esc(reais(i.valor_unitario))}</td></tr>`,
+    )
+    .join("");
+  const html = moldura(
+    `<h2 style="margin:0 0 4px">Pedido de compra ${oc}</h2><p style="margin:0 0 12px;color:#52606d">${esc(p.empresa)} · obra ${esc(p.obra)}</p><p style="margin:0 0 12px">Olá, ${esc(p.fornecedor)}! Segue o pedido de compra em anexo (PDF). Por favor, confirme o recebimento e a data de entrega.</p>${msg}<table style="${ESTILO.tabela}"><thead><tr><th style="${ESTILO.th}">Item</th><th style="${ESTILO.th};text-align:right">Quantidade</th><th style="${ESTILO.th};text-align:right">Unitário</th></tr></thead><tbody>${linhas}</tbody></table><table>${[
+      linhaDado("Total", esc(reais(p.total)), "forte"),
+      linhaDado("Entrega prevista", esc(dataBr(p.entrega))),
+      linhaDado("Local de entrega", esc(p.local || p.obra)),
+      linhaDado("Pagamento", esc(p.pagamento || "a combinar")),
+    ].join(
+      "",
+    )}</table><p style="color:#52606d;font-size:12px">Mencione o número ${oc} na nota fiscal.</p>`,
+  );
+  const texto = `Pedido de compra ${oc} — ${p.empresa}\nObra: ${p.obra}\nTotal: ${reais(p.total)}\nO PDF do pedido segue em anexo. Mencione ${oc} na nota fiscal.`;
+  return { assunto, html, texto };
+}
+
+// ───────────── divergência no recebimento (ao comprador) ─────────────
+
+const ROTULO_DIV: Record<string, string> = {
+  falta: "Falta",
+  avaria: "Avaria",
+  item_errado: "Item errado",
+};
+export interface DivergenciaEmail {
+  ocId: string;
+  numero: number;
+  obra: string;
+  fornecedor: string;
+  recebidoPor: string;
+  notaFiscal: string;
+  divergencias: { tipo: string; item: string; quantidade: number; observacao: string }[];
+}
+export function montarEmailDivergencia(
+  d: DivergenciaEmail,
+  opcoes: { appUrl: string },
+): EmailMontado {
+  const oc = numeroOc(d.numero);
+  const link = linkPedido(opcoes.appUrl, d.ocId);
+  const assunto = `Divergência no recebimento ${oc} · ${d.fornecedor} — ${d.obra}`;
+  const linhas = d.divergencias
+    .map(
+      (x) =>
+        `<tr><td style="${ESTILO.td};color:#b91c1c;font-weight:bold">${esc(ROTULO_DIV[x.tipo] ?? x.tipo)}</td><td style="${ESTILO.td}">${esc(x.item)}</td><td style="${ESTILO.td};text-align:right">${x.quantidade ? esc(qtd(x.quantidade)) : "—"}</td><td style="${ESTILO.td}">${esc(x.observacao)}</td></tr>`,
+    )
+    .join("");
+  const html = moldura(
+    `<h2 style="margin:0 0 4px">Divergência no recebimento</h2><p style="margin:0 0 12px;color:#52606d">${oc} · ${esc(d.fornecedor)} · ${esc(d.obra)}</p><table>${[
+      linhaDado("Recebido por", esc(d.recebidoPor || "—")),
+      linhaDado("Nota fiscal", esc(d.notaFiscal || "—")),
+    ].join(
+      "",
+    )}</table><table style="${ESTILO.tabela}"><thead><tr><th style="${ESTILO.th}">Tipo</th><th style="${ESTILO.th}">Item</th><th style="${ESTILO.th};text-align:right">Qtd.</th><th style="${ESTILO.th}">O que aconteceu</th></tr></thead><tbody>${linhas}</tbody></table><p style="margin-top:20px"><a href="${esc(link)}" style="${ESTILO.botao}">Abrir o pedido</a></p>`,
+  );
+  const texto = `Divergência no recebimento ${oc} (${d.fornecedor}) — ${d.obra}\n${d.divergencias
+    .map(
+      (x) =>
+        `${ROTULO_DIV[x.tipo] ?? x.tipo}: ${x.item}${x.observacao ? ` — ${x.observacao}` : ""}`,
+    )
+    .join("\n")}\n${link}`;
   return { assunto, html, texto };
 }
 

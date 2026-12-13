@@ -145,6 +145,65 @@ function TelaConfigSup() {
       </section>
 
       <section className="obra-card space-y-3 p-4">
+        <h2 className="font-extrabold text-obra-grafite">Requisições e pedidos avulsos</h2>
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5"
+            disabled={!pode}
+            checked={cfg.aprovacao_obra_acima != null}
+            onChange={(e) => void salvarCfg({ aprovacao_obra_acima: e.target.checked ? 0 : null })}
+          />
+          <span>
+            O engenheiro da obra aprova a requisição antes de ir para suprimentos
+            <span className="block text-xs text-obra-suave">
+              Requisições feitas pelo próprio engenheiro ou pelo admin seguem direto.
+            </span>
+          </span>
+        </label>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {cfg.aprovacao_obra_acima != null && (
+            <label className="obra-label">
+              Aprovar quando o valor estimado passar de R$
+              <input
+                className="obra-input mt-1"
+                inputMode="numeric"
+                disabled={!pode}
+                value={cfg.aprovacao_obra_acima}
+                onChange={(e) =>
+                  setCfg({
+                    ...cfg,
+                    aprovacao_obra_acima: Number(e.target.value.replace(/\D/g, "") || 0),
+                  })
+                }
+                onBlur={() => void salvarCfg({ aprovacao_obra_acima: cfg.aprovacao_obra_acima })}
+              />
+            </label>
+          )}
+          <label className="obra-label">
+            Pedido avulso (emergência) até R$
+            <input
+              className="obra-input mt-1"
+              inputMode="numeric"
+              disabled={!pode}
+              value={cfg.limite_pedido_avulso}
+              onChange={(e) =>
+                setCfg({
+                  ...cfg,
+                  limite_pedido_avulso: Number(e.target.value.replace(/\D/g, "") || 0),
+                })
+              }
+              onBlur={() => void salvarCfg({ limite_pedido_avulso: cfg.limite_pedido_avulso })}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-obra-suave">
+          Com o valor em R$ 0, toda requisição passa pelo engenheiro. O pedido avulso dispensa a
+          cotação, com justificativa, até o limite.
+        </p>
+      </section>
+
+      <section className="obra-card space-y-3 p-4">
         <h2 className="font-extrabold text-obra-grafite">Cotações: alçadas de aprovação</h2>
         <p className="text-sm text-obra-suave">
           Quem aprova a equalização pelo valor da compra. Acima do limite do engenheiro, e nas

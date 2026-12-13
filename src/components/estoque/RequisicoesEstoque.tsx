@@ -71,7 +71,7 @@ export function RequisicoesEstoque({ ctx }: { ctx: CtxEstoque }) {
     <div className="space-y-3">
       <div className="obra-card flex flex-wrap items-center justify-between gap-2 p-3">
         <Pilulas
-          label="Requisições"
+          label="Retiradas"
           opcoes={[
             { v: "abertas" as const, l: "Em aberto" },
             { v: "todas" as const, l: "Todas" },

@@ -2,7 +2,13 @@
 // Resend e grava cada envio em sup_envios_email.
 //   POST { tipo: "config" }                                 → { configurado } (a tela mostra o aviso)
 //   POST { tipo: "demanda", demanda_id, responsavel_id?, destinatarios_ids?, emails?, mensagem? }
-//   POST { tipo: "status", demanda_id, evento: "pedido_emitido" | "entregue" }  (aviso ao solicitante)
+//   POST { tipo: "status", demanda_id, evento: "em_cotacao" | "pedido_emitido" | "entregue" |
+//          "entregue_parcial" }                                            (aviso ao solicitante)
+//   POST { tipo: "aviso_oc", oc_id, evento: "pedido_emitido" | "entregue" }  (solicitantes das
+//          requisições que o pedido de compra atende; "entregue" vira parcial pela situação)
+//   POST { tipo: "pedido_fornecedor", oc_id, pdf (base64), mensagem? }  (OC com o PDF ao fornecedor;
+//          suprimentos/admin; marca o pedido como enviado)
+//   POST { tipo: "divergencia", oc_id, recebimento_id }  (aviso ao comprador e ao e-mail do setor)
 //   POST { tipo: "diario" } com o cabeçalho x-cron-secret                      (pg_cron, 7h)
 //   POST { tipo: "convite", proposta_id, mensagem? }  (link da proposta ao fornecedor; suprimentos/admin)
 // Secrets: RESEND_API_KEY, EMAIL_REMETENTE, APP_URL (opcional) e SUP_CRON_SECRET. As chamadas da
@@ -13,7 +19,11 @@ import {
   montarEmailConvite,
   montarEmailDemanda,
   montarEmailDiario,
+  montarEmailDivergencia,
+  montarEmailPedidoFornecedor,
   montarEmailStatus,
+  numeroOc,
+  type EventoStatus,
   normalizarEmails,
   selecionarAvisosDiarios,
   type DemandaAviso,
@@ -50,7 +60,12 @@ const hojeBrasilia = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const configurado = () => !!env("RESEND_API_KEY") && !!env("EMAIL_REMETENTE");
 
-async function enviarResend(para: string[], copia: string[], e: EmailMontado) {
+async function enviarResend(
+  para: string[],
+  copia: string[],
+  e: EmailMontado,
+  anexos: { filename: string; content: string }[] = [],
+) {
   if (!configurado()) return { ok: false, erro: NAO_CONFIGURADO };
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -65,6 +80,7 @@ async function enviarResend(para: string[], copia: string[], e: EmailMontado) {
       subject: e.assunto,
       html: e.html,
       text: e.texto,
+      ...(anexos.length ? { attachments: anexos } : {}),
     }),
   });
   if (r.ok) return { ok: true, erro: "" };
@@ -366,6 +382,184 @@ Deno.serve(async (req) => {
       : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
   }
 
+  // ── pedido de compra: avisos, envio ao fornecedor e divergência ──
+  if (tipo === "aviso_oc" || tipo === "pedido_fornecedor" || tipo === "divergencia") {
+    const ocId = String(corpo["oc_id"] ?? "");
+    // RLS: só quem vê o pedido (suprimentos, a obra dele ou o solicitante)
+    const { data: oc } = await usuario.cliente
+      .from("sup_ordens_compra")
+      .select(
+        "id, empresa_id, numero, status, comprador_id, valor_total, local_entrega, condicao_pagamento, data_entrega_prevista, fornecedores(razao_social, nome_fantasia, email), empreendimentos(nome)",
+      )
+      .eq("id", ocId)
+      .maybeSingle();
+    if (!oc) return json({ erro: "Pedido não encontrado ou sem acesso." }, 404);
+    const forn = (oc.fornecedores ?? null) as unknown as {
+      razao_social: string;
+      nome_fantasia: string;
+      email: string;
+    } | null;
+    const nomeForn = forn?.nome_fantasia || forn?.razao_social || "";
+    const obra = (oc.empreendimentos as unknown as { nome: string } | null)?.nome ?? "";
+    const { data: cfgOc } = await admin
+      .from("sup_config")
+      .select("email_setor, aviso_pedido_emitido, aviso_entregue")
+      .eq("empresa_id", oc.empresa_id)
+      .maybeSingle();
+
+    if (tipo === "aviso_oc") {
+      const entrega = corpo["evento"] === "entregue";
+      const ligado = entrega
+        ? cfgOc?.aviso_entregue !== false
+        : cfgOc?.aviso_pedido_emitido !== false;
+      if (!ligado) return json({ ok: true, ignorado: "aviso desligado nas configurações" });
+      const { data: reqs } = await admin.rpc("sup_oc_requisicoes", { p_oc: oc.id });
+      let enviados = 0;
+      for (const reqId of (reqs ?? []) as string[]) {
+        const d = await lerDemanda(admin, reqId);
+        if (!d) continue;
+        const para = await emailDe(admin, d.solicitante_id);
+        if (!para) continue;
+        const st = String(d["status"] ?? "");
+        const evento: EventoStatus = !entrega
+          ? "pedido_emitido"
+          : st === "entregue"
+            ? "entregue"
+            : "entregue_parcial";
+        const n = await nomes(admin, [d.solicitante_id, d.responsavel_id]);
+        const e = montarEmailStatus(paraEmail(d, n), evento, {
+          appUrl: APP_URL,
+          pedidos: [
+            {
+              numero: oc.numero,
+              fornecedor: nomeForn,
+              entrega: (oc.data_entrega_prevista as string | null) ?? null,
+            },
+          ],
+        });
+        const r = await enviarResend([para], [], e);
+        if (r.ok) enviados++;
+        await registrar(admin, {
+          empresa_id: d.empresa_id,
+          demanda_id: d.id,
+          tipo: evento === "pedido_emitido" ? "pedido_emitido" : "entregue",
+          destinatarios: [para],
+          assunto: e.assunto,
+          ok: r.ok,
+          erro: r.erro,
+          enviado_por: usuario.id,
+        });
+      }
+      return json({ ok: true, enviados, configurado: configurado() });
+    }
+
+    if (tipo === "pedido_fornecedor") {
+      const { data: gestor } = await usuario.cliente.rpc("sup_gestor");
+      if (!gestor) return json({ erro: "Só suprimentos envia o pedido ao fornecedor." }, 403);
+      const para = normalizarEmails(forn?.email ?? "");
+      if (!para.validos.length)
+        return json({ erro: "O fornecedor não tem e-mail válido no cadastro." }, 400);
+      const pdf = String(corpo["pdf"] ?? "");
+      if (!pdf || pdf.length > 8_000_000) return json({ erro: "PDF do pedido inválido." }, 400);
+      const [{ data: emp }, { data: itens }] = await Promise.all([
+        admin.from("empresas").select("nome").eq("id", oc.empresa_id).maybeSingle(),
+        admin
+          .from("sup_oc_itens")
+          .select("descricao, unidade, quantidade, valor_unitario, ordem")
+          .eq("oc_id", oc.id)
+          .order("ordem"),
+      ]);
+      const e = montarEmailPedidoFornecedor({
+        empresa: (emp as { nome: string } | null)?.nome ?? "",
+        fornecedor: nomeForn,
+        numero: oc.numero,
+        obra,
+        local: String(oc.local_entrega ?? ""),
+        entrega: (oc.data_entrega_prevista as string | null) ?? null,
+        pagamento: String(oc.condicao_pagamento ?? ""),
+        total: Number(oc.valor_total ?? 0),
+        mensagem: String(corpo["mensagem"] ?? "").slice(0, 2000),
+        itens: (itens ?? []).map((i: Record<string, unknown>) => ({
+          descricao: String(i["descricao"] ?? ""),
+          unidade: String(i["unidade"] ?? ""),
+          quantidade: Number(i["quantidade"] ?? 0),
+          valor_unitario: Number(i["valor_unitario"] ?? 0),
+        })),
+      });
+      const copia = cfgOc?.email_setor ? [cfgOc.email_setor] : [];
+      const r = await enviarResend(para.validos, copia, e, [
+        { filename: `${numeroOc(oc.numero)}.pdf`, content: pdf },
+      ]);
+      await registrar(admin, {
+        empresa_id: oc.empresa_id,
+        demanda_id: null,
+        tipo: "pedido_fornecedor",
+        destinatarios: [...para.validos, ...copia],
+        assunto: e.assunto,
+        ok: r.ok,
+        erro: r.erro,
+        enviado_por: usuario.id,
+      });
+      if (!r.ok)
+        return json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+      if (oc.status === "emitido")
+        await usuario.cliente.rpc("sup_pedido_status", { p_oc: oc.id, p_status: "enviado" });
+      return json({ ok: true, para: para.validos });
+    }
+
+    // divergência: ao comprador do pedido (ou ao setor)
+    const recId = String(corpo["recebimento_id"] ?? "");
+    const [{ data: rec }, { data: divs }] = await Promise.all([
+      usuario.cliente
+        .from("sup_recebimentos")
+        .select("id, nota_fiscal, recebido_por")
+        .eq("id", recId)
+        .eq("oc_id", oc.id)
+        .maybeSingle(),
+      usuario.cliente
+        .from("sup_divergencias")
+        .select("tipo, quantidade, observacao, sup_oc_itens(descricao)")
+        .eq("recebimento_id", recId),
+    ]);
+    if (!rec || !divs?.length) return json({ ok: true, ignorado: "sem divergência" });
+    const comprador = await emailDe(admin, oc.comprador_id as string | null);
+    const para = [comprador, cfgOc?.email_setor].filter((x): x is string => !!x);
+    if (!para.length) return json({ ok: true, ignorado: "sem comprador nem e-mail do setor" });
+    const n = await nomes(admin, [rec.recebido_por as string | null]);
+    const e = montarEmailDivergencia(
+      {
+        ocId: oc.id,
+        numero: oc.numero,
+        obra,
+        fornecedor: nomeForn,
+        recebidoPor: n.get(String(rec.recebido_por ?? "")) ?? "",
+        notaFiscal: String(rec.nota_fiscal ?? ""),
+        divergencias: divs.map((x: Record<string, unknown>) => ({
+          tipo: String(x["tipo"] ?? ""),
+          item: (x["sup_oc_itens"] as { descricao: string } | null)?.descricao ?? "",
+          quantidade: Number(x["quantidade"] ?? 0),
+          observacao: String(x["observacao"] ?? ""),
+        })),
+      },
+      { appUrl: APP_URL },
+    );
+    const destinos = [...new Set(para)];
+    const r = await enviarResend(destinos, [], e);
+    await registrar(admin, {
+      empresa_id: oc.empresa_id,
+      demanda_id: null,
+      tipo: "divergencia",
+      destinatarios: destinos,
+      assunto: e.assunto,
+      ok: r.ok,
+      erro: r.erro,
+      enviado_por: usuario.id,
+    });
+    return r.ok
+      ? json({ ok: true, para: destinos })
+      : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+  }
+
   const demandaId = String(corpo["demanda_id"] ?? "");
   const d = await lerDemanda(usuario.cliente, demandaId); // RLS: só quem vê a demanda
   if (!d) return json({ erro: "Demanda não encontrada ou sem acesso." }, 404);
@@ -376,9 +570,15 @@ Deno.serve(async (req) => {
     .maybeSingle();
 
   if (tipo === "status") {
-    const evento = corpo["evento"] === "entregue" ? "entregue" : "pedido_emitido";
+    const ev = String(corpo["evento"] ?? "");
+    const evento: EventoStatus =
+      ev === "entregue" || ev === "entregue_parcial" || ev === "em_cotacao" ? ev : "pedido_emitido";
     const ligado =
-      evento === "entregue" ? cfg?.aviso_entregue !== false : cfg?.aviso_pedido_emitido !== false;
+      evento === "entregue" || evento === "entregue_parcial"
+        ? cfg?.aviso_entregue !== false
+        : evento === "pedido_emitido"
+          ? cfg?.aviso_pedido_emitido !== false
+          : true;
     if (!ligado) return json({ ok: true, ignorado: "aviso desligado nas configurações" });
     const para = await emailDe(admin, d.solicitante_id);
     if (!para) return json({ ok: true, ignorado: "solicitante sem e-mail" });

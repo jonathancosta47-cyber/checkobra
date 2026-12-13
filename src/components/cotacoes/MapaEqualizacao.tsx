@@ -43,7 +43,7 @@ import {
   propostaEq,
   type DetalhePedido,
 } from "@/lib/cotacoes-store";
-import { lerConfigSup } from "@/lib/suprimentos-store";
+import { avisarPedido, avisoSilencioso, lerConfigSup } from "@/lib/suprimentos-store";
 
 type Filtro = "todos" | "material" | "mao_de_obra";
 
@@ -779,13 +779,13 @@ function Emitir({
   return (
     <section className="obra-card space-y-3 p-4" aria-label="Ordem de compra e contrato">
       <h3 className="font-extrabold text-obra-grafite">
-        {d.pedido.status === "aprovado" ? "Aprovado: emitir" : "Emitido"}
+        {d.pedido.status === "aprovado" ? "Aprovada: gerar o pedido de compra" : "Pedido gerado"}
       </h3>
       {d.pedido.status === "aprovado" && gestor && (
         <>
           <p className="text-sm text-obra-suave">
             {temMat
-              ? "Material: gera a Ordem de Compra (uma por fornecedor e obra) e leva as requisições para “Pedido emitido”. "
+              ? "Material: gera o pedido de compra (OC), um por fornecedor vencedor e obra, na aba Pedidos. "
               : ""}
             {temMo
               ? "Mão de obra: gera o contrato do empreiteiro em Custo › Contratos (em rascunho), com os valores equalizados."
@@ -804,12 +804,18 @@ function Emitir({
               setOcupado(true);
               setErro("");
               emitir(d.pedido.id, r.unitarios)
-                .then(onMudou)
+                .then(async (res) => {
+                  // aviso aos solicitantes das requisições atendidas (não trava se falhar)
+                  await Promise.all(
+                    res.ordens.map((o) => avisoSilencioso(avisarPedido(o.id, "pedido_emitido"))),
+                  );
+                  await onMudou();
+                })
                 .catch((e: Error) => setErro(e.message))
                 .finally(() => setOcupado(false));
             }}
           >
-            Emitir {temMat ? "OC" : ""}
+            Gerar {temMat ? "pedido de compra" : ""}
             {temMat && temMo ? " e " : ""}
             {temMo ? "contrato" : ""}
           </button>
@@ -824,13 +830,22 @@ function Emitir({
                 {d.fornecedores.get(o.fornecedor_id)?.razao_social} ·{" "}
                 {obras.get(o.empreendimento_id) ?? ""} · {reais(Number(o.valor_total))}
               </span>
-              <button
-                type="button"
-                className="obra-btn-claro min-h-11 text-sm"
-                onClick={() => void baixarOc(o.id)}
-              >
-                <FileText className="h-4 w-4" aria-hidden /> PDF da OC
-              </button>
+              <span className="flex gap-2">
+                <Link
+                  to="/suprimentos/pedidos"
+                  search={{ oc: o.id }}
+                  className="obra-btn-claro flex min-h-11 items-center px-3 text-sm"
+                >
+                  Abrir pedido
+                </Link>
+                <button
+                  type="button"
+                  className="obra-btn-claro min-h-11 text-sm"
+                  onClick={() => void baixarOc(o.id)}
+                >
+                  <FileText className="h-4 w-4" aria-hidden /> PDF da OC
+                </button>
+              </span>
             </li>
           ))}
         </ul>

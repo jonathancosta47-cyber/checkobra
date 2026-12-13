@@ -1,7 +1,7 @@
 // Detalhe da demanda (painel lateral no computador, tela cheia no celular): dados, itens com
 // quantidade entregue, cotações lado a lado com "escolher", pedido e entrega, anexos (nota fiscal,
 // foto do material recebido), comentários com @menção, histórico de movimentações e de e-mails.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CalendarRange,
@@ -62,6 +62,12 @@ import { EnviarEmail } from "./EnviarEmail";
 import { RecebimentoDemanda } from "@/components/estoque/RecebimentoDemanda";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { SeloSituacao, type ContextoSup } from "./comum";
+import { Etiqueta } from "@/components/modulos";
+import { ROTULO_STATUS_REQ, TOM_STATUS_REQ, type StatusReq } from "@/lib/suprimentos-fluxo";
+import type { QuantidadesReq } from "@/lib/requisicoes-store";
+
+// a requisição só muda de itens antes de suprimentos começar a cotar
+const EDITAVEL: string[] = ["rascunho", "aguardando_obra", "enviada"];
 
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -94,6 +100,7 @@ export function DetalheDemanda({
   onMover,
   onApagada,
   receberAoAbrir = false,
+  requisicao,
 }: {
   demanda: Demanda;
   listas: ListaSup[];
@@ -106,6 +113,9 @@ export function DetalheDemanda({
   onMover: (demandaId: string, listaId: string) => void;
   onApagada: (id: string) => void;
   receberAoAbrir?: boolean; // acabou de ir para "Entregue": abre o recebimento no estoque
+  // aba Requisições: situação do fluxo, ações e quantidades pedida/recebida no lugar do quadro, das
+  // cotações e do pedido antigos (que agora ficam nas abas Cotações e Pedidos)
+  requisicao?: { topo: ReactNode; quantidades: Map<string, QuantidadesReq> | null } | undefined;
 }) {
   const perfil = usePerfil();
   const { liberado } = useAssinatura();
@@ -119,7 +129,9 @@ export function DetalheDemanda({
     if (receberAoAbrir) setReceber(true);
   }, [receberAoAbrir]);
   const [avisoEstoque, setAvisoEstoque] = useState("");
-  const podeEditar = gestor || d.solicitante_id === perfil.id || perfil.papel === "engenheiro";
+  const podeEditar =
+    (gestor || d.solicitante_id === perfil.id || perfil.papel === "engenheiro") &&
+    (!requisicao || gestor || EDITAVEL.includes(d.status));
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const [erro, setErro] = useState("");
   const [email, setEmail] = useState(false);
@@ -173,13 +185,21 @@ export function DetalheDemanda({
           <p className="min-w-0 flex-1 truncate text-sm font-bold text-obra-suave">
             {numeroSup(d.numero)} · {ctx.obras.get(d.empreendimento_id) ?? ""}
           </p>
-          <SeloSituacao d={d} ctx={ctx} />
+          {requisicao ? (
+            <Etiqueta tom={TOM_STATUS_REQ[d.status as StatusReq] ?? "aberta"}>
+              {ROTULO_STATUS_REQ[d.status as StatusReq] ?? d.status}
+            </Etiqueta>
+          ) : (
+            <SeloSituacao d={d} ctx={ctx} />
+          )}
           <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onFechar}>
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
         <div className="space-y-5 p-4 pb-16">
+          {requisicao?.topo}
           <Dados
+            requisicao={!!requisicao}
             d={d}
             listas={listas}
             pessoas={pessoas}
@@ -189,9 +209,11 @@ export function DetalheDemanda({
             salvar={salvar}
             onMover={onMover}
           />
-          <button type="button" className="obra-btn w-full" onClick={() => setEmail(true)}>
-            <Mail className="h-5 w-5" aria-hidden /> Enviar para suprimentos
-          </button>
+          {!requisicao && (
+            <button type="button" className="obra-btn w-full" onClick={() => setEmail(true)}>
+              <Mail className="h-5 w-5" aria-hidden /> Enviar para suprimentos
+            </button>
+          )}
           {erro && (
             <p role="alert" className="obra-alerta-erro">
               {erro}
@@ -201,12 +223,13 @@ export function DetalheDemanda({
             demandaId={d.id}
             itens={detalhe?.itens ?? null}
             podeEditar={podeEditar}
+            quantidades={requisicao ? requisicao.quantidades : undefined}
             onMudou={(itens) => {
               setDetalhe((x) => (x ? { ...x, itens } : x));
               onMudou({ id: d.id, itens: itens.length });
             }}
           />
-          {podeReceber && !!detalhe?.itens.length && !receber && (
+          {!requisicao && podeReceber && !!detalhe?.itens.length && !receber && (
             <button
               type="button"
               className="obra-btn-claro w-full"
@@ -215,7 +238,7 @@ export function DetalheDemanda({
               <PackageCheck className="h-5 w-5" aria-hidden /> Receber no estoque
             </button>
           )}
-          {podeReceber && receber && detalhe && (
+          {!requisicao && podeReceber && receber && detalhe && (
             <RecebimentoDemanda
               demanda={{ ...d, valor_comprado: d.valor_comprado }}
               itens={detalhe.itens.map((i) => ({
@@ -236,14 +259,18 @@ export function DetalheDemanda({
               {avisoEstoque}
             </p>
           )}
-          <Cotacoes
-            d={d}
-            detalhe={detalhe}
-            gestor={gestor}
-            onMudou={() => void recarregar()}
-            onDemanda={onMudou}
-          />
-          {gestor || d.data_pedido ? <Pedido d={d} gestor={gestor} salvar={salvar} /> : null}
+          {!requisicao && (
+            <Cotacoes
+              d={d}
+              detalhe={detalhe}
+              gestor={gestor}
+              onMudou={() => void recarregar()}
+              onDemanda={onMudou}
+            />
+          )}
+          {!requisicao && (gestor || d.data_pedido) ? (
+            <Pedido d={d} gestor={gestor} salvar={salvar} />
+          ) : null}
           <Anexos
             d={d}
             anexos={detalhe?.anexos ?? null}
@@ -349,7 +376,8 @@ export function DetalheDemanda({
                   className="obra-btn-claro min-h-11 px-3 text-sm text-obra-nc"
                   onClick={() => setConfirmar(true)}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden /> Apagar demanda
+                  <Trash2 className="h-4 w-4" aria-hidden /> Apagar{" "}
+                  {requisicao ? "requisição" : "demanda"}
                 </button>
               )}
             </div>
@@ -376,6 +404,7 @@ export function DetalheDemanda({
 }
 
 function Dados({
+  requisicao,
   d,
   listas,
   pessoas,
@@ -393,6 +422,7 @@ function Dados({
   cal: CalendarioCompras;
   salvar: (c: CamposDemanda) => Promise<void>;
   onMover: (demandaId: string, listaId: string) => void;
+  requisicao: boolean;
 }) {
   const [titulo, setTitulo] = useState(d.titulo);
   const [descricao, setDescricao] = useState(d.descricao);
@@ -425,7 +455,7 @@ function Dados({
   return (
     <section className="space-y-3">
       <label className="obra-label">
-        Demanda
+        {requisicao ? "Requisição" : "Demanda"}
         <textarea
           className="obra-input mt-1 min-h-12 text-base font-bold"
           value={titulo}
@@ -435,21 +465,23 @@ function Dados({
         />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="obra-label">
-          Situação no quadro
-          <select
-            className="obra-input mt-1"
-            value={d.lista_id}
-            disabled={!gestor}
-            onChange={(e) => onMover(d.id, e.target.value)}
-          >
-            {[...listas].sort(porOrdem).map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nome}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!requisicao && (
+          <label className="obra-label">
+            Situação no quadro
+            <select
+              className="obra-input mt-1"
+              value={d.lista_id}
+              disabled={!gestor}
+              onChange={(e) => onMover(d.id, e.target.value)}
+            >
+              {[...listas].sort(porOrdem).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="obra-label">
           Prioridade
           <select
@@ -563,14 +595,23 @@ function Itens({
   demandaId,
   itens,
   podeEditar,
+  quantidades,
   onMudou,
 }: {
   demandaId: string;
   itens: Detalhe["itens"] | null;
   podeEditar: boolean;
+  // requisição: pedida e recebida vêm dos pedidos de compra (só leitura)
+  quantidades?: Map<string, QuantidadesReq> | null | undefined;
   onMudou: (i: Detalhe["itens"]) => void;
 }) {
-  const [novo, setNovo] = useState({ descricao: "", quantidade: "", unidade: "" });
+  const fluxo = quantidades !== undefined;
+  const [novo, setNovo] = useState({
+    descricao: "",
+    quantidade: "",
+    unidade: "",
+    tipo_linha: "material" as "material" | "mao_de_obra",
+  });
   const [erro, setErro] = useState("");
   const lista = itens ?? [];
   const pct = pctEntregue(lista);
@@ -601,7 +642,8 @@ function Itens({
               <tr>
                 <th className="py-1 pr-2">Item</th>
                 <th className="px-2 py-1 text-right">Qtd.</th>
-                <th className="px-2 py-1 text-right">Entregue</th>
+                {fluxo && <th className="px-2 py-1 text-right">Pedida</th>}
+                <th className="px-2 py-1 text-right">{fluxo ? "Recebida" : "Entregue"}</th>
                 <th className="py-1" />
               </tr>
             </thead>
@@ -610,6 +652,11 @@ function Itens({
                 <tr key={i.id} className="border-t border-obra-borda">
                   <td className="py-2 pr-2">
                     <span className="block text-obra-grafite">{i.descricao}</span>
+                    {fluxo && i.tipo_linha === "mao_de_obra" && (
+                      <span className="mr-1 rounded bg-obra-info-fundo px-1 text-[11px] font-bold text-obra-info">
+                        Mão de obra
+                      </span>
+                    )}
                     {i.especificacao && (
                       <span className="text-xs text-obra-suave">{i.especificacao}</span>
                     )}
@@ -617,16 +664,29 @@ function Itens({
                   <td className="whitespace-nowrap px-2 py-2 text-right">
                     {i.quantidade.toLocaleString("pt-BR")} {i.unidade}
                   </td>
+                  {fluxo && (
+                    <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                      {(quantidades?.get(i.id)?.pedida ?? 0).toLocaleString("pt-BR")}
+                    </td>
+                  )}
                   <td className="px-2 py-2 text-right">
-                    <input
-                      className="field w-20 text-right text-sm"
-                      inputMode="decimal"
-                      aria-label={`Quantidade entregue de ${i.descricao}`}
-                      defaultValue={
-                        i.quantidade_entregue ? String(i.quantidade_entregue).replace(".", ",") : ""
-                      }
-                      onBlur={(e) => void salvarEntregue(i.id, e.target.value)}
-                    />
+                    {fluxo ? (
+                      <span className="whitespace-nowrap tabular-nums">
+                        {(quantidades?.get(i.id)?.recebida ?? 0).toLocaleString("pt-BR")}
+                      </span>
+                    ) : (
+                      <input
+                        className="field w-20 text-right text-sm"
+                        inputMode="decimal"
+                        aria-label={`Quantidade entregue de ${i.descricao}`}
+                        defaultValue={
+                          i.quantidade_entregue
+                            ? String(i.quantidade_entregue).replace(".", ",")
+                            : ""
+                        }
+                        onBlur={(e) => void salvarEntregue(i.id, e.target.value)}
+                      />
+                    )}
                   </td>
                   <td className="py-2">
                     {podeEditar && (
@@ -651,55 +711,78 @@ function Itens({
         </div>
       )}
       {podeEditar && (
-        <div className="grid grid-cols-[1fr_5rem_4rem_auto] gap-2">
-          <input
-            className="obra-input text-sm"
-            placeholder="Novo item"
-            aria-label="Descrição do novo item"
-            value={novo.descricao}
-            onChange={(e) => setNovo({ ...novo, descricao: e.target.value })}
-          />
-          <input
-            className="obra-input text-sm"
-            placeholder="Qtd."
-            inputMode="decimal"
-            aria-label="Quantidade do novo item"
-            value={novo.quantidade}
-            onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })}
-          />
-          <input
-            className="obra-input text-sm"
-            placeholder="un"
-            aria-label="Unidade do novo item"
-            value={novo.unidade}
-            onChange={(e) => setNovo({ ...novo, unidade: e.target.value })}
-          />
-          <button
-            type="button"
-            className="obra-btn-claro min-h-11 px-3 text-sm"
-            onClick={() => {
-              const q = num(novo.quantidade);
-              if (!novo.descricao.trim() || !q || q <= 0)
-                return setErro("Informe descrição e quantidade.");
-              void salvarItem(demandaId, {
-                descricao: novo.descricao,
-                quantidade: q,
-                unidade: novo.unidade,
-                ordem: lista.length + 1,
-              })
-                .then((r) => {
-                  onMudou([...lista, r]);
-                  setNovo({ descricao: "", quantidade: "", unidade: "" });
-                  setErro("");
+        <>
+          {fluxo && (
+            <label className="obra-label">
+              Tipo do novo item
+              <select
+                className="obra-input mt-1 text-sm"
+                value={novo.tipo_linha}
+                onChange={(e) =>
+                  setNovo({ ...novo, tipo_linha: e.target.value as "material" | "mao_de_obra" })
+                }
+              >
+                <option value="material">Material</option>
+                <option value="mao_de_obra">Mão de obra</option>
+              </select>
+            </label>
+          )}
+          <div className="grid grid-cols-[1fr_5rem_4rem_auto] gap-2">
+            <input
+              className="obra-input text-sm"
+              placeholder="Novo item"
+              aria-label="Descrição do novo item"
+              value={novo.descricao}
+              onChange={(e) => setNovo({ ...novo, descricao: e.target.value })}
+            />
+            <input
+              className="obra-input text-sm"
+              placeholder="Qtd."
+              inputMode="decimal"
+              aria-label="Quantidade do novo item"
+              value={novo.quantidade}
+              onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })}
+            />
+            <input
+              className="obra-input text-sm"
+              placeholder="un"
+              aria-label="Unidade do novo item"
+              value={novo.unidade}
+              onChange={(e) => setNovo({ ...novo, unidade: e.target.value })}
+            />
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              onClick={() => {
+                const q = num(novo.quantidade);
+                if (!novo.descricao.trim() || !q || q <= 0)
+                  return setErro("Informe descrição e quantidade.");
+                void salvarItem(demandaId, {
+                  descricao: novo.descricao,
+                  quantidade: q,
+                  unidade: novo.unidade,
+                  tipo_linha: novo.tipo_linha,
+                  ordem: lista.length + 1,
                 })
-                .catch((e: unknown) =>
-                  setErro(e instanceof Error ? e.message : "Não foi possível adicionar."),
-                );
-            }}
-          >
-            Adicionar
-          </button>
-        </div>
+                  .then((r) => {
+                    onMudou([...lista, r]);
+                    setNovo({
+                      descricao: "",
+                      quantidade: "",
+                      unidade: "",
+                      tipo_linha: novo.tipo_linha,
+                    });
+                    setErro("");
+                  })
+                  .catch((e: unknown) =>
+                    setErro(e instanceof Error ? e.message : "Não foi possível adicionar."),
+                  );
+              }}
+            >
+              Adicionar
+            </button>
+          </div>
+        </>
       )}
       {erro && <p className="text-xs text-obra-nc">{erro}</p>}
     </section>

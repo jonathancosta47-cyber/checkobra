@@ -43,13 +43,18 @@ export type StatusPedido =
   | "cancelado";
 export const ROTULO_STATUS_PEDIDO: Record<StatusPedido, string> = {
   rascunho: "Rascunho",
-  em_cotacao: "Em cotação",
+  em_cotacao: "Convites enviados",
   em_equalizacao: "Em equalização",
   aguardando_aprovacao: "Aguardando aprovação",
-  aprovado: "Aprovado",
-  emitido: "OC/contrato emitido",
-  cancelado: "Cancelado",
+  aprovado: "Aprovada",
+  emitido: "Pedido gerado",
+  cancelado: "Cancelada",
 };
+// Com propostas chegando, a cotação mostra "Propostas recebidas (x de 3)".
+export const rotuloCotacao = (status: string, recebidas: number, minimo = 3) =>
+  status === "em_cotacao" && recebidas > 0
+    ? `Propostas recebidas (${Math.min(recebidas, minimo)} de ${minimo})`
+    : (ROTULO_STATUS_PEDIDO[status as StatusPedido] ?? status);
 export const TOM_STATUS_PEDIDO: Record<StatusPedido, "ok" | "nc" | "andamento" | "aberta"> = {
   rascunho: "aberta",
   em_cotacao: "andamento",
@@ -97,68 +102,99 @@ export interface Requisicao {
   id: string;
   numero: number;
   titulo: string;
+  status: string;
   empreendimento_id: string;
   solicitante_id: string | null;
   data_necessaria: string | null;
   codigo_sequencia: string;
   categoria: string;
-  etapa: string | null;
-  lista: string;
   itens: {
     id: string;
     descricao: string;
     unidade: string;
     quantidade: number;
+    cotada: number; // em cotações não canceladas
     especificacao: string;
     insumo_codigo: string;
+    tipo_linha: TipoLinha;
   }[];
-  pedidos: { id: string; numero: number; status: string }[];
+  pedidos: { id: string; numero: number; status: string }[]; // cotações
 }
 
-// Demandas abertas (Nova demanda, Em cotação, Aguardando aprovação) com itens e os pedidos de
-// cotação em que já entraram.
+// Caixa de entrada de suprimentos: requisições enviadas ou já recebidas que ainda têm item a
+// cotar (ou estão em andamento), com a quantidade já cotada de cada item e as cotações em que
+// entraram. Um item pode ir para cotações diferentes, em partes.
 export async function listarRequisicoes(): Promise<Requisicao[]> {
   const { data, error } = await supabase
     .from("sup_demandas")
     .select(
-      "id, numero, titulo, empreendimento_id, solicitante_id, data_necessaria, codigo_sequencia, categoria, sup_listas(nome, etapa), sup_demanda_itens(id, descricao, unidade, quantidade, especificacao, insumo_codigo, ordem)",
+      "id, numero, titulo, status, empreendimento_id, solicitante_id, data_necessaria, codigo_sequencia, categoria, sup_demanda_itens(id, descricao, unidade, quantidade, especificacao, insumo_codigo, tipo_linha, ordem)",
     )
     .eq("arquivado", false)
+    .in("status", ["enviada", "recebida", "em_cotacao", "em_pedido", "entregue_parcial"])
     .order("numero", { ascending: false })
     .limit(300);
   falhou(error);
-  const ids = (data ?? []).map((d) => d.id);
-  const ped = ids.length
-    ? await supabase
-        .from("sup_pedido_requisicoes")
-        .select("demanda_id, sup_pedidos(id, numero, status)")
-        .in("demanda_id", ids)
-    : { data: [], error: null };
-  falhou(ped.error);
-  return (data ?? [])
-    .map((d) => {
-      const l = d.sup_listas as unknown as { nome: string; etapa: string | null } | null;
-      return {
-        id: d.id,
-        numero: d.numero,
-        titulo: d.titulo,
-        empreendimento_id: d.empreendimento_id,
-        solicitante_id: d.solicitante_id,
-        data_necessaria: d.data_necessaria,
-        codigo_sequencia: d.codigo_sequencia,
-        categoria: d.categoria,
-        etapa: l?.etapa ?? null,
-        lista: l?.nome ?? "",
-        itens: [...(d.sup_demanda_itens ?? [])]
-          .sort((a, b) => a.ordem - b.ordem)
-          .map((i) => ({ ...i, quantidade: n(i.quantidade) })),
-        pedidos: (ped.data ?? [])
-          .filter((p) => p.demanda_id === d.id)
-          .map((p) => p.sup_pedidos as unknown as { id: string; numero: number; status: string })
-          .filter(Boolean),
-      };
-    })
-    .filter((r) => r.etapa !== "entregue" && r.etapa !== "cancelada");
+  const itemIds = (data ?? []).flatMap((d) => (d.sup_demanda_itens ?? []).map((i) => i.id));
+  const cotada = new Map<string, number>();
+  const cotacoesDoItem = new Map<string, Set<string>>();
+  const cot = new Map<string, { id: string; numero: number; status: string }>();
+  for (let k = 0; k < itemIds.length; k += 200) {
+    const o = await supabase
+      .from("sup_cotacao_item_origens")
+      .select("demanda_item_id, quantidade, item_id")
+      .in("demanda_item_id", itemIds.slice(k, k + 200));
+    falhou(o.error);
+    const cotItens = [...new Set((o.data ?? []).map((x) => x.item_id))];
+    if (!cotItens.length) continue;
+    const ci = await supabase
+      .from("sup_pedido_itens")
+      .select("id, sup_pedidos(id, numero, status)")
+      .in("id", cotItens);
+    falhou(ci.error);
+    const pedidoDoItem = new Map(
+      (ci.data ?? []).map((x) => [
+        x.id,
+        x.sup_pedidos as unknown as { id: string; numero: number; status: string },
+      ]),
+    );
+    for (const x of o.data ?? []) {
+      const p = pedidoDoItem.get(x.item_id);
+      if (!p) continue;
+      cot.set(p.id, p);
+      if (p.status === "cancelado") continue;
+      cotada.set(x.demanda_item_id, (cotada.get(x.demanda_item_id) ?? 0) + n(x.quantidade));
+      const s = cotacoesDoItem.get(x.demanda_item_id) ?? new Set<string>();
+      s.add(p.id);
+      cotacoesDoItem.set(x.demanda_item_id, s);
+    }
+  }
+  return (data ?? []).map((d) => {
+    const itens = [...(d.sup_demanda_itens ?? [])].sort((a, b) => a.ordem - b.ordem);
+    const ids = new Set(itens.flatMap((i) => [...(cotacoesDoItem.get(i.id) ?? [])]));
+    return {
+      id: d.id,
+      numero: d.numero,
+      titulo: d.titulo,
+      status: d.status,
+      empreendimento_id: d.empreendimento_id,
+      solicitante_id: d.solicitante_id,
+      data_necessaria: d.data_necessaria,
+      codigo_sequencia: d.codigo_sequencia,
+      categoria: d.categoria,
+      itens: itens.map((i) => ({
+        id: i.id,
+        descricao: i.descricao,
+        unidade: i.unidade,
+        quantidade: n(i.quantidade),
+        cotada: Math.round((cotada.get(i.id) ?? 0) * 1e4) / 1e4,
+        especificacao: i.especificacao,
+        insumo_codigo: i.insumo_codigo,
+        tipo_linha: (i.tipo_linha === "mao_de_obra" ? "mao_de_obra" : "material") as TipoLinha,
+      })),
+      pedidos: [...ids].map((id) => cot.get(id)!).sort((a, b) => a.numero - b.numero),
+    };
+  });
 }
 
 // ───────────── pedidos ─────────────
@@ -196,6 +232,8 @@ export async function criarPedido(p: {
     preco_referencia: number | null;
     referencia_fonte: string;
     orcamento_item_id: string | null;
+    // quanto de cada item de requisição entra nesta linha (o resto pode ir para outra cotação)
+    partes: { demanda_item_id: string; quantidade: number }[];
   })[];
 }): Promise<string> {
   const { data, error } = await supabase
@@ -217,26 +255,51 @@ export async function criarPedido(p: {
     falhou(e1);
   }
   if (p.itens.length) {
-    const { error: e2 } = await supabase.from("sup_pedido_itens").insert(
-      p.itens.map((i, k) => ({
-        pedido_id: id,
-        ordem: k + 1,
-        empreendimento_id: i.empreendimento_id,
-        tipo_linha: i.tipo_linha,
-        descricao: i.descricao,
-        unidade: i.unidade,
-        quantidade: i.quantidade,
-        especificacao: i.especificacao,
-        codigo_sequencia: i.codigo_sequencia,
-        insumo_codigo: i.insumo_codigo,
-        preco_referencia: i.preco_referencia,
-        referencia_fonte: i.referencia_fonte,
-        orcamento_item_id: i.orcamento_item_id,
-        origens: i.origens,
-        data_necessaria: i.data_necessaria,
-      })),
-    );
+    const { data: criados, error: e2 } = await supabase
+      .from("sup_pedido_itens")
+      .insert(
+        p.itens.map((i, k) => ({
+          pedido_id: id,
+          ordem: k + 1,
+          empreendimento_id: i.empreendimento_id,
+          tipo_linha: i.tipo_linha,
+          descricao: i.descricao,
+          unidade: i.unidade,
+          quantidade: i.quantidade,
+          especificacao: i.especificacao,
+          codigo_sequencia: i.codigo_sequencia,
+          insumo_codigo: i.insumo_codigo,
+          preco_referencia: i.preco_referencia,
+          referencia_fonte: i.referencia_fonte,
+          orcamento_item_id: i.orcamento_item_id,
+          origens: i.origens,
+          data_necessaria: i.data_necessaria,
+        })),
+      )
+      .select("id, ordem");
     falhou(e2);
+    const idDaOrdem = new Map((criados ?? []).map((c) => [c.ordem, c.id]));
+    const partes = p.itens.flatMap((i, k) =>
+      i.partes
+        .filter((x) => x.quantidade > 0)
+        .map((x) => ({
+          item_id: idDaOrdem.get(k + 1)!,
+          demanda_item_id: x.demanda_item_id,
+          quantidade: x.quantidade,
+        })),
+    );
+    if (partes.length) {
+      const { error: e3 } = await supabase.from("sup_cotacao_item_origens").insert(partes);
+      if (e3) {
+        // não deixa a cotação pela metade
+        await supabase.from("sup_pedidos").delete().eq("id", id);
+        throw new Error(
+          /passa do que a requisição pediu/.test(e3.message)
+            ? "Alguma quantidade passa do que falta cotar na requisição (outra cotação pegou parte dela). Recarregue e confira."
+            : e3.message,
+        );
+      }
+    }
   }
   return id;
 }
@@ -629,9 +692,11 @@ export async function emitir(
   ordens: { id: string; numero: number }[];
   contratos: { id: string; numero: string }[];
 }> {
-  const { data, error } = await supabase.rpc("sup_emitir", {
-    p_pedido: pedidoId,
-    p_unitarios: unitarios as unknown as NonNullable<Fn["sup_emitir"]["Args"]["p_unitarios"]>,
+  const { data, error } = await supabase.rpc("sup_gerar_pedidos", {
+    p_cotacao: pedidoId,
+    p_unitarios: unitarios as unknown as NonNullable<
+      Fn["sup_gerar_pedidos"]["Args"]["p_unitarios"]
+    >,
   });
   falhou(error);
   return data as unknown as {

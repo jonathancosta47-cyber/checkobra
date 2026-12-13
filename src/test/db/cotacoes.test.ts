@@ -174,6 +174,18 @@ describe("pedido, propostas e regra dos 3", () => {
         ),
       )
     ).id;
+    await q(
+      SUP_A,
+      "insert into sup_cotacao_item_origens (item_id, demanda_item_id, quantidade) values ($1, $2, 100)",
+      [itemMat, di],
+    );
+    expect(
+      (
+        await um<{ status: string }>(db, "select status from sup_demandas where id = $1", [
+          demandaId,
+        ])
+      ).status,
+    ).toBe("em_cotacao");
     itemMo = (
       await asUser(db, SUP_A, (tx) =>
         um<{ id: string }>(
@@ -384,12 +396,12 @@ describe("equalização, aprovação e emissão", () => {
   });
 
   it("emite a OC do material (demanda em Pedido emitido) e o contrato da mão de obra", async () => {
-    expect(await resultado(q(ENG_A, "select sup_emitir($1)", [pedido]))).toBe("42501");
+    expect(await resultado(q(ENG_A, "select sup_gerar_pedidos($1)", [pedido]))).toBe("42501");
     const r = (
       await asUser(db, SUP_A, (tx) =>
         um<{ r: { ordens: unknown[]; contratos: { numero: string }[] } }>(
           tx,
-          "select sup_emitir($1) as r",
+          "select sup_gerar_pedidos($1) as r",
           [pedido],
         ),
       )
@@ -429,7 +441,7 @@ describe("equalização, aprovação e emissão", () => {
         "Fornecedor convidado",
         "Proposta recebida",
         "Aprovado",
-        "Ordem de compra emitida",
+        "Pedido de compra gerado",
         "Contrato gerado",
       ]),
     );
