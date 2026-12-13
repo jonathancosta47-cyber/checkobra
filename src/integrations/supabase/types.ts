@@ -3494,6 +3494,7 @@ export type Database = {
           empresa_id: string;
           id: string;
           responsavel: string;
+          sst_paralisacao_id: string | null;
           sup_demanda_id: string | null;
           tarefa_id: string;
           tipo: string;
@@ -3510,6 +3511,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           responsavel?: string;
+          sst_paralisacao_id?: string | null;
           sup_demanda_id?: string | null;
           tarefa_id: string;
           tipo?: string;
@@ -3525,6 +3527,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           responsavel?: string;
+          sst_paralisacao_id?: string | null;
           sup_demanda_id?: string | null;
           tarefa_id?: string;
           tipo?: string;
@@ -3543,6 +3546,13 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lp_restricoes_sst_paralisacao_id_fkey";
+            columns: ["sst_paralisacao_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_paralisacoes";
             referencedColumns: ["id"];
           },
           {
@@ -6232,6 +6242,1529 @@ export type Database = {
         };
         Relationships: [];
       };
+      sst_acoes: {
+        Row: {
+          correcao: string;
+          correcao_fotos: string[];
+          corrigida_em: string | null;
+          corrigida_por: string | null;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          gravidade: string | null;
+          id: string;
+          notificada_em: string | null;
+          numero: number;
+          ocorrencia_id: string | null;
+          origem: string;
+          prazo: string | null;
+          responsavel_id: string | null;
+          responsavel_texto: string;
+          resposta_id: string | null;
+          risco_id: string | null;
+          status: string;
+          updated_at: string;
+          verificada_em: string | null;
+          verificada_por: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          correcao?: string;
+          correcao_fotos?: string[];
+          corrigida_em?: string | null;
+          corrigida_por?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao: string;
+          empreendimento_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          gravidade?: string | null;
+          id?: string;
+          notificada_em?: string | null;
+          numero?: number;
+          ocorrencia_id?: string | null;
+          origem?: string;
+          prazo?: string | null;
+          responsavel_id?: string | null;
+          responsavel_texto?: string;
+          resposta_id?: string | null;
+          risco_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          verificada_em?: string | null;
+          verificada_por?: string | null;
+        };
+        Update: {
+          correcao?: string;
+          correcao_fotos?: string[];
+          corrigida_em?: string | null;
+          corrigida_por?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          gravidade?: string | null;
+          id?: string;
+          notificada_em?: string | null;
+          numero?: number;
+          ocorrencia_id?: string | null;
+          origem?: string;
+          prazo?: string | null;
+          responsavel_id?: string | null;
+          responsavel_texto?: string;
+          resposta_id?: string | null;
+          risco_id?: string | null;
+          status?: string;
+          updated_at?: string;
+          verificada_em?: string | null;
+          verificada_por?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_acoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_acoes_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_acoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_acoes_ocorrencia";
+            columns: ["ocorrencia_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_ocorrencias";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_acoes_resposta_id_fkey";
+            columns: ["resposta_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_respostas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_acoes_risco_id_fkey";
+            columns: ["risco_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_riscos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_base_modelos: {
+        Row: {
+          gravidade: string;
+          nome: string;
+          ordem: number;
+          referencia_nr: string;
+          tema: string;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          gravidade?: string;
+          nome: string;
+          ordem: number;
+          referencia_nr: string;
+          tema: string;
+          texto: string;
+        };
+        Update: {
+          gravidade?: string;
+          nome?: string;
+          ordem?: number;
+          referencia_nr?: string;
+          tema?: string;
+          texto?: string;
+        };
+        Relationships: [];
+      };
+      sst_base_requisitos: {
+        Row: {
+          funcao: string;
+          requisito: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          funcao: string;
+          requisito: string;
+        };
+        Update: {
+          funcao?: string;
+          requisito?: string;
+        };
+        Relationships: [];
+      };
+      sst_base_temas: {
+        Row: {
+          conteudo: string;
+          nr: string;
+          titulo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conteudo: string;
+          nr: string;
+          titulo: string;
+        };
+        Update: {
+          conteudo?: string;
+          nr?: string;
+          titulo?: string;
+        };
+        Relationships: [];
+      };
+      sst_config: {
+        Row: {
+          aviso_dias: number;
+          empresa_id: string;
+          horas_por_dia: number;
+          inicio_contagem: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aviso_dias?: number;
+          empresa_id?: string;
+          horas_por_dia?: number;
+          inicio_contagem?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          aviso_dias?: number;
+          empresa_id?: string;
+          horas_por_dia?: number;
+          inicio_contagem?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_config_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_dds: {
+        Row: {
+          conteudo: string;
+          created_at: string;
+          data: string;
+          duracao_min: number;
+          empreendimento_id: string;
+          empresa_id: string;
+          foto_path: string | null;
+          id: string;
+          observacao: string;
+          responsavel_id: string | null;
+          tema: string;
+          tema_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          conteudo?: string;
+          created_at?: string;
+          data?: string;
+          duracao_min?: number;
+          empreendimento_id: string;
+          empresa_id?: string;
+          foto_path?: string | null;
+          id?: string;
+          observacao?: string;
+          responsavel_id?: string | null;
+          tema: string;
+          tema_id?: string | null;
+        };
+        Update: {
+          conteudo?: string;
+          created_at?: string;
+          data?: string;
+          duracao_min?: number;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          foto_path?: string | null;
+          id?: string;
+          observacao?: string;
+          responsavel_id?: string | null;
+          tema?: string;
+          tema_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_dds_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_dds_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_dds_tema_id_fkey";
+            columns: ["tema_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_temas_dds";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_dds_presencas: {
+        Row: {
+          dds_id: string;
+          empresa_id: string;
+          trabalhador_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          dds_id: string;
+          empresa_id?: string;
+          trabalhador_id: string;
+        };
+        Update: {
+          dds_id?: string;
+          empresa_id?: string;
+          trabalhador_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_dds_presencas_dds_id_fkey";
+            columns: ["dds_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_dds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_dds_presencas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_dds_presencas_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_docs_empreiteira: {
+        Row: {
+          arquivo_path: string | null;
+          created_at: string;
+          emissao: string | null;
+          empreiteiro_id: string;
+          empresa_id: string;
+          id: string;
+          numero: string;
+          observacao: string;
+          tipo: string;
+          validade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_path?: string | null;
+          created_at?: string;
+          emissao?: string | null;
+          empreiteiro_id: string;
+          empresa_id?: string;
+          id?: string;
+          numero?: string;
+          observacao?: string;
+          tipo: string;
+          validade?: string | null;
+        };
+        Update: {
+          arquivo_path?: string | null;
+          created_at?: string;
+          emissao?: string | null;
+          empreiteiro_id?: string;
+          empresa_id?: string;
+          id?: string;
+          numero?: string;
+          observacao?: string;
+          tipo?: string;
+          validade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_docs_empreiteira_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_docs_empreiteira_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_docs_obra: {
+        Row: {
+          arquivo_path: string | null;
+          art_rrt: string;
+          created_at: string;
+          criado_por: string | null;
+          emissao: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          fase: string | null;
+          id: string;
+          observacao: string;
+          responsavel: string;
+          tipo: string;
+          titulo: string;
+          validade: string | null;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_path?: string | null;
+          art_rrt?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          emissao?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          fase?: string | null;
+          id?: string;
+          observacao?: string;
+          responsavel?: string;
+          tipo: string;
+          titulo?: string;
+          validade?: string | null;
+          versao?: number;
+        };
+        Update: {
+          arquivo_path?: string | null;
+          art_rrt?: string;
+          created_at?: string;
+          criado_por?: string | null;
+          emissao?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          fase?: string | null;
+          id?: string;
+          observacao?: string;
+          responsavel?: string;
+          tipo?: string;
+          titulo?: string;
+          validade?: string | null;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_docs_obra_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_docs_obra_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_docs_trabalhador: {
+        Row: {
+          arquivo_path: string | null;
+          created_at: string;
+          criado_por: string | null;
+          emissao: string | null;
+          empresa_id: string;
+          id: string;
+          observacao: string;
+          tipo: string;
+          trabalhador_id: string;
+          validade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivo_path?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          emissao?: string | null;
+          empresa_id?: string;
+          id?: string;
+          observacao?: string;
+          tipo: string;
+          trabalhador_id: string;
+          validade?: string | null;
+        };
+        Update: {
+          arquivo_path?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          emissao?: string | null;
+          empresa_id?: string;
+          id?: string;
+          observacao?: string;
+          tipo?: string;
+          trabalhador_id?: string;
+          validade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_docs_trabalhador_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_docs_trabalhador_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_epi_movs: {
+        Row: {
+          assinatura: string | null;
+          ca: string;
+          ca_validade: string | null;
+          created_at: string;
+          data: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          epi_id: string;
+          est_movimento_id: string | null;
+          foto_path: string | null;
+          id: string;
+          observacao: string;
+          quantidade: number;
+          registrado_por: string | null;
+          tipo: string;
+          trabalhador_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assinatura?: string | null;
+          ca?: string;
+          ca_validade?: string | null;
+          created_at?: string;
+          data?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          epi_id: string;
+          est_movimento_id?: string | null;
+          foto_path?: string | null;
+          id?: string;
+          observacao?: string;
+          quantidade?: number;
+          registrado_por?: string | null;
+          tipo?: string;
+          trabalhador_id: string;
+        };
+        Update: {
+          assinatura?: string | null;
+          ca?: string;
+          ca_validade?: string | null;
+          created_at?: string;
+          data?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          epi_id?: string;
+          est_movimento_id?: string | null;
+          foto_path?: string | null;
+          id?: string;
+          observacao?: string;
+          quantidade?: number;
+          registrado_por?: string | null;
+          tipo?: string;
+          trabalhador_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_epi_movs_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_epi_movs_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_epi_movs_epi_id_fkey";
+            columns: ["epi_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_epis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_epi_movs_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_epis: {
+        Row: {
+          ativo: boolean;
+          ca: string;
+          ca_validade: string | null;
+          created_at: string;
+          empresa_id: string;
+          est_item_id: string | null;
+          id: string;
+          nome: string;
+          troca_dias: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          ca?: string;
+          ca_validade?: string | null;
+          created_at?: string;
+          empresa_id?: string;
+          est_item_id?: string | null;
+          id?: string;
+          nome: string;
+          troca_dias?: number | null;
+        };
+        Update: {
+          ativo?: boolean;
+          ca?: string;
+          ca_validade?: string | null;
+          created_at?: string;
+          empresa_id?: string;
+          est_item_id?: string | null;
+          id?: string;
+          nome?: string;
+          troca_dias?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_epis_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_epis_est_item_id_fkey";
+            columns: ["est_item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_inspecoes: {
+        Row: {
+          aprovada_em: string | null;
+          aprovada_por: string | null;
+          assinatura: string | null;
+          concluida_em: string | null;
+          created_at: string;
+          data: string;
+          empreendimento_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          id: string;
+          inspetor_id: string | null;
+          local_id: string | null;
+          local_texto: string;
+          modelo_id: string | null;
+          modelo_nome: string;
+          nota: number | null;
+          numero: number;
+          observacoes: string;
+          status: string;
+          tema: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          assinatura?: string | null;
+          concluida_em?: string | null;
+          created_at?: string;
+          data?: string;
+          empreendimento_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          inspetor_id?: string | null;
+          local_id?: string | null;
+          local_texto?: string;
+          modelo_id?: string | null;
+          modelo_nome?: string;
+          nota?: number | null;
+          numero?: number;
+          observacoes?: string;
+          status?: string;
+          tema?: string;
+          updated_at?: string;
+        };
+        Update: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          assinatura?: string | null;
+          concluida_em?: string | null;
+          created_at?: string;
+          data?: string;
+          empreendimento_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          inspetor_id?: string | null;
+          local_id?: string | null;
+          local_texto?: string;
+          modelo_id?: string | null;
+          modelo_nome?: string;
+          nota?: number | null;
+          numero?: number;
+          observacoes?: string;
+          status?: string;
+          tema?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_inspecoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_inspecoes_empresa_id_empreendimento_id_local_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "local_id"];
+            isOneToOne: false;
+            referencedRelation: "locais";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_inspecoes_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_inspecoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_inspecoes_modelo_id_fkey";
+            columns: ["modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_modelos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_modelo_itens: {
+        Row: {
+          empresa_id: string;
+          gravidade_padrao: string;
+          id: string;
+          modelo_id: string;
+          ordem: number;
+          referencia_nr: string;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empresa_id?: string;
+          gravidade_padrao?: string;
+          id?: string;
+          modelo_id: string;
+          ordem?: number;
+          referencia_nr?: string;
+          texto: string;
+        };
+        Update: {
+          empresa_id?: string;
+          gravidade_padrao?: string;
+          id?: string;
+          modelo_id?: string;
+          ordem?: number;
+          referencia_nr?: string;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_modelo_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_modelo_itens_empresa_id_modelo_id_fkey";
+            columns: ["empresa_id", "modelo_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_modelos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      sst_modelos: {
+        Row: {
+          ativo: boolean;
+          created_at: string;
+          descricao: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          semeado: boolean;
+          tema: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          created_at?: string;
+          descricao?: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+          semeado?: boolean;
+          tema: string;
+        };
+        Update: {
+          ativo?: boolean;
+          created_at?: string;
+          descricao?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          semeado?: boolean;
+          tema?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_modelos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_ocorrencias: {
+        Row: {
+          cat_emitida: boolean;
+          cat_numero: string;
+          created_at: string;
+          data: string;
+          descricao: string;
+          dias_debitados: number;
+          dias_perdidos: number;
+          empreendimento_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          encerrada_em: string | null;
+          encerrada_por: string | null;
+          fotos: string[];
+          gravidade: string;
+          hora: string | null;
+          id: string;
+          investigacao: NonNullable<Json>;
+          licoes: string;
+          local_id: string | null;
+          local_texto: string;
+          numero: number;
+          parte_corpo: string;
+          registrado_por: string | null;
+          status: string;
+          testemunhas: string;
+          tipo: string;
+          trabalhador_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cat_emitida?: boolean;
+          cat_numero?: string;
+          created_at?: string;
+          data?: string;
+          descricao: string;
+          dias_debitados?: number;
+          dias_perdidos?: number;
+          empreendimento_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrada_em?: string | null;
+          encerrada_por?: string | null;
+          fotos?: string[];
+          gravidade?: string;
+          hora?: string | null;
+          id?: string;
+          investigacao?: NonNullable<Json>;
+          licoes?: string;
+          local_id?: string | null;
+          local_texto?: string;
+          numero?: number;
+          parte_corpo?: string;
+          registrado_por?: string | null;
+          status?: string;
+          testemunhas?: string;
+          tipo: string;
+          trabalhador_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          cat_emitida?: boolean;
+          cat_numero?: string;
+          created_at?: string;
+          data?: string;
+          descricao?: string;
+          dias_debitados?: number;
+          dias_perdidos?: number;
+          empreendimento_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrada_em?: string | null;
+          encerrada_por?: string | null;
+          fotos?: string[];
+          gravidade?: string;
+          hora?: string | null;
+          id?: string;
+          investigacao?: NonNullable<Json>;
+          licoes?: string;
+          local_id?: string | null;
+          local_texto?: string;
+          numero?: number;
+          parte_corpo?: string;
+          registrado_por?: string | null;
+          status?: string;
+          testemunhas?: string;
+          tipo?: string;
+          trabalhador_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_ocorrencias_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_ocorrencias_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_ocorrencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_ocorrencias_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_paralisacoes: {
+        Row: {
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          inicio: string;
+          inspecao_id: string | null;
+          liberada_em: string | null;
+          liberada_por: string | null;
+          local_id: string | null;
+          obs_liberacao: string;
+          registrada_por: string | null;
+          resposta_id: string | null;
+          tarefa_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          inicio?: string;
+          inspecao_id?: string | null;
+          liberada_em?: string | null;
+          liberada_por?: string | null;
+          local_id?: string | null;
+          obs_liberacao?: string;
+          registrada_por?: string | null;
+          resposta_id?: string | null;
+          tarefa_id?: string | null;
+        };
+        Update: {
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          inicio?: string;
+          inspecao_id?: string | null;
+          liberada_em?: string | null;
+          liberada_por?: string | null;
+          local_id?: string | null;
+          obs_liberacao?: string;
+          registrada_por?: string | null;
+          resposta_id?: string | null;
+          tarefa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_paralisacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_paralisacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_paralisacoes_inspecao_id_fkey";
+            columns: ["inspecao_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_inspecoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_paralisacoes_resposta_id_fkey";
+            columns: ["resposta_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_respostas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_pt_equipe: {
+        Row: {
+          empresa_id: string;
+          papel: string;
+          pt_id: string;
+          trabalhador_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empresa_id?: string;
+          papel?: string;
+          pt_id: string;
+          trabalhador_id: string;
+        };
+        Update: {
+          empresa_id?: string;
+          papel?: string;
+          pt_id?: string;
+          trabalhador_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_pt_equipe_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_pt_equipe_pt_id_fkey";
+            columns: ["pt_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_pts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_pt_equipe_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_pts: {
+        Row: {
+          apr: NonNullable<Json>;
+          assinaturas: NonNullable<Json>;
+          checklist: NonNullable<Json>;
+          created_at: string;
+          emitente_id: string | null;
+          emitida_em: string | null;
+          empreendimento_id: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          encerrada_em: string | null;
+          encerramento: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          local_id: string | null;
+          local_texto: string;
+          motivo_cancelamento: string;
+          numero: number;
+          servico: string;
+          status: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          apr?: NonNullable<Json>;
+          assinaturas?: NonNullable<Json>;
+          checklist?: NonNullable<Json>;
+          created_at?: string;
+          emitente_id?: string | null;
+          emitida_em?: string | null;
+          empreendimento_id: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrada_em?: string | null;
+          encerramento?: string;
+          fim: string;
+          id?: string;
+          inicio: string;
+          local_id?: string | null;
+          local_texto?: string;
+          motivo_cancelamento?: string;
+          numero?: number;
+          servico: string;
+          status?: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          apr?: NonNullable<Json>;
+          assinaturas?: NonNullable<Json>;
+          checklist?: NonNullable<Json>;
+          created_at?: string;
+          emitente_id?: string | null;
+          emitida_em?: string | null;
+          empreendimento_id?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          encerrada_em?: string | null;
+          encerramento?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          local_id?: string | null;
+          local_texto?: string;
+          motivo_cancelamento?: string;
+          numero?: number;
+          servico?: string;
+          status?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_pts_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_pts_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_pts_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_requisitos_funcao: {
+        Row: {
+          empresa_id: string;
+          funcao: string;
+          id: string;
+          requisito: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empresa_id?: string;
+          funcao: string;
+          id?: string;
+          requisito: string;
+        };
+        Update: {
+          empresa_id?: string;
+          funcao?: string;
+          id?: string;
+          requisito?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_requisitos_funcao_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_respostas: {
+        Row: {
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          fotos: string[];
+          gravidade: string | null;
+          id: string;
+          inspecao_id: string;
+          observacao: string;
+          ordem: number;
+          referencia_nr: string;
+          resultado: string | null;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          fotos?: string[];
+          gravidade?: string | null;
+          id?: string;
+          inspecao_id: string;
+          observacao?: string;
+          ordem?: number;
+          referencia_nr?: string;
+          resultado?: string | null;
+          texto: string;
+        };
+        Update: {
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          fotos?: string[];
+          gravidade?: string | null;
+          id?: string;
+          inspecao_id?: string;
+          observacao?: string;
+          ordem?: number;
+          referencia_nr?: string;
+          resultado?: string | null;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_respostas_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_respostas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_respostas_inspecao_id_fkey";
+            columns: ["inspecao_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_inspecoes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_riscos: {
+        Row: {
+          created_at: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          etapa: string;
+          fonte: string;
+          id: string;
+          medidas: string;
+          ordem: number;
+          perigo: string;
+          probabilidade: number;
+          risco: string;
+          severidade: number;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          etapa?: string;
+          fonte?: string;
+          id?: string;
+          medidas?: string;
+          ordem?: number;
+          perigo: string;
+          probabilidade?: number;
+          risco?: string;
+          severidade?: number;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          etapa?: string;
+          fonte?: string;
+          id?: string;
+          medidas?: string;
+          ordem?: number;
+          perigo?: string;
+          probabilidade?: number;
+          risco?: string;
+          severidade?: number;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_riscos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_riscos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_temas_dds: {
+        Row: {
+          ativo: boolean;
+          conteudo: string;
+          empresa_id: string;
+          id: string;
+          nr: string;
+          titulo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          conteudo?: string;
+          empresa_id?: string;
+          id?: string;
+          nr?: string;
+          titulo: string;
+        };
+        Update: {
+          ativo?: boolean;
+          conteudo?: string;
+          empresa_id?: string;
+          id?: string;
+          nr?: string;
+          titulo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_temas_dds_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_trabalhador_obras: {
+        Row: {
+          empreendimento_id: string;
+          empresa_id: string;
+          trabalhador_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empreendimento_id: string;
+          empresa_id?: string;
+          trabalhador_id: string;
+        };
+        Update: {
+          empreendimento_id?: string;
+          empresa_id?: string;
+          trabalhador_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_trabalhador_obras_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_trabalhador_obras_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_trabalhador_obras_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_trabalhador_sigilo: {
+        Row: {
+          cpf: string | null;
+          empresa_id: string;
+          nascimento: string | null;
+          trabalhador_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cpf?: string | null;
+          empresa_id?: string;
+          nascimento?: string | null;
+          trabalhador_id: string;
+        };
+        Update: {
+          cpf?: string | null;
+          empresa_id?: string;
+          nascimento?: string | null;
+          trabalhador_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_trabalhador_sigilo_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sst_trabalhador_sigilo_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: true;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sst_trabalhadores: {
+        Row: {
+          ativo: boolean;
+          created_at: string;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          foto_path: string | null;
+          funcao: string;
+          id: string;
+          nome: string;
+          observacao: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          created_at?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          foto_path?: string | null;
+          funcao?: string;
+          id?: string;
+          nome: string;
+          observacao?: string;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          created_at?: string;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          foto_path?: string | null;
+          funcao?: string;
+          id?: string;
+          nome?: string;
+          observacao?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_trabalhadores_empresa_id_empreiteiro_id_fkey";
+            columns: ["empresa_id", "empreiteiro_id"];
+            isOneToOne: false;
+            referencedRelation: "empreiteiros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_trabalhadores_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sup_anexos: {
         Row: {
           caminho: string;
@@ -8273,6 +9806,46 @@ export type Database = {
         Returns: string[];
       };
       sou_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sst_doc_do_requisito: {
+        Args: { p_req: string; p_trab: string };
+        Returns: {
+          tipo: string;
+          validade: string;
+        }[];
+      };
+      sst_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sst_hoje: { Args: Record<PropertyKey, never>; Returns: string };
+      sst_pode_arquivo: {
+        Args: { p_gravar: boolean; p_nome: string };
+        Returns: boolean;
+      };
+      sst_pode_editar_dds: { Args: { p_dds: string }; Returns: boolean };
+      sst_pode_editar_inspecao: { Args: { p_insp: string }; Returns: boolean };
+      sst_pode_ver_dds: { Args: { p_dds: string }; Returns: boolean };
+      sst_pode_ver_inspecao: { Args: { p_insp: string }; Returns: boolean };
+      sst_pode_ver_pt: { Args: { p_pt: string }; Returns: boolean };
+      sst_pode_ver_trabalhador: { Args: { p_trab: string }; Returns: boolean };
+      sst_preparar: { Args: Record<PropertyKey, never>; Returns: undefined };
+      sst_problemas_pt: {
+        Args: { p_fim: string; p_tipo: string; p_trab: string };
+        Returns: string[];
+      };
+      sst_situacao: {
+        Args: { p_hoje?: string; p_trab: string };
+        Returns: {
+          motivos: string[];
+          situacao: string;
+        }[];
+      };
+      sst_situacoes: {
+        Args: { p_ids: string[] };
+        Returns: {
+          motivos: string[];
+          situacao: string;
+          trabalhador_id: string;
+        }[];
+      };
+      sst_trata: { Args: Record<PropertyKey, never>; Returns: boolean };
       sup_criar_link: { Args: { p_proposta: string }; Returns: string };
       sup_decidir_equalizacao: {
         Args: { p_aprovar: boolean; p_comentario?: string; p_pedido: string };
@@ -8370,7 +9943,14 @@ export type Database = {
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
     Enums: {
-      papel_usuario: "admin_empresa" | "engenheiro" | "inspetor" | "suprimentos" | "almoxarife";
+      papel_usuario:
+        | "admin_empresa"
+        | "engenheiro"
+        | "inspetor"
+        | "suprimentos"
+        | "almoxarife"
+        | "tecnico_seguranca"
+        | "engenheiro_seguranca";
       resultado_item: "C" | "NC" | "NA";
       status_inspecao: "rascunho" | "concluida" | "cancelada";
       status_nc: "aberta" | "em_correcao" | "resolvida" | "verificada";
@@ -8500,7 +10080,15 @@ export const Constants = {
   },
   public: {
     Enums: {
-      papel_usuario: ["admin_empresa", "engenheiro", "inspetor", "suprimentos", "almoxarife"],
+      papel_usuario: [
+        "admin_empresa",
+        "engenheiro",
+        "inspetor",
+        "suprimentos",
+        "almoxarife",
+        "tecnico_seguranca",
+        "engenheiro_seguranca",
+      ],
       resultado_item: ["C", "NC", "NA"],
       status_inspecao: ["rascunho", "concluida", "cancelada"],
       status_nc: ["aberta", "em_correcao", "resolvida", "verificada"],
