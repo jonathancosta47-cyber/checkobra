@@ -1,6 +1,12 @@
 // Gestão de Suprimentos › Estoque: saldo, movimentações, inventário, retiradas, relatórios,
 // etiquetas e configuração do almoxarifado da obra.
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { PackageCheck } from "lucide-react";
+import { useAssinatura } from "@/components/assinatura-contexto";
+import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import { listarPedidosCompra } from "@/lib/pedidos-store";
+import { pedidoAReceber } from "@/lib/suprimentos-fluxo";
 import { AbaEstoque, type SecaoEstoque } from "@/components/estoque/AbaEstoque";
 import { AbasSuprimentos } from "@/components/suprimentos/AbasSuprimentos";
 
@@ -34,6 +40,7 @@ function TelaEstoque() {
         <div className="obra-card p-3">
           <AbasSuprimentos />
         </div>
+        <PedidosAReceber />
         <AbaEstoque
           secao={secao}
           item={item ?? null}
@@ -43,5 +50,38 @@ function TelaEstoque() {
         />
       </div>
     </main>
+  );
+}
+
+// O material chega na obra: atalho para os pedidos de compra a receber (da obra escolhida).
+function PedidosAReceber() {
+  const { liberado } = useAssinatura();
+  const { atual } = useEmpreendimentos();
+  const [n, setN] = useState(0);
+  const comPedidos = liberado("suprimentos_pedidos");
+  useEffect(() => {
+    if (!comPedidos) return;
+    listarPedidosCompra()
+      .then((l) =>
+        setN(
+          l.filter((o) => pedidoAReceber(o.status) && (!atual || o.empreendimento_id === atual.id))
+            .length,
+        ),
+      )
+      .catch(() => setN(0));
+  }, [comPedidos, atual]);
+  if (!n) return null;
+  return (
+    <Link
+      to="/suprimentos/pedidos"
+      className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-obra-laranja bg-obra-card px-3 py-2 text-sm font-bold text-obra-grafite"
+    >
+      <PackageCheck className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">
+        {n} {n === 1 ? "pedido de compra a receber" : "pedidos de compra a receber"}
+        {atual ? ` em ${atual.nome}` : ""}
+      </span>
+      <span className="obra-link shrink-0">Receber pedido</span>
+    </Link>
   );
 }

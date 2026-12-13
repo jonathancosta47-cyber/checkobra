@@ -445,3 +445,49 @@ export function partesEscolhidas(
   }
   return r;
 }
+
+// ───────────── QR do pedido de compra (no PDF; o almoxarife lê para receber) ─────────────
+
+export const qrDoPedido = (id: string) => `checkobra:oc:${id}`;
+export function pedidoDoQr(codigo: string): string | null {
+  const m = /^checkobra:oc:([0-9a-f-]{36})$/i.exec(codigo.trim());
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+// Pedido ainda a receber na obra (emitido em diante, não entregue nem cancelado).
+export const pedidoAReceber = (status: string) =>
+  ["emitido", "enviado", "confirmado", "em_transito", "entregue_parcial"].includes(status);
+
+export type StatusPedidoCompra =
+  | "emitido"
+  | "enviado"
+  | "confirmado"
+  | "em_transito"
+  | "entregue_parcial"
+  | "entregue"
+  | "cancelado";
+export const ROTULO_STATUS_OC: Record<StatusPedidoCompra, string> = {
+  emitido: "Emitido",
+  enviado: "Enviado ao fornecedor",
+  confirmado: "Confirmado",
+  em_transito: "Em trânsito",
+  entregue_parcial: "Entregue parcial",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+export const TOM_STATUS_OC: Record<StatusPedidoCompra, "ok" | "nc" | "andamento" | "aberta"> = {
+  emitido: "aberta",
+  enviado: "andamento",
+  confirmado: "andamento",
+  em_transito: "andamento",
+  entregue_parcial: "andamento",
+  entregue: "ok",
+  cancelado: "nc",
+};
+// Próximos passos que o comprador marca (entregue parcial/entregue vêm do recebimento).
+export function proximosStatusOc(status: string): ("enviado" | "confirmado" | "em_transito")[] {
+  const ordem = ["emitido", "enviado", "confirmado", "em_transito"] as const;
+  const k = ordem.indexOf(status as (typeof ordem)[number]);
+  if (k < 0) return [];
+  return ordem.slice(k + 1) as ("enviado" | "confirmado" | "em_transito")[];
+}

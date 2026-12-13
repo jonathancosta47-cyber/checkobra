@@ -7,8 +7,12 @@ import {
   linhaDoTempo,
   numeroFormatado,
   partesEscolhidas,
+  pedidoAReceber,
+  pedidoDoQr,
   pedidosDaCotacao,
   proximoNumero,
+  proximosStatusOc,
+  qrDoPedido,
   quantidadesDosItens,
   situacaoDoPrazo,
   statusDaDemandaAntiga,
@@ -308,5 +312,22 @@ describe("caixa de entrada da cotação", () => {
       ["b", 5],
     ]);
     expect(partesEscolhidas(itens, { a: 2.5 }).get("a")).toBe(2.5);
+  });
+});
+
+describe("pedido de compra", () => {
+  it("QR do pedido ida e volta; outros códigos não são pedido", () => {
+    const id = "0f0e0d0c-0b0a-4000-8000-000000000001";
+    expect(pedidoDoQr(qrDoPedido(id))).toBe(id);
+    expect(pedidoDoQr(`checkobra:item:${id}`)).toBeNull();
+    expect(pedidoDoQr("7891234567890")).toBeNull();
+  });
+  it("a receber e próximos passos do comprador", () => {
+    expect(pedidoAReceber("entregue_parcial")).toBe(true);
+    expect(pedidoAReceber("entregue")).toBe(false);
+    expect(pedidoAReceber("cancelado")).toBe(false);
+    expect(proximosStatusOc("emitido")).toEqual(["enviado", "confirmado", "em_transito"]);
+    expect(proximosStatusOc("confirmado")).toEqual(["em_transito"]);
+    expect(proximosStatusOc("entregue_parcial")).toEqual([]);
   });
 });

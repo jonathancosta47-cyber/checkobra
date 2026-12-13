@@ -299,6 +299,26 @@ describe("cotação → pedidos → recebimento", () => {
     expect((await q(ALMOX_A, "select 1 from sup_ordens_compra")).rows).toHaveLength(2);
     expect((await q(INSP_FORA, "select 1 from sup_ordens_compra")).rows).toHaveLength(0);
     expect((await q(INSP_FORA, "select 1 from sup_oc_itens")).rows).toHaveLength(0);
+    // suprimentos ajusta a entrega confirmada pelo fornecedor; a obra não
+    await q(SUP_A, "select sup_pedido_editar($1, $2::jsonb)", [
+      ocs[0]!.id,
+      JSON.stringify({ data_entrega_prevista: "2027-01-15", local_entrega: "Portão 2" }),
+    ]);
+    expect(
+      await um(
+        db,
+        "select data_entrega_prevista::text as d, local_entrega as l from sup_ordens_compra where id = $1",
+        [ocs[0]!.id],
+      ),
+    ).toEqual({ d: "2027-01-15", l: "Portão 2" });
+    expect(
+      await resultado(
+        q(ALMOX_A, "select sup_pedido_editar($1, $2::jsonb)", [
+          ocs[0]!.id,
+          JSON.stringify({ data_entrega_prevista: "2027-02-01" }),
+        ]),
+      ),
+    ).toBe("42501");
   });
 
   it("recebimento parcial com divergência; entrada pelo custo do pedido; depois completa", async () => {
