@@ -88,7 +88,7 @@ describe("seed e autocadastro", () => {
       db,
       "select count(*)::int n, count(*) filter (where essencial)::int essenciais from modulos",
     );
-    expect(cat).toEqual({ n: 17, essenciais: 4 }); // + gestao_vista
+    expect(cat).toEqual({ n: 18, essenciais: 4 }); // + gestao_vista, estoque
   });
 });
 
