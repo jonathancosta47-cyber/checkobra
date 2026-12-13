@@ -2,8 +2,8 @@
 // suprimentos e admin veem todas), Lista (tabela com exportação para Excel) e Calendário de
 // necessidades. ?demanda=<id> abre o detalhe; ?nova=1 (&tarefa=<id>) abre o formulário.
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Plus, Search, Settings, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Boxes, Download, Plus, Search, Settings, X } from "lucide-react";
 import { Pagina, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -11,6 +11,9 @@ import { QuadroKanban, type AcoesKanban } from "@/components/kanban/QuadroKanban
 import { CartaoSup, SeloSituacao, type ContextoSup } from "@/components/suprimentos/comum";
 import { NovaDemanda } from "@/components/suprimentos/NovaDemanda";
 import { DetalheDemanda } from "@/components/suprimentos/DetalheDemanda";
+import { AbaEstoque, type SecaoEstoque } from "@/components/estoque/AbaEstoque";
+import { alertasEstoque } from "@/lib/estoque-store";
+import { useAssinatura } from "@/components/assinatura-contexto";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr, dataCurta, hojeLocal } from "@/lib/last-planner";
 import { reais } from "@/lib/moeda";
@@ -49,6 +52,15 @@ import {
 } from "@/lib/suprimentos-store";
 
 type Visao = "kanban" | "lista" | "calendario";
+const SECOES: SecaoEstoque[] = [
+  "saldo",
+  "movimentar",
+  "inventario",
+  "requisicoes",
+  "relatorios",
+  "etiquetas",
+  "configurar",
+];
 
 export const Route = createFileRoute("/suprimentos/")({
   validateSearch: (
@@ -58,23 +70,119 @@ export const Route = createFileRoute("/suprimentos/")({
     nova?: boolean | undefined;
     tarefa?: string | undefined;
     visao?: Visao | undefined;
+    aba?: "estoque" | undefined;
+    secao?: SecaoEstoque | undefined;
+    item?: string | undefined;
   } => ({
     ...(typeof s["demanda"] === "string" ? { demanda: s["demanda"] } : {}),
     ...(s["nova"] === true || s["nova"] === "1" || s["nova"] === 1 ? { nova: true } : {}),
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
     ...(s["visao"] === "lista" || s["visao"] === "calendario" ? { visao: s["visao"] } : {}),
+    ...(s["aba"] === "estoque" ? { aba: "estoque" as const } : {}),
+    ...(SECOES.includes(s["secao"] as SecaoEstoque) ? { secao: s["secao"] as SecaoEstoque } : {}),
+    ...(typeof s["item"] === "string" ? { item: s["item"] } : {}),
   }),
   head: () => ({
     meta: [
       { title: "Gestão de Suprimentos — CheckObra" },
-      { name: "description", content: "Demandas de compra da obra, lead time e pedidos." },
+      {
+        name: "description",
+        content: "Demandas de compra da obra, lead time, pedidos e estoque.",
+      },
     ],
   }),
   component: TelaSuprimentos,
 });
 
 function TelaSuprimentos() {
+  const { aba, secao = "saldo", item } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const { liberado } = useAssinatura();
+  const comEstoque = liberado("estoque");
+  const abas = comEstoque ? (
+    <Pilulas
+      label="Gestão de Suprimentos"
+      opcoes={[
+        { v: "demandas" as const, l: "Demandas" },
+        { v: "estoque" as const, l: "Estoque" },
+      ]}
+      valor={aba === "estoque" ? "estoque" : "demandas"}
+      onChange={(v) =>
+        void navigate({
+          search: () => (v === "estoque" ? { aba: "estoque" as const } : {}),
+        })
+      }
+    />
+  ) : null;
+  if (aba === "estoque" && comEstoque)
+    return (
+      <main className="mx-auto w-full max-w-5xl px-4 pb-6">
+        <div className="relative z-10 -mt-7 space-y-3">
+          <div className="obra-card p-3">{abas}</div>
+          <AbaEstoque
+            secao={secao}
+            item={item ?? null}
+            onSecao={(sec) =>
+              void navigate({
+                search: () => ({
+                  aba: "estoque" as const,
+                  ...(sec === "saldo" ? {} : { secao: sec }),
+                }),
+              })
+            }
+          />
+        </div>
+      </main>
+    );
+  return (
+    <TelaDemandas
+      abas={
+        abas && (
+          <>
+            {abas}
+            <AlertasEstoque
+              onVer={() => void navigate({ search: () => ({ aba: "estoque" as const }) })}
+            />
+          </>
+        )
+      }
+    />
+  );
+}
+
+// Card no início de Suprimentos: itens abaixo do mínimo, vencidos e vencendo (todas as obras que a
+// pessoa vê).
+function AlertasEstoque({ onVer }: { onVer: () => void }) {
+  const [a, setA] = useState<Awaited<ReturnType<typeof alertasEstoque>>>(null);
+  useEffect(() => {
+    alertasEstoque(null, hojeLocal())
+      .then(setA)
+      .catch(() => setA(null));
+  }, []);
+  if (!a || (!a.abaixoMinimo && !a.vencidos && !a.vencendo)) return null;
+  const partes = [
+    a.abaixoMinimo && `${a.abaixoMinimo} abaixo do mínimo`,
+    a.vencidos && `${a.vencidos} com lote vencido`,
+    a.vencendo && `${a.vencendo} vencendo em 30 dias`,
+  ].filter(Boolean);
+  return (
+    <button
+      type="button"
+      onClick={onVer}
+      className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm font-bold text-amber-900"
+    >
+      <Boxes className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">Estoque: {partes.join(" · ")}</span>
+      <span className="obra-link shrink-0">Ver</span>
+    </button>
+  );
+}
+
+function TelaDemandas({ abas }: { abas: ReactNode }) {
   const { demanda: aberta, nova, tarefa, visao = "kanban" } = Route.useSearch();
+  const { liberado } = useAssinatura();
+  // demanda que acabou de ir para "Entregue": abre com o recebimento no estoque
+  const [receberId, setReceberId] = useState<string | null>(null);
   const navigate = useNavigate({ from: Route.fullPath });
   const perfil = usePerfil();
   const { lista: obrasLista, atual } = useEmpreendimentos();
@@ -181,6 +289,14 @@ function TelaSuprimentos() {
           : destino.etapa === "entregue" && antes?.etapa !== "entregue"
             ? "entregue"
             : null;
+      if (
+        evento === "entregue" &&
+        liberado("estoque") &&
+        ["admin_empresa", "engenheiro", "almoxarife", "suprimentos"].includes(perfil.papel)
+      ) {
+        setReceberId(id);
+        void navigate({ search: (s) => ({ ...s, demanda: id }) });
+      }
       if (evento)
         avisarStatus(id, evento)
           .then(() =>
@@ -275,6 +391,7 @@ function TelaSuprimentos() {
   return (
     <main className="mx-auto w-full max-w-[100rem] px-4 pb-6">
       <div className="obra-card relative z-10 -mt-7 space-y-3 p-3 sm:p-4">
+        {abas}
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="min-w-0 flex-1 text-lg font-extrabold text-obra-grafite">
             Demandas de compra
@@ -433,6 +550,7 @@ function TelaSuprimentos() {
         <DetalheDemanda
           key={selecionada.id}
           demanda={selecionada}
+          receberAoAbrir={receberId === selecionada.id}
           listas={dados.listas}
           pessoas={pessoas}
           ctx={ctx}

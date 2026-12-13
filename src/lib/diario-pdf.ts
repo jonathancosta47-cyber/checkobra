@@ -35,6 +35,7 @@ export interface ContextoPdfRdo {
 }
 export interface RdoParaPdf extends DiarioCompleto {
   fotosData: { data: string; legenda: string }[]; // JPEG em data URL
+  estoqueDia?: import("./estoque").LinhaEstoqueDia[]; // do módulo Estoque (automático)
 }
 
 const ROTULO_TURNO = Object.fromEntries(TURNOS.map((t) => [t.turno, t.rotulo])) as Record<
@@ -226,6 +227,24 @@ function desenharRdo(d: Desenho, r: RdoParaPdf, ctx: ContextoPdfRdo) {
       ],
       r.materiais,
       { titulo: "Materiais recebidos" },
+    );
+  }
+
+  if (r.estoqueDia?.length) {
+    d.tabela(
+      [
+        { titulo: "Movimento", largura: 25, valor: (x) => x.grupo },
+        { titulo: "Material", largura: 75, valor: (x) => x.descricao },
+        {
+          titulo: "Qtde",
+          largura: 30,
+          alinhar: "right",
+          valor: (x) => `${num(x.quantidade, 3)} ${x.unidade}`.trim(),
+        },
+        { titulo: "Detalhe", largura: L - 130, valor: (x) => x.detalhe || "—" },
+      ],
+      r.estoqueDia,
+      { titulo: "Estoque do dia (automático)" },
     );
   }
 

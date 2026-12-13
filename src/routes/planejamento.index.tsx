@@ -47,6 +47,7 @@ import {
 } from "@/lib/last-planner";
 import { EtiquetaStatus, PainelLastPlanner } from "@/components/PainelLastPlanner";
 import { PlanoSemanalPdf } from "@/components/PlanoSemanalPdf";
+import { MaterialDaSemana } from "@/components/estoque/IntegracoesPrazo";
 import { PesoPeloCusto } from "@/components/PesoPeloCusto";
 import { BuscaCard, Pagina, Pilulas, SeletorFiltro } from "@/components/modulos";
 
@@ -118,6 +119,11 @@ function Planejador({ emp }: { emp: Empreendimento }) {
       {dados && (
         <div className="mt-3">
           <PlanoSemanalPdf emp={emp} dados={dados} locais={locais} hoje={hoje} />
+        </div>
+      )}
+      {dados && (
+        <div className="mt-3">
+          <MaterialDaSemana empreendimentoId={emp.id} tarefas={dados.tarefas} hoje={hoje} />
         </div>
       )}
       {dados && (

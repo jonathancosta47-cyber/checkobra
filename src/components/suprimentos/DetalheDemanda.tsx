@@ -11,6 +11,7 @@ import {
   Mail,
   MessageSquare,
   Package,
+  PackageCheck,
   Paperclip,
   Receipt,
   Trash2,
@@ -58,6 +59,8 @@ import {
   type Pessoa,
 } from "@/lib/suprimentos-store";
 import { EnviarEmail } from "./EnviarEmail";
+import { RecebimentoDemanda } from "@/components/estoque/RecebimentoDemanda";
+import { useAssinatura } from "@/components/assinatura-contexto";
 import { SeloSituacao, type ContextoSup } from "./comum";
 
 const dataHora = (iso: string) =>
@@ -90,6 +93,7 @@ export function DetalheDemanda({
   onMudou,
   onMover,
   onApagada,
+  receberAoAbrir = false,
 }: {
   demanda: Demanda;
   listas: ListaSup[];
@@ -101,8 +105,20 @@ export function DetalheDemanda({
   onMudou: (d: Partial<Demanda> & { id: string }) => void;
   onMover: (demandaId: string, listaId: string) => void;
   onApagada: (id: string) => void;
+  receberAoAbrir?: boolean; // acabou de ir para "Entregue": abre o recebimento no estoque
 }) {
   const perfil = usePerfil();
+  const { liberado } = useAssinatura();
+  const etapa = listas.find((l) => l.id === d.lista_id)?.etapa ?? null;
+  const podeReceber =
+    liberado("estoque") &&
+    ["admin_empresa", "engenheiro", "almoxarife", "suprimentos"].includes(perfil.papel) &&
+    (etapa === "pedido" || etapa === "transito" || etapa === "entregue");
+  const [receber, setReceber] = useState(receberAoAbrir);
+  useEffect(() => {
+    if (receberAoAbrir) setReceber(true);
+  }, [receberAoAbrir]);
+  const [avisoEstoque, setAvisoEstoque] = useState("");
   const podeEditar = gestor || d.solicitante_id === perfil.id || perfil.papel === "engenheiro";
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const [erro, setErro] = useState("");
@@ -190,6 +206,36 @@ export function DetalheDemanda({
               onMudou({ id: d.id, itens: itens.length });
             }}
           />
+          {podeReceber && !!detalhe?.itens.length && !receber && (
+            <button
+              type="button"
+              className="obra-btn-claro w-full"
+              onClick={() => setReceber(true)}
+            >
+              <PackageCheck className="h-5 w-5" aria-hidden /> Receber no estoque
+            </button>
+          )}
+          {podeReceber && receber && detalhe && (
+            <RecebimentoDemanda
+              demanda={{ ...d, valor_comprado: d.valor_comprado }}
+              itens={detalhe.itens.map((i) => ({
+                ...i,
+                quantidade: Number(i.quantidade),
+                quantidade_entregue: Number(i.quantidade_entregue),
+              }))}
+              onFechar={() => setReceber(false)}
+              onRecebido={(msg) => {
+                setReceber(false);
+                setAvisoEstoque(msg);
+                void recarregar();
+              }}
+            />
+          )}
+          {avisoEstoque && (
+            <p role="status" className="obra-aviso">
+              {avisoEstoque}
+            </p>
+          )}
           <Cotacoes
             d={d}
             detalhe={detalhe}

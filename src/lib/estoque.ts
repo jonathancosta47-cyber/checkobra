@@ -201,19 +201,19 @@ export function podeEstornar(
 
 // ───────────── kardex ─────────────
 
-export interface LinhaKardex extends Movimento {
+export type LinhaKardex<T extends Movimento = Movimento> = T & {
   saldo: number;
   custoMedio: number;
   valor: number; // quantidade × custo unitário (com sinal)
-}
+};
 
-export function kardex(movs: Movimento[]): LinhaKardex[] {
+export function kardex<T extends Movimento>(movs: T[]): LinhaKardex<T>[] {
   const ordem = [...movs].sort(
     (a, b) =>
       a.data.localeCompare(b.data) || (a.created_at ?? "").localeCompare(b.created_at ?? ""),
   );
-  const feitos: Movimento[] = [];
-  return ordem.map((m) => {
+  const feitos: T[] = [];
+  return ordem.map((m): LinhaKardex<T> => {
     feitos.push(m);
     const s = saldoDosMovimentos(feitos);
     return {
@@ -316,6 +316,60 @@ export function situacoesDoItem(d: DadosSituacao, hoje: string): SituacaoItem[] 
 }
 export const situacaoDoItem = (d: DadosSituacao, hoje: string) => situacoesDoItem(d, hoje)[0]!;
 
+// Contagem para os cards de início: itens abaixo do mínimo (inclui zerados com mínimo), vencidos e
+// vencendo em 30 dias, em todos os almoxarifados recebidos.
+export function contarAlertas(
+  d: {
+    saldos: {
+      almoxarifado_id: string;
+      item_id: string;
+      quantidade: number;
+      ultima_saida: string | null;
+      ultima_entrada: string | null;
+    }[];
+    lotes: {
+      almoxarifado_id: string;
+      item_id: string;
+      lote: string;
+      validade: string | null;
+      quantidade: number;
+    }[];
+    parametros: {
+      almoxarifado_id: string;
+      item_id: string;
+      estoque_minimo: number;
+      ponto_de_pedido: number;
+    }[];
+  },
+  hoje: string,
+): { abaixoMinimo: number; vencidos: number; vencendo: number } {
+  const k = (a: string, i: string) => `${a}|${i}`;
+  const saldos = new Map(d.saldos.map((s) => [k(s.almoxarifado_id, s.item_id), s]));
+  const params = new Map(d.parametros.map((p) => [k(p.almoxarifado_id, p.item_id), p]));
+  const chaves = new Set([...saldos.keys(), ...params.keys()]);
+  const r = { abaixoMinimo: 0, vencidos: 0, vencendo: 0 };
+  for (const c of chaves) {
+    const s = saldos.get(c);
+    const p = params.get(c);
+    const sit = situacoesDoItem(
+      {
+        saldo: s?.quantidade ?? 0,
+        estoqueMinimo: p?.estoque_minimo ?? 0,
+        pontoDePedido: p?.ponto_de_pedido ?? 0,
+        lotes: d.lotes.filter((l) => k(l.almoxarifado_id, l.item_id) === c),
+        ultimaSaida: s?.ultima_saida ?? null,
+        ultimaEntrada: s?.ultima_entrada ?? null,
+      },
+      hoje,
+    );
+    if (sit.includes("abaixo_minimo") || (sit.includes("zerado") && (p?.estoque_minimo ?? 0) > 0))
+      r.abaixoMinimo++;
+    if (sit.includes("vencido")) r.vencidos++;
+    if (sit.includes("vencendo")) r.vencendo++;
+  }
+  return r;
+}
+
 // ───────────── reposição ─────────────
 
 // Consumo médio diário dos últimos `dias` (saídas menos estornos de saída).
@@ -368,6 +422,7 @@ export interface Previsto {
   unidade: string;
   codigoSequencia: string; // '' = sem serviço
   quantidade: number;
+  custoUnitario?: number; // custo do insumo no orçamento (R$)
 }
 export interface Consumo {
   insumo: string; // código do insumo do item do estoque ('' = item avulso)
@@ -389,7 +444,8 @@ export interface LinhaPrevistoReal {
   real: number;
   diferenca: number; // real − previsto
   desperdicio: number | null; // % sobre o previsto (null sem previsto)
-  valorReal: number;
+  valorPrevisto: number; // previsto × custo do orçamento
+  valorReal: number; // saídas × custo médio
 }
 
 // Compara por insumo e serviço (codigo_sequencia). Consumo sem serviço compara com o previsto do
@@ -406,12 +462,21 @@ export function previstoReal(
     chave: string,
     base: Omit<
       LinhaPrevistoReal,
-      "previsto" | "real" | "diferenca" | "desperdicio" | "valorReal" | "chave"
+      "previsto" | "real" | "diferenca" | "desperdicio" | "valorPrevisto" | "valorReal" | "chave"
     >,
   ) => {
     let l = m.get(chave);
     if (!l) {
-      l = { chave, ...base, previsto: 0, real: 0, diferenca: 0, desperdicio: null, valorReal: 0 };
+      l = {
+        chave,
+        ...base,
+        previsto: 0,
+        real: 0,
+        diferenca: 0,
+        desperdicio: null,
+        valorPrevisto: 0,
+        valorReal: 0,
+      };
       m.set(chave, l);
     }
     return l;
@@ -424,6 +489,7 @@ export function previstoReal(
       codigoSequencia: porServico ? p.codigoSequencia : "",
     });
     l.previsto = r4(l.previsto + p.quantidade);
+    l.valorPrevisto = r4(l.valorPrevisto + p.quantidade * (p.custoUnitario ?? 0));
   }
   for (const c of consumos) {
     const l = linha(k(c.insumo, c.codigoSequencia, c.itemId), {
@@ -442,6 +508,30 @@ export function previstoReal(
       desperdicio: l.previsto > 0 ? r4(((l.real - l.previsto) / l.previsto) * 100) : null,
     }))
     .sort((a, b) => b.valorReal - a.valorReal || a.descricao.localeCompare(b.descricao, "pt-BR"));
+}
+
+// Saídas (e estornos de saída, que descontam) → consumo por item, com o código do insumo.
+export function consumosDosMovimentos(
+  movs: (Pick<Movimento, "tipo" | "quantidade" | "custo_unitario"> & {
+    item_id: string;
+    codigo_sequencia: string;
+    pavimento: string;
+  })[],
+  itens: Map<string, { nome: string; unidade: string; insumoCodigo: string }>,
+): Consumo[] {
+  return movs.map((m) => {
+    const it = itens.get(m.item_id);
+    return {
+      insumo: it?.insumoCodigo ?? "",
+      itemId: m.item_id,
+      descricao: it?.nome ?? "item",
+      unidade: it?.unidade ?? "",
+      codigoSequencia: m.codigo_sequencia,
+      pavimento: m.pavimento,
+      quantidade: m.tipo === "estorno" ? -m.quantidade : m.quantidade,
+      custo: m.custo_unitario,
+    };
+  });
 }
 
 // Consumo agrupado (por serviço, pavimento ou item), valorizado pelo custo médio da saída.
@@ -469,6 +559,212 @@ export function consumoPor(
 // Desperdício % de um grupo (serviço ou pavimento): (real − previsto) / previsto.
 export const desperdicio = (previsto: number, real: number) =>
   previsto > 0 ? r4(((real - previsto) / previsto) * 100) : null;
+
+// Desperdício por serviço e por pavimento. O orçamento não separa por pavimento: o previsto de cada
+// insumo do serviço é dividido igualmente entre os pavimentos que têm tarefa desse serviço no
+// cronograma. Só entram os insumos que o orçamento prevê para o serviço.
+export function desperdicioPorGrupo(
+  previstos: Previsto[],
+  consumos: Consumo[],
+  pavimentosDoServico: Map<string, string[]>,
+): {
+  servicos: { chave: string; previsto: number; real: number; desperdicio: number | null }[];
+  pavimentos: { chave: string; previsto: number; real: number; desperdicio: number | null }[];
+} {
+  const chave = (insumo: string, cs: string) => `${insumo}|${cs}`;
+  const prev = new Map<string, number>();
+  for (const p of previstos)
+    prev.set(
+      chave(p.insumo, p.codigoSequencia),
+      (prev.get(chave(p.insumo, p.codigoSequencia)) ?? 0) + p.quantidade,
+    );
+  const serv = new Map<string, { previsto: number; real: number }>();
+  const pav = new Map<string, { previsto: number; real: number }>();
+  for (const [k, q] of prev) {
+    const cs = k.slice(k.indexOf("|") + 1);
+    const s = serv.get(cs) ?? { previsto: 0, real: 0 };
+    s.previsto += q;
+    serv.set(cs, s);
+    const pavs = pavimentosDoServico.get(cs) ?? [];
+    for (const pv of pavs) {
+      const g = pav.get(pv) ?? { previsto: 0, real: 0 };
+      g.previsto += q / pavs.length;
+      pav.set(pv, g);
+    }
+  }
+  for (const c of consumos) {
+    if (!prev.has(chave(c.insumo, c.codigoSequencia))) continue;
+    const s = serv.get(c.codigoSequencia)!;
+    s.real += c.quantidade;
+    if (c.pavimento && (pavimentosDoServico.get(c.codigoSequencia) ?? []).includes(c.pavimento)) {
+      const g = pav.get(c.pavimento)!;
+      g.real += c.quantidade;
+    }
+  }
+  const lista = (m: Map<string, { previsto: number; real: number }>) =>
+    [...m.entries()]
+      .filter(([, v]) => v.real !== 0)
+      .map(([k, v]) => ({
+        chave: k,
+        previsto: r4(v.previsto),
+        real: r4(v.real),
+        desperdicio: desperdicio(v.previsto, v.real),
+      }))
+      .sort((a, b) => (b.desperdicio ?? 0) - (a.desperdicio ?? 0));
+  return { servicos: lista(serv), pavimentos: lista(pav) };
+}
+
+// Falta de material para as tarefas da semana. Necessidade de cada tarefa (serviço × pavimento):
+// o previsto do orçamento para o serviço dividido pelos pavimentos dele, menos o que já saiu do
+// estoque para aquele serviço e pavimento; mais as requisições ainda não atendidas das tarefas.
+// Só entram insumos que existem como item do estoque (os outros não são controlados aqui).
+export interface FaltaMaterial {
+  chave: string; // código do insumo ou "item:<id>"
+  descricao: string;
+  unidade: string;
+  necessario: number;
+  saldo: number;
+  falta: number;
+  tarefas: string[]; // nomes
+}
+export function faltasDaSemana(p: {
+  tarefas: {
+    id: string;
+    nome: string;
+    codigo_sequencia: string | null;
+    pavimento?: string | null | undefined;
+  }[];
+  previstos: Previsto[];
+  pavimentosDoServico: Map<string, string[]>;
+  consumos: Consumo[];
+  requisicoes: { tarefa_id: string | null; item_id: string; pendente: number }[];
+  itens: { id: string; nome: string; unidade: string; insumoCodigo: string }[];
+  saldoPorItem: Map<string, number>;
+}): FaltaMaterial[] {
+  const porInsumo = new Map<string, typeof p.itens>();
+  for (const i of p.itens)
+    if (i.insumoCodigo)
+      porInsumo.set(i.insumoCodigo, [...(porInsumo.get(i.insumoCodigo) ?? []), i]);
+  const nec = new Map<string, FaltaMaterial>();
+  const somar = (
+    chave: string,
+    base: { descricao: string; unidade: string; saldo: number },
+    q: number,
+    tarefa: string,
+  ) => {
+    if (q <= 0) return;
+    const f = nec.get(chave) ?? { chave, ...base, necessario: 0, falta: 0, tarefas: [] };
+    f.necessario = r4(f.necessario + q);
+    if (!f.tarefas.includes(tarefa)) f.tarefas.push(tarefa);
+    nec.set(chave, f);
+  };
+  const saldoInsumo = (cod: string) =>
+    r4((porInsumo.get(cod) ?? []).reduce((s, i) => s + (p.saldoPorItem.get(i.id) ?? 0), 0));
+  for (const t of p.tarefas) {
+    const cs = t.codigo_sequencia ?? "";
+    if (cs && t.pavimento) {
+      const pavs = p.pavimentosDoServico.get(cs) ?? [t.pavimento];
+      for (const pr of p.previstos) {
+        if (pr.codigoSequencia !== cs || !porInsumo.has(pr.insumo)) continue;
+        const usado = p.consumos
+          .filter(
+            (c) =>
+              c.insumo === pr.insumo && c.codigoSequencia === cs && c.pavimento === t.pavimento,
+          )
+          .reduce((s, c) => s + c.quantidade, 0);
+        const item = porInsumo.get(pr.insumo)![0]!;
+        somar(
+          pr.insumo,
+          { descricao: item.nome, unidade: item.unidade, saldo: saldoInsumo(pr.insumo) },
+          pr.quantidade / Math.max(1, pavs.length) - usado,
+          t.nome,
+        );
+      }
+    }
+    for (const r of p.requisicoes) {
+      if (r.tarefa_id !== t.id) continue;
+      const item = p.itens.find((i) => i.id === r.item_id);
+      if (!item) continue;
+      const chave = item.insumoCodigo || `item:${item.id}`;
+      somar(
+        chave,
+        {
+          descricao: item.nome,
+          unidade: item.unidade,
+          saldo: item.insumoCodigo
+            ? saldoInsumo(item.insumoCodigo)
+            : (p.saldoPorItem.get(item.id) ?? 0),
+        },
+        r.pendente,
+        t.nome,
+      );
+    }
+  }
+  return [...nec.values()]
+    .map((f) => ({ ...f, falta: r4(Math.max(0, f.necessario - f.saldo)) }))
+    .filter((f) => f.falta > 0)
+    .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"));
+}
+
+// Estoque no RDO: o que foi recebido (entradas e transferências recebidas) e consumido (saídas
+// menos estornos de saída) no dia, somado por item.
+export interface LinhaEstoqueDia {
+  grupo: "Recebido" | "Consumido";
+  itemId: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  detalhe: string; // fornecedor/NF ou serviços/pavimentos
+}
+export function estoqueDoDia(
+  movs: (Pick<Movimento, "id" | "tipo" | "quantidade" | "estorna_id"> & {
+    item_id: string;
+    fornecedor: string;
+    nota_fiscal: string;
+    pavimento: string;
+  })[],
+  itens: Map<string, { nome: string; unidade: string }>,
+  rotuloPavimento: (p: string) => string = (p) => p,
+): LinhaEstoqueDia[] {
+  const tipoDe = new Map(movs.map((m) => [m.id, m.tipo]));
+  const m = new Map<string, LinhaEstoqueDia & { detalhes: Set<string> }>();
+  for (const x of movs) {
+    const estornoDeSaida = x.tipo === "estorno" && tipoDe.get(x.estorna_id ?? "") === "saida";
+    const grupo =
+      x.tipo === "entrada" || x.tipo === "transferencia_entrada"
+        ? "Recebido"
+        : x.tipo === "saida" || estornoDeSaida
+          ? "Consumido"
+          : null;
+    if (!grupo) continue;
+    const k = `${grupo}|${x.item_id}`;
+    const it = itens.get(x.item_id);
+    const l = m.get(k) ?? {
+      grupo,
+      itemId: x.item_id,
+      descricao: it?.nome ?? "item",
+      unidade: it?.unidade ?? "",
+      quantidade: 0,
+      detalhe: "",
+      detalhes: new Set<string>(),
+    };
+    l.quantidade = r4(l.quantidade + (estornoDeSaida ? -x.quantidade : x.quantidade));
+    const d =
+      grupo === "Recebido"
+        ? [x.fornecedor, x.nota_fiscal && `NF ${x.nota_fiscal}`].filter(Boolean).join(" · ")
+        : x.pavimento
+          ? rotuloPavimento(x.pavimento)
+          : "";
+    if (d) l.detalhes.add(d);
+    m.set(k, l);
+  }
+  return [...m.values()]
+    .filter((l) => l.quantidade > 0)
+    .map(({ detalhes, ...l }) => ({ ...l, detalhe: [...detalhes].join(", ") }))
+    .sort(
+      (a, b) => a.grupo.localeCompare(b.grupo) || a.descricao.localeCompare(b.descricao, "pt-BR"),
+    );
+}
 
 // ───────────── curva ABC por valor de consumo ─────────────
 
@@ -531,6 +827,34 @@ export function diferencasInventario(linhas: LinhaInventario[]) {
     semJustificativa: comDif.filter((l) => !l.justificativa.trim()).length,
     ajustes: comDif,
   };
+}
+
+// ───────────── etiquetas ─────────────
+
+export const qrDoItem = (id: string) => `checkobra:item:${id}`;
+export const qrDoLocal = (id: string) => `checkobra:local:${id}`;
+
+// O que a câmera leu: QR das etiquetas ou código de barras/código interno.
+export function lerEtiqueta(
+  codigo: string,
+): { tipo: "item" | "local"; id: string } | { tipo: "codigo"; valor: string } {
+  const m = /^checkobra:(item|local):([0-9a-f-]{36})$/i.exec(codigo.trim());
+  if (m) return { tipo: m[1]!.toLowerCase() as "item" | "local", id: m[2]! };
+  return { tipo: "codigo", valor: codigo.trim() };
+}
+
+// Acha o item pelo que foi lido (QR, código de barras ou código interno, sem diferenciar maiúsculas).
+export function itemDoCodigo<T extends { id: string; codigo: string; codigo_barras: string }>(
+  itens: T[],
+  lido: string,
+): T | undefined {
+  const e = lerEtiqueta(lido);
+  if (e.tipo !== "codigo") return e.tipo === "item" ? itens.find((i) => i.id === e.id) : undefined;
+  const v = e.valor.toLowerCase();
+  return (
+    itens.find((i) => i.codigo_barras && i.codigo_barras.toLowerCase() === v) ??
+    itens.find((i) => i.codigo && i.codigo.toLowerCase() === v)
+  );
 }
 
 // ───────────── formatação ─────────────

@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   consumirFefo,
+  contarAlertas,
   consumoMedioDiario,
   consumoPor,
+  consumosDosMovimentos,
   curvaAbc,
   custoDaEntrada,
   custoMedioAposEntrada,
   desperdicio,
+  desperdicioPorGrupo,
   diferencasInventario,
   emTransito,
+  faltasDaSemana,
+  itemDoCodigo,
+  lerEtiqueta,
+  qrDoItem,
   estornoDe,
+  estoqueDoDia,
   kardex,
   podeEstornar,
   pontoDePedidoSugerido,
@@ -245,6 +253,7 @@ describe("consumo previsto × real", () => {
       unidade: "kg",
       codigoSequencia: "CONTRAPISO",
       quantidade: 1000,
+      custoUnitario: 1.1,
     },
     {
       insumo: "1379",
@@ -294,6 +303,7 @@ describe("consumo previsto × real", () => {
       real: 1150,
       diferenca: 150,
       desperdicio: 15,
+      valorPrevisto: 1100,
       valorReal: 1260,
     });
     expect(r.find((l) => l.codigoSequencia === "REBOCO")).toMatchObject({
@@ -380,5 +390,213 @@ describe("inventário", () => {
     ]);
     expect(r.faltaContar).toBe(1);
     expect(r.semJustificativa).toBe(1);
+  });
+});
+
+describe("etiquetas", () => {
+  const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const itens = [
+    { id: ID, codigo: "CIM-01", codigo_barras: "7891234567895" },
+    { id: "x", codigo: "ARE", codigo_barras: "" },
+  ];
+  it("lê o QR da etiqueta, o código de barras ou o código interno", () => {
+    expect(lerEtiqueta(qrDoItem(ID))).toEqual({ tipo: "item", id: ID });
+    expect(lerEtiqueta(` checkobra:local:${ID}`)).toEqual({ tipo: "local", id: ID });
+    expect(itemDoCodigo(itens, qrDoItem(ID))?.codigo).toBe("CIM-01");
+    expect(itemDoCodigo(itens, "7891234567895")?.id).toBe(ID);
+    expect(itemDoCodigo(itens, "are")?.id).toBe("x");
+    expect(itemDoCodigo(itens, "nada")).toBeUndefined();
+  });
+});
+
+describe("consumo a partir dos movimentos", () => {
+  it("estorno de saída desconta; usa o código do insumo do item", () => {
+    const itens = new Map([["c", { nome: "Cimento", unidade: "sc", insumoCodigo: "1379" }]]);
+    const r = consumosDosMovimentos(
+      [
+        {
+          tipo: "saida",
+          quantidade: 10,
+          custo_unitario: 30,
+          item_id: "c",
+          codigo_sequencia: "CP",
+          pavimento: "pav:1",
+        },
+        {
+          tipo: "estorno",
+          quantidade: 2,
+          custo_unitario: 30,
+          item_id: "c",
+          codigo_sequencia: "CP",
+          pavimento: "pav:1",
+        },
+      ],
+      itens,
+    );
+    expect(consumoPor(r, "pavimento")).toEqual([
+      { chave: "pav:1", quantidade: 8, valor: 240, itens: 1 },
+    ]);
+    expect(r[0]!.insumo).toBe("1379");
+  });
+});
+
+describe("desperdício por serviço e pavimento", () => {
+  it("divide o previsto do serviço pelos pavimentos do cronograma", () => {
+    const previstos = [
+      {
+        insumo: "1379",
+        descricao: "Cimento",
+        unidade: "kg",
+        codigoSequencia: "CP",
+        quantidade: 1000,
+      },
+    ];
+    const c = (pavimento: string, quantidade: number) => ({
+      insumo: "1379",
+      itemId: "c",
+      descricao: "Cimento",
+      unidade: "kg",
+      codigoSequencia: "CP",
+      pavimento,
+      quantidade,
+      custo: 1,
+    });
+    const r = desperdicioPorGrupo(
+      previstos,
+      [c("pav:1", 550), c("pav:2", 450), { ...c("pav:1", 9), insumo: "outro" }],
+      new Map([["CP", ["pav:1", "pav:2"]]]),
+    );
+    expect(r.servicos).toEqual([{ chave: "CP", previsto: 1000, real: 1000, desperdicio: 0 }]);
+    expect(r.pavimentos).toEqual([
+      { chave: "pav:1", previsto: 500, real: 550, desperdicio: 10 },
+      { chave: "pav:2", previsto: 500, real: 450, desperdicio: -10 },
+    ]);
+  });
+});
+
+describe("falta de material para as tarefas da semana", () => {
+  it("previsto do pavimento menos o já consumido, mais requisições pendentes, contra o saldo", () => {
+    const r = faltasDaSemana({
+      tarefas: [
+        { id: "t1", nome: "Contrapiso 3º", codigo_sequencia: "CP", pavimento: "pav:3" },
+        { id: "t2", nome: "Contrapiso 4º", codigo_sequencia: "CP", pavimento: "pav:4" },
+      ],
+      previstos: [
+        {
+          insumo: "1379",
+          descricao: "Cimento",
+          unidade: "sc",
+          codigoSequencia: "CP",
+          quantidade: 100,
+        },
+        {
+          insumo: "9999",
+          descricao: "Concreto",
+          unidade: "m³",
+          codigoSequencia: "CP",
+          quantidade: 50,
+        },
+      ],
+      pavimentosDoServico: new Map([["CP", ["pav:1", "pav:2", "pav:3", "pav:4"]]]),
+      consumos: [
+        {
+          insumo: "1379",
+          itemId: "c",
+          descricao: "Cimento",
+          unidade: "sc",
+          codigoSequencia: "CP",
+          pavimento: "pav:3",
+          quantidade: 5,
+          custo: 30,
+        },
+      ],
+      requisicoes: [{ tarefa_id: "t2", item_id: "luva", pendente: 4 }],
+      itens: [
+        { id: "c", nome: "Cimento CP-II", unidade: "sc", insumoCodigo: "1379" },
+        { id: "luva", nome: "Luva", unidade: "par", insumoCodigo: "" },
+      ],
+      saldoPorItem: new Map([
+        ["c", 30],
+        ["luva", 1],
+      ]),
+    });
+    // cimento: (25 − 5) + 25 = 45 necessários, saldo 30 → falta 15; concreto não é item de estoque
+    expect(r.map((f) => [f.descricao, f.necessario, f.saldo, f.falta])).toEqual([
+      ["Cimento CP-II", 45, 30, 15],
+      ["Luva", 4, 1, 3],
+    ]);
+    expect(r[0]!.tarefas).toEqual(["Contrapiso 3º", "Contrapiso 4º"]);
+  });
+});
+
+describe("estoque no RDO", () => {
+  it("recebido e consumido do dia por item, descontando estorno de saída", () => {
+    const base = { fornecedor: "", nota_fiscal: "", pavimento: "", estorna_id: null };
+    const r = estoqueDoDia(
+      [
+        {
+          ...base,
+          id: "1",
+          tipo: "entrada",
+          quantidade: 50,
+          item_id: "c",
+          fornecedor: "Votoran",
+          nota_fiscal: "12",
+        },
+        { ...base, id: "2", tipo: "saida", quantidade: 10, item_id: "c", pavimento: "pav:2" },
+        { ...base, id: "3", tipo: "estorno", quantidade: 3, item_id: "c", estorna_id: "2" },
+        { ...base, id: "4", tipo: "ajuste_menos", quantidade: 1, item_id: "c" },
+      ],
+      new Map([["c", { nome: "Cimento", unidade: "sc" }]]),
+      (p) => (p === "pav:2" ? "2º pavimento" : p),
+    );
+    expect(r).toEqual([
+      {
+        grupo: "Consumido",
+        itemId: "c",
+        descricao: "Cimento",
+        unidade: "sc",
+        quantidade: 7,
+        detalhe: "2º pavimento",
+      },
+      {
+        grupo: "Recebido",
+        itemId: "c",
+        descricao: "Cimento",
+        unidade: "sc",
+        quantidade: 50,
+        detalhe: "Votoran · NF 12",
+      },
+    ]);
+  });
+});
+
+describe("alertas para os cards de início", () => {
+  it("conta abaixo do mínimo (inclusive zerado com mínimo), vencidos e vencendo", () => {
+    const s = (item: string, quantidade: number) => ({
+      almoxarifado_id: "A",
+      item_id: item,
+      quantidade,
+      ultima_saida: HOJE,
+      ultima_entrada: HOJE,
+    });
+    const p = (item: string, estoque_minimo: number) => ({
+      almoxarifado_id: "A",
+      item_id: item,
+      estoque_minimo,
+      ponto_de_pedido: 0,
+    });
+    const r = contarAlertas(
+      {
+        saldos: [s("a", 2), s("b", 50), s("c", 10)],
+        lotes: [
+          { almoxarifado_id: "A", item_id: "c", lote: "1", validade: "2026-12-01", quantidade: 5 },
+          { almoxarifado_id: "A", item_id: "c", lote: "2", validade: "2026-12-20", quantidade: 5 },
+        ],
+        parametros: [p("a", 5), p("b", 5), p("z", 3)],
+      },
+      HOJE,
+    );
+    expect(r).toEqual({ abaixoMinimo: 2, vencidos: 1, vencendo: 1 });
   });
 });

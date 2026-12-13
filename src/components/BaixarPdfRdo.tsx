@@ -33,7 +33,15 @@ async function prepararRdo(c: DiarioCompleto): Promise<RdoParaPdf> {
   const fotos = await Promise.all(
     c.fotos.map(async (f) => ({ data: await paraDataUrl(f.url), legenda: f.legenda })),
   );
-  return { ...c, fotosData: fotos.filter((f): f is { data: string; legenda: string } => !!f.data) };
+  const { estoqueDoDiaDaObra } = await import("@/lib/estoque-store");
+  const estoqueDia = await estoqueDoDiaDaObra(c.diario.empreendimento_id, c.diario.data).catch(
+    () => [],
+  );
+  return {
+    ...c,
+    fotosData: fotos.filter((f): f is { data: string; legenda: string } => !!f.data),
+    estoqueDia,
+  };
 }
 
 async function contexto(emp: Empreendimento, empresa: string): Promise<ContextoPdfRdo> {

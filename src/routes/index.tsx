@@ -30,6 +30,7 @@ import { contarModelosProntos } from "@/lib/bim-store";
 import { contarChamadosAbertos } from "@/lib/assistencia-store";
 import { contarAtrasados } from "@/lib/projetos";
 import { demandasParaResumo } from "@/lib/suprimentos-store";
+import { alertasEstoque } from "@/lib/estoque-store";
 import { resumoInicioSup } from "@/lib/suprimentos";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
@@ -422,12 +423,21 @@ function CardSuprimentos({ emp }: { emp: Empreendimento }) {
   const perfil = usePerfil();
   const todas = perfil.papel === "suprimentos" || perfil.papel === "admin_empresa";
   const [n, setN] = useState<ReturnType<typeof resumoInicioSup> | null>(null);
+  const { liberado } = useAssinatura();
+  const comEstoque = liberado("estoque");
+  const [est, setEst] = useState<Awaited<ReturnType<typeof alertasEstoque>>>(null);
   useEffect(() => {
     setN(null);
     demandasParaResumo(todas ? null : emp.id)
       .then((ds) => setN(resumoInicioSup(ds)))
       .catch(() => setN(null));
   }, [emp.id, todas]);
+  useEffect(() => {
+    if (!comEstoque) return;
+    alertasEstoque(todas ? null : emp.id, hojeLocal())
+      .then(setEst)
+      .catch(() => setEst(null));
+  }, [emp.id, todas, comEstoque]);
   const resumo =
     n === null
       ? "…"
@@ -435,6 +445,9 @@ function CardSuprimentos({ emp }: { emp: Empreendimento }) {
           `${n.abertas} ${n.abertas === 1 ? "aberta" : "abertas"}`,
           ...(n.aPedirSemana ? [`${n.aPedirSemana} a pedir`] : []),
           ...(n.atrasadas ? [`${n.atrasadas} atrasadas`] : []),
+          ...(est?.abaixoMinimo ? [`${est.abaixoMinimo} abaixo do mínimo`] : []),
+          ...(est?.vencidos ? [`${est.vencidos} vencidos`] : []),
+          ...(est?.vencendo ? [`${est.vencendo} vencendo`] : []),
         ].join(" · ");
   return (
     <CardModulo
@@ -442,7 +455,7 @@ function CardSuprimentos({ emp }: { emp: Empreendimento }) {
       Icone={ShoppingCart}
       titulo="Suprimentos"
       resumo={resumo}
-      alerta={!!n?.atrasadas}
+      alerta={!!n?.atrasadas || !!est?.abaixoMinimo || !!est?.vencidos}
     />
   );
 }
