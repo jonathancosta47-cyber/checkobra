@@ -1675,6 +1675,851 @@ export type Database = {
         };
         Relationships: [];
       };
+      est_almoxarifados: {
+        Row: {
+          ativo: boolean;
+          created_at: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          id: string;
+          nome: string;
+          padrao: boolean;
+          responsavel_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+          padrao?: boolean;
+          responsavel_id?: string | null;
+        };
+        Update: {
+          ativo?: boolean;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+          padrao?: boolean;
+          responsavel_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_almoxarifados_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_almoxarifados_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_almoxarifados_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_config: {
+        Row: {
+          empreendimento_id: string;
+          empresa_id: string;
+          exige_aprovacao_requisicao: boolean;
+          permite_saldo_negativo: boolean;
+          reposicao: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empreendimento_id: string;
+          empresa_id?: string;
+          exige_aprovacao_requisicao?: boolean;
+          permite_saldo_negativo?: boolean;
+          reposicao?: string;
+          updated_at?: string;
+        };
+        Update: {
+          empreendimento_id?: string;
+          empresa_id?: string;
+          exige_aprovacao_requisicao?: boolean;
+          permite_saldo_negativo?: boolean;
+          reposicao?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_config_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_config_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_inventario_itens: {
+        Row: {
+          contado_em: string | null;
+          contado_por: string | null;
+          empresa_id: string;
+          id: string;
+          inventario_id: string;
+          item_id: string;
+          justificativa: string;
+          lote: string;
+          quantidade_contada: number | null;
+          quantidade_sistema: number;
+          validade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contado_em?: string | null;
+          contado_por?: string | null;
+          empresa_id?: string;
+          id?: string;
+          inventario_id: string;
+          item_id: string;
+          justificativa?: string;
+          lote?: string;
+          quantidade_contada?: number | null;
+          quantidade_sistema?: number;
+          validade?: string | null;
+        };
+        Update: {
+          contado_em?: string | null;
+          contado_por?: string | null;
+          empresa_id?: string;
+          id?: string;
+          inventario_id?: string;
+          item_id?: string;
+          justificativa?: string;
+          lote?: string;
+          quantidade_contada?: number | null;
+          quantidade_sistema?: number;
+          validade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_inventario_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_inventario_itens_empresa_id_inventario_id_fkey";
+            columns: ["empresa_id", "inventario_id"];
+            isOneToOne: false;
+            referencedRelation: "est_inventarios";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_inventario_itens_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      est_inventarios: {
+        Row: {
+          almoxarifado_id: string;
+          aprovado_em: string | null;
+          aprovado_por: string | null;
+          contado_em: string | null;
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          escopo: string;
+          filtro: string;
+          id: string;
+          observacao: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          aprovado_em?: string | null;
+          aprovado_por?: string | null;
+          contado_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          escopo?: string;
+          filtro?: string;
+          id?: string;
+          observacao?: string;
+          status?: string;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          aprovado_em?: string | null;
+          aprovado_por?: string | null;
+          contado_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          escopo?: string;
+          filtro?: string;
+          id?: string;
+          observacao?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_inventarios_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_inventarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_itens: {
+        Row: {
+          ativo: boolean;
+          categoria: string;
+          codigo: string;
+          codigo_barras: string;
+          controla_lote: boolean;
+          controla_validade: boolean;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          insumo_id: string | null;
+          nome: string;
+          unidade: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          categoria?: string;
+          codigo?: string;
+          codigo_barras?: string;
+          controla_lote?: boolean;
+          controla_validade?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          insumo_id?: string | null;
+          nome: string;
+          unidade?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          categoria?: string;
+          codigo?: string;
+          codigo_barras?: string;
+          controla_lote?: boolean;
+          controla_validade?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          insumo_id?: string | null;
+          nome?: string;
+          unidade?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_itens_insumo_id_fkey";
+            columns: ["insumo_id"];
+            isOneToOne: false;
+            referencedRelation: "insumos_empresa";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_locais: {
+        Row: {
+          almoxarifado_id: string;
+          ativo: boolean;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          ativo?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          ativo?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_locais_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_locais_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_lotes: {
+        Row: {
+          almoxarifado_id: string;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          item_id: string;
+          lote: string;
+          quantidade: number;
+          validade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          created_at?: string;
+          empresa_id: string;
+          id?: string;
+          item_id: string;
+          lote?: string;
+          quantidade?: number;
+          validade?: string | null;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          item_id?: string;
+          lote?: string;
+          quantidade?: number;
+          validade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_lotes_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_lotes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_lotes_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      est_movimentos: {
+        Row: {
+          almoxarifado_id: string;
+          assinatura_path: string | null;
+          codigo_sequencia: string;
+          created_at: string;
+          custo_unitario: number;
+          data: string;
+          demanda_id: string | null;
+          demanda_item_id: string | null;
+          empreendimento_id: string | null;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          estorna_id: string | null;
+          fornecedor: string;
+          foto_nf_path: string | null;
+          id: string;
+          inventario_id: string | null;
+          item_id: string;
+          local_id: string | null;
+          local_obra_id: string | null;
+          lote: string;
+          nota_fiscal: string;
+          observacao: string;
+          pavimento: string;
+          quantidade: number;
+          requisicao_id: string | null;
+          retirado_por: string;
+          sinal: number;
+          tarefa_id: string | null;
+          tipo: string;
+          transferencia_id: string | null;
+          usuario_id: string | null;
+          validade: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          assinatura_path?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          custo_unitario?: number;
+          data: string;
+          demanda_id?: string | null;
+          demanda_item_id?: string | null;
+          empreendimento_id?: string | null;
+          empreiteiro_id?: string | null;
+          empresa_id: string;
+          estorna_id?: string | null;
+          fornecedor?: string;
+          foto_nf_path?: string | null;
+          id?: string;
+          inventario_id?: string | null;
+          item_id: string;
+          local_id?: string | null;
+          local_obra_id?: string | null;
+          lote?: string;
+          nota_fiscal?: string;
+          observacao?: string;
+          pavimento?: string;
+          quantidade: number;
+          requisicao_id?: string | null;
+          retirado_por?: string;
+          sinal: number;
+          tarefa_id?: string | null;
+          tipo: string;
+          transferencia_id?: string | null;
+          usuario_id?: string | null;
+          validade?: string | null;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          assinatura_path?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          custo_unitario?: number;
+          data?: string;
+          demanda_id?: string | null;
+          demanda_item_id?: string | null;
+          empreendimento_id?: string | null;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          estorna_id?: string | null;
+          fornecedor?: string;
+          foto_nf_path?: string | null;
+          id?: string;
+          inventario_id?: string | null;
+          item_id?: string;
+          local_id?: string | null;
+          local_obra_id?: string | null;
+          lote?: string;
+          nota_fiscal?: string;
+          observacao?: string;
+          pavimento?: string;
+          quantidade?: number;
+          requisicao_id?: string | null;
+          retirado_por?: string;
+          sinal?: number;
+          tarefa_id?: string | null;
+          tipo?: string;
+          transferencia_id?: string | null;
+          usuario_id?: string | null;
+          validade?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_movimentos_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_estorna_id_fkey";
+            columns: ["estorna_id"];
+            isOneToOne: false;
+            referencedRelation: "est_movimentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_inventario_id_fkey";
+            columns: ["inventario_id"];
+            isOneToOne: false;
+            referencedRelation: "est_inventarios";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_requisicao_id_fkey";
+            columns: ["requisicao_id"];
+            isOneToOne: false;
+            referencedRelation: "est_requisicoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_movimentos_transferencia_id_fkey";
+            columns: ["transferencia_id"];
+            isOneToOne: false;
+            referencedRelation: "est_transferencias";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_parametros: {
+        Row: {
+          almoxarifado_id: string;
+          empresa_id: string;
+          estoque_minimo: number;
+          item_id: string;
+          local_id: string | null;
+          ponto_de_pedido: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          empresa_id?: string;
+          estoque_minimo?: number;
+          item_id: string;
+          local_id?: string | null;
+          ponto_de_pedido?: number;
+          updated_at?: string;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          empresa_id?: string;
+          estoque_minimo?: number;
+          item_id?: string;
+          local_id?: string | null;
+          ponto_de_pedido?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_parametros_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_parametros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_parametros_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_parametros_local_id_fkey";
+            columns: ["local_id"];
+            isOneToOne: false;
+            referencedRelation: "est_locais";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_requisicao_itens: {
+        Row: {
+          empresa_id: string;
+          id: string;
+          item_id: string;
+          quantidade: number;
+          quantidade_atendida: number;
+          requisicao_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empresa_id?: string;
+          id?: string;
+          item_id: string;
+          quantidade: number;
+          quantidade_atendida?: number;
+          requisicao_id: string;
+        };
+        Update: {
+          empresa_id?: string;
+          id?: string;
+          item_id?: string;
+          quantidade?: number;
+          quantidade_atendida?: number;
+          requisicao_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_requisicao_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_requisicao_itens_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_requisicao_itens_empresa_id_requisicao_id_fkey";
+            columns: ["empresa_id", "requisicao_id"];
+            isOneToOne: false;
+            referencedRelation: "est_requisicoes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      est_requisicoes: {
+        Row: {
+          almoxarifado_id: string;
+          atendido_em: string | null;
+          codigo_sequencia: string;
+          created_at: string;
+          decidido_em: string | null;
+          decidido_por: string | null;
+          empreiteiro_id: string | null;
+          empresa_id: string;
+          id: string;
+          motivo: string;
+          necessaria_em: string | null;
+          numero: number;
+          observacao: string;
+          pavimento: string;
+          solicitante_id: string | null;
+          status: string;
+          tarefa_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          atendido_em?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          motivo?: string;
+          necessaria_em?: string | null;
+          numero?: number;
+          observacao?: string;
+          pavimento?: string;
+          solicitante_id?: string | null;
+          status?: string;
+          tarefa_id?: string | null;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          atendido_em?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          decidido_em?: string | null;
+          decidido_por?: string | null;
+          empreiteiro_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          motivo?: string;
+          necessaria_em?: string | null;
+          numero?: number;
+          observacao?: string;
+          pavimento?: string;
+          solicitante_id?: string | null;
+          status?: string;
+          tarefa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_requisicoes_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_requisicoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      est_saldos: {
+        Row: {
+          almoxarifado_id: string;
+          custo_medio: number;
+          empresa_id: string;
+          item_id: string;
+          quantidade: number;
+          ultima_entrada: string | null;
+          ultima_saida: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          almoxarifado_id: string;
+          custo_medio?: number;
+          empresa_id: string;
+          item_id: string;
+          quantidade?: number;
+          ultima_entrada?: string | null;
+          ultima_saida?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          almoxarifado_id?: string;
+          custo_medio?: number;
+          empresa_id?: string;
+          item_id?: string;
+          quantidade?: number;
+          ultima_entrada?: string | null;
+          ultima_saida?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_saldos_empresa_id_almoxarifado_id_fkey";
+            columns: ["empresa_id", "almoxarifado_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_saldos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_saldos_empresa_id_item_id_fkey";
+            columns: ["empresa_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      est_transferencias: {
+        Row: {
+          destino_id: string;
+          empresa_id: string;
+          enviado_em: string;
+          enviado_por: string | null;
+          id: string;
+          observacao: string;
+          origem_id: string;
+          recebido_em: string | null;
+          recebido_por: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          destino_id: string;
+          empresa_id?: string;
+          enviado_em?: string;
+          enviado_por?: string | null;
+          id?: string;
+          observacao?: string;
+          origem_id: string;
+          recebido_em?: string | null;
+          recebido_por?: string | null;
+          status?: string;
+        };
+        Update: {
+          destino_id?: string;
+          empresa_id?: string;
+          enviado_em?: string;
+          enviado_por?: string | null;
+          id?: string;
+          observacao?: string;
+          origem_id?: string;
+          recebido_em?: string | null;
+          recebido_por?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "est_transferencias_empresa_id_destino_id_fkey";
+            columns: ["empresa_id", "destino_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "est_transferencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "est_transferencias_empresa_id_origem_id_fkey";
+            columns: ["empresa_id", "origem_id"];
+            isOneToOne: false;
+            referencedRelation: "est_almoxarifados";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
       fvs_fotos: {
         Row: {
           created_at: string;
@@ -5515,6 +6360,7 @@ export type Database = {
           descricao: string;
           empresa_id: string;
           especificacao: string;
+          est_item_id: string | null;
           id: string;
           insumo_codigo: string;
           ordem: number;
@@ -5529,6 +6375,7 @@ export type Database = {
           descricao: string;
           empresa_id?: string;
           especificacao?: string;
+          est_item_id?: string | null;
           id?: string;
           insumo_codigo?: string;
           ordem?: number;
@@ -5542,6 +6389,7 @@ export type Database = {
           descricao?: string;
           empresa_id?: string;
           especificacao?: string;
+          est_item_id?: string | null;
           id?: string;
           insumo_codigo?: string;
           ordem?: number;
@@ -5562,6 +6410,13 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sup_demanda_itens_est_item_id_fkey";
+            columns: ["est_item_id"];
+            isOneToOne: false;
+            referencedRelation: "est_itens";
             referencedColumns: ["id"];
           },
         ];
@@ -6064,6 +6919,108 @@ export type Database = {
       };
       eh_admin_master: { Args: Record<PropertyKey, never>; Returns: boolean };
       empresa_pode_escrever: { Args: { p_empresa: string }; Returns: boolean };
+      est_abrir_inventario: {
+        Args: { p_almox: string; p_escopo?: string; p_filtro?: string };
+        Returns: string;
+      };
+      est_aplicar: {
+        Args: {
+          p_almox: string;
+          p_custo: number;
+          p_item: string;
+          p_lote: string;
+          p_permitir_negativo: boolean;
+          p_qtd: number;
+          p_tipo: string;
+          p_validade: string;
+          p_x: Json;
+        };
+        Returns: string[];
+      };
+      est_aprovar_inventario: {
+        Args: { p_inventario: string };
+        Returns: number;
+      };
+      est_atender_requisicao: {
+        Args: {
+          p_assinatura_path?: string;
+          p_itens: Json;
+          p_requisicao: string;
+          p_retirado_por?: string;
+        };
+        Returns: Json;
+      };
+      est_decidir_requisicao: {
+        Args: { p_decisao: string; p_motivo?: string; p_requisicao: string };
+        Returns: undefined;
+      };
+      est_estornar: {
+        Args: { p_motivo: string; p_movimento: string };
+        Returns: string;
+      };
+      est_inserir_movimento: {
+        Args: {
+          p_almox: Omit<
+            Database["public"]["Tables"]["est_almoxarifados"]["Row"],
+            Database["public"]["Tables"]["est_almoxarifados"]["ComputedFields"]
+          >;
+          p_custo: number;
+          p_item: string;
+          p_lote: string;
+          p_qtd: number;
+          p_sinal: number;
+          p_tipo: string;
+          p_validade: string;
+          p_x: Json;
+        };
+        Returns: string;
+      };
+      est_inventario_status: {
+        Args: { p_inventario: string; p_status: string };
+        Returns: undefined;
+      };
+      est_permite_negativo: { Args: { p_almox: string }; Returns: boolean };
+      est_pode_gerir: { Args: { p_almox: string }; Returns: boolean };
+      est_pode_movimentar: { Args: { p_almox: string }; Returns: boolean };
+      est_pode_ver_almox: { Args: { p_almox: string }; Returns: boolean };
+      est_pode_ver_inventario: {
+        Args: { p_contar: boolean; p_inv: string };
+        Returns: boolean;
+      };
+      est_pode_ver_requisicao: {
+        Args: { p_editar: boolean; p_req: string };
+        Returns: boolean;
+      };
+      est_preparar: { Args: { p_empreendimento: string }; Returns: string };
+      est_receber_demanda: {
+        Args: {
+          p_almox: string;
+          p_data?: string;
+          p_demanda: string;
+          p_fornecedor?: string;
+          p_foto_nf_path?: string;
+          p_itens: Json;
+          p_nota_fiscal?: string;
+        };
+        Returns: number;
+      };
+      est_receber_transferencia: {
+        Args: { p_transferencia: string };
+        Returns: number;
+      };
+      est_transferir: {
+        Args: {
+          p_destino: string;
+          p_itens: Json;
+          p_observacao?: string;
+          p_origem: string;
+        };
+        Returns: string;
+      };
+      est_verificar_reposicao: {
+        Args: { p_almox: string; p_item: string };
+        Returns: string;
+      };
       excluir_importacao_insumos: {
         Args: { p_importacao: string };
         Returns: Json;
@@ -6132,6 +7089,7 @@ export type Database = {
       };
       pode_ver_arquivo_at: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_bim: { Args: { p_nome: string }; Returns: boolean };
+      pode_ver_arquivo_estoque: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_medicao: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_projeto: { Args: { p_nome: string }; Returns: boolean };
       pode_ver_arquivo_rdo: { Args: { p_nome: string }; Returns: boolean };
@@ -6168,6 +7126,7 @@ export type Database = {
         Args: { p_diario: string; p_motivo: string };
         Returns: undefined;
       };
+      registrar_movimento: { Args: { p: Json }; Returns: Json };
       registrar_pdf_fvs: {
         Args: { p_inspecao: string; p_path: string };
         Returns: undefined;
@@ -6220,7 +7179,7 @@ export type Database = {
       uuid_ou_nulo: { Args: { p: string }; Returns: string };
     };
     Enums: {
-      papel_usuario: "admin_empresa" | "engenheiro" | "inspetor" | "suprimentos";
+      papel_usuario: "admin_empresa" | "engenheiro" | "inspetor" | "suprimentos" | "almoxarife";
       resultado_item: "C" | "NC" | "NA";
       status_inspecao: "rascunho" | "concluida" | "cancelada";
       status_nc: "aberta" | "em_correcao" | "resolvida" | "verificada";
@@ -6350,7 +7309,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      papel_usuario: ["admin_empresa", "engenheiro", "inspetor", "suprimentos"],
+      papel_usuario: ["admin_empresa", "engenheiro", "inspetor", "suprimentos", "almoxarife"],
       resultado_item: ["C", "NC", "NA"],
       status_inspecao: ["rascunho", "concluida", "cancelada"],
       status_nc: ["aberta", "em_correcao", "resolvida", "verificada"],

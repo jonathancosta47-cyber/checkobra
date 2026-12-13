@@ -1,7 +1,7 @@
 // Seções do RDO (tela /diario/$data): clima, efetivo, atividades, equipamentos, ocorrências,
 // materiais, fotos e assinaturas. Cada uma salva na hora (os campos de texto do RDO têm autosave
 // na tela). Com o RDO fechado, tudo fica só leitura.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Copy, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { IconeClima } from "@/components/IconeClima";
 import { CampoFotos } from "@/components/CampoFotos";
@@ -38,6 +38,9 @@ import {
   type DiarioCompleto,
 } from "@/lib/diario-store";
 import { lerNumero } from "@/lib/importar-cronograma";
+import { useAssinatura } from "@/components/assinatura-contexto";
+import { estoqueDoDiaDaObra } from "@/lib/estoque-store";
+import type { LinhaEstoqueDia } from "@/lib/estoque";
 import { dataBr } from "@/lib/last-planner";
 
 export type Atualizar = (f: (d: DiarioCompleto) => DiarioCompleto) => void;
@@ -764,6 +767,40 @@ export function SecaoAtividades({
   );
 }
 
+// Do módulo Estoque: recebido e consumido no dia (automático, só leitura).
+function EstoqueDoDia({ empreendimentoId, data }: { empreendimentoId: string; data: string }) {
+  const { liberado } = useAssinatura();
+  const [linhas, setLinhas] = useState<LinhaEstoqueDia[]>([]);
+  const ativo = liberado("estoque");
+  useEffect(() => {
+    if (!ativo) return;
+    estoqueDoDiaDaObra(empreendimentoId, data)
+      .then(setLinhas)
+      .catch(() => setLinhas([]));
+  }, [ativo, empreendimentoId, data]);
+  if (!linhas.length) return null;
+  return (
+    <div className="space-y-1 rounded-2xl border border-obra-borda p-3">
+      <p className="text-xs font-bold text-obra-suave">Do estoque (automático)</p>
+      <ul className="divide-y divide-obra-borda text-sm">
+        {linhas.map((l) => (
+          <li key={`${l.grupo}|${l.itemId}`} className="flex justify-between gap-2 py-1">
+            <span className="min-w-0">
+              <span className="text-obra-grafite">
+                {l.grupo}: {l.descricao}
+              </span>
+              {l.detalhe && <span className="block text-xs text-obra-suave">{l.detalhe}</span>}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {l.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} {l.unidade}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // ───────────── listas simples: equipamentos, ocorrências, materiais ─────────────
 
 export function SecaoEquipamentos({ rdo, somenteLeitura, atualizar, onErro }: Comum) {
@@ -968,6 +1005,7 @@ export function SecaoMateriais({ rdo, somenteLeitura, atualizar, onErro }: Comum
       titulo="Materiais recebidos"
       resumo={rdo.materiais.length ? `${rdo.materiais.length} entrega(s)` : "Nenhum"}
     >
+      <EstoqueDoDia empreendimentoId={rdo.diario.empreendimento_id} data={rdo.diario.data} />
       <Lista
         itens={rdo.materiais.map((m) => ({
           id: m.id,

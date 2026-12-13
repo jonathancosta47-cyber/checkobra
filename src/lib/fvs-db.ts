@@ -117,6 +117,7 @@ export const PAPEL_ROTULO: Record<Papel, string> = {
   engenheiro: "Engenheiro",
   inspetor: "Inspetor",
   suprimentos: "Suprimentos (comprador)",
+  almoxarife: "Almoxarife",
 };
 export const RESULTADO_ROTULO: Record<Resultado, string> = {
   C: "Conforme",
