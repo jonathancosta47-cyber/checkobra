@@ -43,7 +43,7 @@ import {
   propostaEq,
   type DetalhePedido,
 } from "@/lib/cotacoes-store";
-import { lerConfigSup } from "@/lib/suprimentos-store";
+import { avisarPedido, avisoSilencioso, lerConfigSup } from "@/lib/suprimentos-store";
 
 type Filtro = "todos" | "material" | "mao_de_obra";
 
@@ -804,7 +804,13 @@ function Emitir({
               setOcupado(true);
               setErro("");
               emitir(d.pedido.id, r.unitarios)
-                .then(onMudou)
+                .then(async (res) => {
+                  // aviso aos solicitantes das requisições atendidas (não trava se falhar)
+                  await Promise.all(
+                    res.ordens.map((o) => avisoSilencioso(avisarPedido(o.id, "pedido_emitido"))),
+                  );
+                  await onMudou();
+                })
                 .catch((e: Error) => setErro(e.message))
                 .finally(() => setOcupado(false));
             }}

@@ -15,6 +15,7 @@ import {
   type Requisicao,
 } from "@/lib/cotacoes-store";
 import { criarPedidoAvulso } from "@/lib/pedidos-store";
+import { avisarPedido, avisoSilencioso } from "@/lib/suprimentos-store";
 
 interface Linha {
   chave: string;
@@ -133,7 +134,11 @@ export function PedidoAvulso({
         observacoes: "",
         itens,
       });
-      onCriado(r.id, `Pedido avulso ${numeroOc(r.numero)} emitido.`);
+      const falha = reqId ? await avisoSilencioso(avisarPedido(r.id, "pedido_emitido")) : "";
+      onCriado(
+        r.id,
+        `Pedido avulso ${numeroOc(r.numero)} emitido.${falha ? ` Aviso ao solicitante não enviado: ${falha}` : ""}`,
+      );
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível emitir o pedido.");
       setOcupado(false);

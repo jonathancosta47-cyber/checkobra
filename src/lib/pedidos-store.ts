@@ -196,7 +196,12 @@ export async function receberPedido(p: {
   fotoNf: File | null;
   data: string;
   observacao: string;
-}): Promise<{ divergencias: number; status: string; requisicoes: string[] }> {
+}): Promise<{
+  recebimento: string;
+  divergencias: number;
+  status: string;
+  requisicoes: string[];
+}> {
   const foto = p.fotoNf
     ? await enviarArquivoEstoque(p.oc.empresa_id, p.oc.empreendimento_id, p.fotoNf, "nf")
     : null;
@@ -212,7 +217,12 @@ export async function receberPedido(p: {
     p_observacao: p.observacao,
   });
   falhou(error);
-  return data as unknown as { divergencias: number; status: string; requisicoes: string[] };
+  return data as unknown as {
+    recebimento: string;
+    divergencias: number;
+    status: string;
+    requisicoes: string[];
+  };
 }
 
 export async function resolverDivergencia(id: string) {

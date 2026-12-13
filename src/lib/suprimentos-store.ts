@@ -655,5 +655,34 @@ export const previaEmail = (p: PedidoEnvio) =>
 export const enviarEmailDemanda = (p: PedidoEnvio) =>
   chamarFuncao<{ ok: true; para: string[]; copia: string[] }>({ tipo: "demanda", ...p });
 
-export const avisarStatus = (demandaId: string, evento: "pedido_emitido" | "entregue") =>
-  chamarFuncao<{ ok: true }>({ tipo: "status", demanda_id: demandaId, evento });
+export const avisarStatus = (
+  demandaId: string,
+  evento: "em_cotacao" | "pedido_emitido" | "entregue" | "entregue_parcial",
+) => chamarFuncao<{ ok: true }>({ tipo: "status", demanda_id: demandaId, evento });
+
+// Pedido de compra: avisa os solicitantes das requisições atendidas (emitido ou chegou na obra).
+export const avisarPedido = (ocId: string, evento: "pedido_emitido" | "entregue") =>
+  chamarFuncao<{ ok: true; enviados: number }>({ tipo: "aviso_oc", oc_id: ocId, evento });
+
+// Envia o pedido de compra (PDF em anexo) ao e-mail do fornecedor e marca como enviado.
+export const enviarPedidoFornecedor = (ocId: string, pdfBase64: string, mensagem = "") =>
+  chamarFuncao<{ ok: true; para: string[] }>({
+    tipo: "pedido_fornecedor",
+    oc_id: ocId,
+    pdf: pdfBase64,
+    mensagem,
+  });
+
+// Divergência no recebimento: avisa o comprador do pedido (e o e-mail do setor).
+export const avisarDivergencia = (ocId: string, recebimentoId: string) =>
+  chamarFuncao<{ ok: true }>({ tipo: "divergencia", oc_id: ocId, recebimento_id: recebimentoId });
+
+// Os avisos automáticos não travam o fluxo: falha (ou e-mail não configurado) vira só um texto.
+export async function avisoSilencioso(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return "";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}

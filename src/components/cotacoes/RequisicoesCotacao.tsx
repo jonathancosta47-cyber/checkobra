@@ -13,6 +13,7 @@ import { reais } from "@/lib/moeda";
 import { numeroSup } from "@/lib/suprimentos";
 import { faltaCotar, partesEscolhidas } from "@/lib/suprimentos-fluxo";
 import { receberRequisicao } from "@/lib/requisicoes-store";
+import { avisarStatus, avisoSilencioso } from "@/lib/suprimentos-store";
 import {
   consolidarItens,
   itemDeReferencia,
@@ -294,6 +295,10 @@ function NovaCotacao({
           .map((r) => r.id),
         itens: linhas,
       });
+      // aviso ao solicitante: a requisição entrou em cotação (só na primeira cotação dela)
+      for (const r of requisicoes)
+        if (r.status !== "em_cotacao" && r.itens.some((i) => partes.has(i.id)))
+          void avisoSilencioso(avisarStatus(r.id, "em_cotacao"));
       onCriado(id);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível criar a cotação.");

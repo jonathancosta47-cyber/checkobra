@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  calendarioRequisicoes,
   demandaAntigaTemPedido,
+  entregaPrevista,
   etapaDaRequisicao,
   faltaCotar,
   indicadores,
@@ -329,5 +331,43 @@ describe("pedido de compra", () => {
     expect(proximosStatusOc("emitido")).toEqual(["enviado", "confirmado", "em_transito"]);
     expect(proximosStatusOc("confirmado")).toEqual(["em_transito"]);
     expect(proximosStatusOc("entregue_parcial")).toEqual([]);
+  });
+});
+
+describe("painel de acompanhamento", () => {
+  it("entrega prevista: a mais cedo dos pedidos abertos", () => {
+    expect(
+      entregaPrevista([
+        { id: "1", numero: 1, status: "entregue", data_entrega_prevista: "2026-12-01" },
+        { id: "2", numero: 2, status: "enviado", data_entrega_prevista: "2026-12-20" },
+        { id: "3", numero: 3, status: "confirmado", data_entrega_prevista: "2026-12-18" },
+      ]),
+    ).toBe("2026-12-18");
+    expect(entregaPrevista([])).toBeNull();
+  });
+  it("calendário: vencido entra na semana atual; com pedido não aparece em 'pedir'", () => {
+    const base = { data_necessaria: null, entrega_prevista: null };
+    const sem = calendarioRequisicoes(
+      [
+        { ...base, id: "a", status: "recebida", data_limite_pedido: "2026-12-01" },
+        { ...base, id: "b", status: "em_pedido", data_limite_pedido: "2026-12-14" },
+        { ...base, id: "c", status: "em_cotacao", data_limite_pedido: "2026-12-22" },
+        { ...base, id: "d", status: "cancelada", data_limite_pedido: "2026-12-14" },
+        {
+          id: "e",
+          status: "em_pedido",
+          data_limite_pedido: null,
+          data_necessaria: "2026-12-23",
+          entrega_prevista: "2026-12-16",
+        },
+      ],
+      HOJE, // sábado: semana atual vai de 07 a 13/12
+      3,
+    );
+    expect(sem[0]!.pedir.map((r) => r.id)).toEqual(["a"]);
+    expect(sem[1]!.pedir.map((r) => r.id)).toEqual([]);
+    expect(sem[1]!.chegam.map((r) => r.id)).toEqual(["e"]);
+    expect(sem[2]!.pedir.map((r) => r.id)).toEqual(["c"]);
+    expect(sem[2]!.necessarias.map((r) => r.id)).toEqual(["e"]);
   });
 });

@@ -19,6 +19,7 @@ import {
   type ItemEstoqueRow,
 } from "@/lib/estoque-store";
 import { receberPedido, type ItemRecebido, type PedidoCompra } from "@/lib/pedidos-store";
+import { avisarDivergencia, avisarPedido, avisoSilencioso } from "@/lib/suprimentos-store";
 
 interface Linha {
   itemOcId: string;
@@ -173,6 +174,13 @@ export function ReceberPedido({
         data,
         observacao: obs.trim(),
       });
+      // avisos por e-mail: solicitantes (o material chegou) e comprador (divergência)
+      const falhas = (
+        await Promise.all([
+          r.status !== oc.status ? avisoSilencioso(avisarPedido(oc.id, "entregue")) : "",
+          r.divergencias ? avisoSilencioso(avisarDivergencia(oc.id, r.recebimento)) : "",
+        ])
+      ).filter(Boolean);
       const st =
         r.status === "entregue"
           ? "pedido entregue por completo"
@@ -182,7 +190,7 @@ export function ReceberPedido({
       onRecebido(
         `${numeroOc(oc.numero)} recebido (${st})${
           r.divergencias ? `, com ${r.divergencias} divergência(s) registrada(s)` : ""
-        }.`,
+        }.${falhas.length ? ` Aviso por e-mail não enviado: ${falhas[0]}` : ""}`,
         r.divergencias,
       );
     } catch (e) {

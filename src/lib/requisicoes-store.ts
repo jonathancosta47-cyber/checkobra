@@ -167,3 +167,21 @@ export async function ligacoesDasRequisicoes(ids: string[]): Promise<Map<string,
   }
   return r;
 }
+
+// Tipos de item (material, mão de obra) de cada requisição, para o filtro do painel.
+export async function tiposDasRequisicoes(ids: string[]): Promise<Map<string, Set<string>>> {
+  const r = new Map<string, Set<string>>();
+  for (let k = 0; k < ids.length; k += 200) {
+    const { data, error } = await supabase
+      .from("sup_demanda_itens")
+      .select("demanda_id, tipo_linha")
+      .in("demanda_id", ids.slice(k, k + 200));
+    falhou(error);
+    for (const x of data ?? []) {
+      const s = r.get(x.demanda_id) ?? new Set<string>();
+      s.add(x.tipo_linha);
+      r.set(x.demanda_id, s);
+    }
+  }
+  return r;
+}

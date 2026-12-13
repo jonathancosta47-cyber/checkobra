@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   FileText,
+  Mail,
   PackageCheck,
   Plus,
   QrCode,
@@ -28,7 +29,7 @@ import { baixarArquivo } from "@/lib/pdf";
 import { numeroOc, numeroPedido } from "@/lib/cotacoes-store";
 import { numeroSup } from "@/lib/suprimentos";
 import { fmtQtd, r4 } from "@/lib/estoque";
-import { lerConfigSup } from "@/lib/suprimentos-store";
+import { enviarPedidoFornecedor, lerConfigSup } from "@/lib/suprimentos-store";
 import { urlArquivoEstoque } from "@/lib/estoque-store";
 import {
   pedidoAReceber,
@@ -448,9 +449,9 @@ function DetalheOc({
     if (Object.keys(campos).length)
       void fazer(() => editarPedido(oc.id, campos), `${numeroOc(oc.numero)} atualizado.`);
   };
-  const pdf = async () => {
+  const gerarPdf = async () => {
     const ex = await import("@/lib/cotacoes-exportar");
-    const blob = await ex.pdfPedidoCompra(oc, {
+    return ex.pdfPedidoCompra(oc, {
       obra,
       empresa: perfil.empresaNome,
       fornecedor: det?.fornecedor ?? null,
@@ -458,8 +459,22 @@ function DetalheOc({
       requisicoes: (det?.requisicoes ?? []).map((r) => numeroSup(r.numero)),
       qr: qrDoPedido(oc.id),
     });
-    baixarArquivo(blob, `${numeroOc(oc.numero)}.pdf`);
   };
+  const pdf = async () => baixarArquivo(await gerarPdf(), `${numeroOc(oc.numero)}.pdf`);
+  const enviar = () =>
+    void fazer(
+      async () => {
+        const blob = await gerarPdf();
+        const b64 = await new Promise<string>((ok, falha) => {
+          const r = new FileReader();
+          r.onload = () => ok(String(r.result).split(",")[1] ?? "");
+          r.onerror = () => falha(new Error("Não foi possível preparar o PDF."));
+          r.readAsDataURL(blob);
+        });
+        await enviarPedidoFornecedor(oc.id, b64);
+      },
+      `${numeroOc(oc.numero)} enviado ao fornecedor por e-mail.`,
+    );
   const abrirFoto = (caminho: string) =>
     void urlArquivoEstoque(caminho)
       .then((u) => u && window.open(u, "_blank", "noopener"))
@@ -545,6 +560,19 @@ function DetalheOc({
             >
               <FileText className="h-5 w-5" aria-hidden /> PDF
             </button>
+            {gestor && aberto && (
+              <button
+                type="button"
+                className="obra-btn-claro min-h-12 px-3"
+                disabled={ocupado || !det}
+                title={
+                  det?.fornecedor?.email ? `Para ${det.fornecedor.email}` : "Fornecedor sem e-mail"
+                }
+                onClick={enviar}
+              >
+                <Mail className="h-5 w-5" aria-hidden /> Enviar ao fornecedor
+              </button>
+            )}
           </div>
           {receber && (
             <ReceberPedido

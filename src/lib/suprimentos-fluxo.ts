@@ -2,7 +2,7 @@
 // cotada/pedida/recebida de cada item da requisição (igual ao banco, sup_req_quantidades), situação
 // calculada, etapa e linha do tempo, situação do prazo, indicadores do painel, pedidos gerados da
 // cotação (um por fornecedor × obra), recebimento e migração das demandas antigas. Só lógica.
-import { diasEntre } from "./last-planner";
+import { diasEntre, inicioDaSemana, somarDias } from "./last-planner";
 
 // ───────────── requisição ─────────────
 
@@ -490,4 +490,51 @@ export function proximosStatusOc(status: string): ("enviado" | "confirmado" | "e
   const k = ordem.indexOf(status as (typeof ordem)[number]);
   if (k < 0) return [];
   return ordem.slice(k + 1) as ("enviado" | "confirmado" | "em_transito")[];
+}
+
+// ───────────── painel de acompanhamento (Demandas) ─────────────
+
+export const COLUNAS_DEMANDAS: { v: Etapa | "concluida"; l: string }[] = [
+  ...ETAPAS,
+  { v: "concluida", l: "Entregue" },
+];
+
+// Entrega prevista da requisição: a mais cedo entre os pedidos ainda abertos.
+export const entregaPrevista = (pedidos: PedidoResumo[]) =>
+  pedidos
+    .filter((p) => !["entregue", "cancelado"].includes(p.status) && p.data_entrega_prevista)
+    .map((p) => p.data_entrega_prevista!)
+    .sort()[0] ?? null;
+
+export interface ReqCalendario {
+  id: string;
+  status: string;
+  data_necessaria: string | null;
+  data_limite_pedido: string | null;
+  entrega_prevista: string | null;
+}
+// Semanas com o que precisa chegar na obra, o limite para pedir (ainda sem pedido) e as entregas
+// previstas; o que já venceu entra na semana atual.
+export function calendarioRequisicoes<T extends ReqCalendario>(rs: T[], hoje: string, semanas = 6) {
+  const inicio = inicioDaSemana(hoje);
+  const vivas = rs.filter((r) => !reqEncerrada(r.status) && r.status !== "rascunho");
+  const semPedido = (s: string) =>
+    ["aguardando_obra", "enviada", "recebida", "em_cotacao"].includes(s);
+  const ordenar = (k: keyof ReqCalendario) => (a: T, b: T) =>
+    String(a[k] ?? "").localeCompare(String(b[k] ?? ""));
+  return Array.from({ length: semanas }, (_, i) => {
+    const de = somarDias(inicio, i * 7);
+    const ate = somarDias(de, 6);
+    const naSemana = (x: string | null) => !!x && (i === 0 ? x <= ate : x >= de && x <= ate);
+    return {
+      semana: de,
+      pedir: vivas
+        .filter((r) => semPedido(r.status) && naSemana(r.data_limite_pedido))
+        .sort(ordenar("data_limite_pedido")),
+      chegam: vivas.filter((r) => naSemana(r.entrega_prevista)).sort(ordenar("entrega_prevista")),
+      necessarias: vivas
+        .filter((r) => naSemana(r.data_necessaria))
+        .sort(ordenar("data_necessaria")),
+    };
+  });
 }
