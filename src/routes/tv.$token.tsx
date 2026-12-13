@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize } from "lucide-react";
 import { LegendaGV, MatrizGestaoVista } from "@/components/gestao-vista/MatrizGestaoVista";
 import { useAtualizacao, useAutoRolagem } from "@/components/gestao-vista/useModoTv";
-import { contarStatusGV, montarMatriz } from "@/lib/gestao-vista";
+import { contarStatusGV, FRENTE_PADRAO, montarMatriz } from "@/lib/gestao-vista";
 import { dadosDaTv, type DadosTv } from "@/lib/gestao-vista-store";
 import { hojeLocal } from "@/lib/last-planner";
 import { rotuloTorre } from "@/lib/vinculo-cronograma";
@@ -45,6 +45,10 @@ function Page() {
             hoje: hojeLocal(),
             sequencia: d.sequencia,
             ordem: d.ordemColunas,
+            // mesma primeira linha do painel: a sequência executiva do apartamento
+            frente: FRENTE_PADRAO,
+            incluirSemFrente: true,
+            todasDaFrente: true,
           })
         : null,
     [d],

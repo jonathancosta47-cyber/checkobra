@@ -359,7 +359,8 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
             localId: l.localId,
             localTexto: l.local,
             empreiteiroId: l.empreiteiroId,
-            codigoSequencia: l.codigoSequencia,
+            // atividade já vinculada à sequência nesta obra (regra lembrada) vira o código
+            codigoSequencia: l.codigoSequencia || (atividade(ch.atividade) ? ch.atividade : ""),
             chave: l.chave,
             predecessoras: l.predecessoras,
             ...(manterEap ? { paiChave: l.paiChave, ordem: l.ordem } : {}),

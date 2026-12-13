@@ -271,6 +271,21 @@ export async function lembrarRegras(
   falhou(error);
 }
 
+// Liga uma atividade do cronograma (pela chave, ex.: "chap int") a uma atividade do sequenciamento
+// executivo: todas as tarefas com essa chave passam a ter o código da sequência (colunas da Gestão à
+// Vista, ordem, Linha de balanço, FVS) e a regra fica lembrada para as próximas importações.
+// Não mexe nas tarefas corrigidas à mão.
+export async function vincularAtividade(empreendimentoId: string, chave: string, codigo: string) {
+  await lembrarRegras(empreendimentoId, [{ tipo: "atividade", de: chave, para: codigo }]);
+  const { error } = await supabase
+    .from("lp_tarefas")
+    .update({ codigo_sequencia: codigo, atividade_chave: codigo })
+    .eq("empreendimento_id", empreendimentoId)
+    .eq("atividade_chave", chave)
+    .eq("chave_manual", false);
+  falhou(error);
+}
+
 // Volta a calcular sozinho (desfaz a correção à mão).
 export async function chaveAutomatica(tarefaId: string) {
   const { error } = await supabase

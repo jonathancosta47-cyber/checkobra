@@ -19,6 +19,7 @@ import {
   chavesDaObra,
   classificarVinculos,
   cronogramaAntigo,
+  atividadesSemSequencia,
   lotesNaoReconhecidos,
   pavimentoDaTarefa,
 } from "@/lib/vinculo-cronograma";
@@ -517,6 +518,34 @@ describe("texto do lote", () => {
     ).toEqual([
       { texto: "GERAL", qtd: 2 },
       { texto: "CANTEIRO", qtd: 1 },
+    ]);
+  });
+});
+
+describe("atividades do cronograma sem vínculo com a sequência", () => {
+  it("agrupa pela chave, com exemplo e quantidade; as já ligadas ficam de fora", () => {
+    const l = (nome: string, atividade_chave: string, extra = {}) => ({
+      nome,
+      tipo: "tarefa",
+      atividade_chave,
+      fora_do_cronograma_em: null as string | null,
+      ...extra,
+    });
+    expect(
+      atividadesSemSequencia(
+        [
+          l("CHAP INT - 2º PAV", "chap int"),
+          l("CHAP INT - 3º PAV", "chap int"),
+          l("PRUM HID - 2º PAV", "prum hid"),
+          l("ESTRUTURA - 2º PAV", "ap.estrutura"),
+          l("Resumo", "x", { tipo: "resumo" }),
+          l("Sumiu", "y", { fora_do_cronograma_em: "2027-01-01" }),
+        ],
+        new Set(["ap.estrutura"]),
+      ),
+    ).toEqual([
+      { chave: "chap int", exemplo: "CHAP INT", qtd: 2 },
+      { chave: "prum hid", exemplo: "PRUM HID", qtd: 1 },
     ]);
   });
 });
