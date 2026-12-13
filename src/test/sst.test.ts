@@ -22,6 +22,7 @@ import {
   validarEquipePt,
   vencimento,
   acaoAtrasada,
+  validadeSugerida,
   type DocTrab,
 } from "@/lib/sst";
 
@@ -225,5 +226,15 @@ describe("EPI e CPF", () => {
     expect(cpfValido("529.982.247-24")).toBe(false);
     expect(mascararCpf("52998224725")).toBe("529.982.247-25");
     expect(cpfOculto("52998224725")).toBe("529.***.***-25");
+  });
+});
+
+describe("validade sugerida", () => {
+  it("soma os meses do tipo e respeita o fim do mês", () => {
+    expect(validadeSugerida("nr35", "2026-01-31")).toBe("2028-01-31");
+    expect(validadeSugerida("aso_periodico", "2026-01-31")).toBe("2027-01-31");
+    expect(validadeSugerida("nr33", "2025-02-28")).toBe("2026-02-28");
+    expect(validadeSugerida("aso_periodico", "2027-02-29")).toBeNull();
+    expect(validadeSugerida("nr06", "2026-01-10")).toBeNull();
   });
 });

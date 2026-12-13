@@ -229,6 +229,8 @@ const ROTAS: [prefixo: string, modulo: string][] = [
   ["/diario", "diario_obra"],
   ["/bim", "bim"],
   ["/projetos", "projetos"],
+  ["/seguranca", "sst"],
+  ["/configuracoes/seguranca", "sst"],
   ["/suprimentos/requisicoes", "suprimentos_requisicoes"],
   ["/suprimentos/cotacoes", "suprimentos_cotacoes"],
   ["/suprimentos/pedidos", "suprimentos_pedidos"],

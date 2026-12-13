@@ -470,3 +470,23 @@ export const cpfOculto = (cpf: string) => {
   const d = soDigitos(cpf);
   return d.length === 11 ? `${d.slice(0, 3)}.***.***-${d.slice(9)}` : "";
 };
+
+// ───────────── papéis ─────────────
+
+// gestão SST: cadastram, emitem PT, aprovam inspeções, verificam ações e veem saúde (ASO/CPF)
+export const gestorSst = (papel: string) =>
+  papel === "admin_empresa" || papel === "tecnico_seguranca" || papel === "engenheiro_seguranca";
+// tratam ações, inspecionam e registram paralisação: gestão SST e engenheiro da obra
+export const trataSst = (papel: string) => gestorSst(papel) || papel === "engenheiro";
+
+// Validade sugerida pela emissão e pelos meses do tipo (modelo; a pessoa confere no documento).
+export function validadeSugerida(tipo: string, emissao: string | null): string | null {
+  const m = tipoDoc(tipo)?.meses;
+  if (!m || !emissao || !/^\d{4}-\d{2}-\d{2}$/.test(emissao)) return null;
+  const [a, me, d] = emissao.split("-").map(Number) as [number, number, number];
+  if (new Date(Date.UTC(a, me - 1, d)).toISOString().slice(0, 10) !== emissao) return null;
+  const alvo = new Date(Date.UTC(a, me - 1 + m, 1));
+  const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+  alvo.setUTCDate(Math.min(d, ultimo));
+  return alvo.toISOString().slice(0, 10);
+}
