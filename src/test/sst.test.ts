@@ -22,6 +22,8 @@ import {
   validarEquipePt,
   vencimento,
   acaoAtrasada,
+  csvOcorrencias,
+  lerInvestigacao,
   qrDoTrabalhador,
   trabalhadorDoQr,
   APR_PT,
@@ -263,5 +265,43 @@ describe("crachá", () => {
     const id = "0f0e0d0c-0b0a-4000-8000-000000000001";
     expect(trabalhadorDoQr(qrDoTrabalhador(id))).toBe(id);
     expect(trabalhadorDoQr(`checkobra:oc:${id}`)).toBeNull();
+  });
+});
+
+describe("ocorrências", () => {
+  it("investigação tolerante e CSV com escape", () => {
+    expect(lerInvestigacao(null)).toEqual({
+      metodo: "5porques",
+      porques: ["", "", "", "", ""],
+      causas: [],
+      causa_raiz: "",
+    });
+    expect(lerInvestigacao({ metodo: "arvore", causas: ["a"], causa_raiz: "x" }).metodo).toBe(
+      "arvore",
+    );
+    const csv = csvOcorrencias([
+      {
+        numero: 3,
+        tipo: "quase_acidente",
+        data: "2026-12-13",
+        hora: "09:30:00",
+        obra: "Aurora",
+        trabalhador: "Ana",
+        empresa: "Própria",
+        local: "3º pav",
+        descricao: 'Tábua "solta"; quase caiu',
+        parte_corpo: "",
+        gravidade: "leve",
+        cat_emitida: false,
+        cat_numero: "",
+        dias_perdidos: 0,
+        dias_debitados: 0,
+        testemunhas: "",
+      },
+    ]);
+    const [cab, l] = csv.split("\r\n");
+    expect(cab!.split(";")).toHaveLength(16);
+    expect(l).toContain("OC-0003;Quase acidente;2026-12-13;09:30");
+    expect(l).toContain('"Tábua ""solta""; quase caiu"');
   });
 });

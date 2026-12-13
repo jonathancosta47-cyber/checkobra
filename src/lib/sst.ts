@@ -613,3 +613,100 @@ export function trabalhadorDoQr(codigo: string): string | null {
   const m = /^checkobra:trab:([0-9a-f-]{36})$/i.exec(codigo.trim());
   return m ? m[1]!.toLowerCase() : null;
 }
+
+// ───────────── ocorrências: investigação e exportação ─────────────
+
+export interface Investigacao {
+  metodo: "5porques" | "arvore";
+  porques: string[]; // 5 porquês
+  causas: string[]; // árvore de causas: fatos/antecedentes
+  causa_raiz: string;
+}
+export function lerInvestigacao(j: unknown): Investigacao {
+  const o = (j && typeof j === "object" ? j : {}) as Record<string, unknown>;
+  const lista = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x ?? "")) : []);
+  const porques = lista(o["porques"]);
+  return {
+    metodo: o["metodo"] === "arvore" ? "arvore" : "5porques",
+    porques: [...porques, "", "", "", "", ""].slice(0, 5),
+    causas: lista(o["causas"]),
+    causa_raiz: String(o["causa_raiz"] ?? ""),
+  };
+}
+export const GRAVIDADES_OCORRENCIA = [
+  { v: "leve", l: "Leve" },
+  { v: "moderada", l: "Moderada" },
+  { v: "grave", l: "Grave" },
+  { v: "fatal", l: "Fatal" },
+] as const;
+
+// CSV (separado por ponto e vírgula) com os dados que a empresa leva para a CAT/eSocial.
+export function csvOcorrencias(
+  linhas: {
+    numero: number;
+    tipo: string;
+    data: string;
+    hora: string | null;
+    obra: string;
+    trabalhador: string;
+    empresa: string;
+    local: string;
+    descricao: string;
+    parte_corpo: string;
+    gravidade: string;
+    cat_emitida: boolean;
+    cat_numero: string;
+    dias_perdidos: number;
+    dias_debitados: number;
+    testemunhas: string;
+  }[],
+): string {
+  const cab = [
+    "Número",
+    "Tipo",
+    "Data",
+    "Hora",
+    "Obra",
+    "Trabalhador",
+    "Empresa",
+    "Local",
+    "Descrição",
+    "Parte do corpo",
+    "Gravidade",
+    "CAT emitida",
+    "Nº da CAT",
+    "Dias perdidos",
+    "Dias debitados",
+    "Testemunhas",
+  ];
+  const cel = (v: unknown) => {
+    const s = String(v ?? "");
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rotulo = (t: string) => TIPOS_OCORRENCIA.find((x) => x.v === t)?.l ?? t;
+  return [
+    cab.join(";"),
+    ...linhas.map((l) =>
+      [
+        `OC-${String(l.numero).padStart(4, "0")}`,
+        rotulo(l.tipo),
+        l.data,
+        l.hora?.slice(0, 5) ?? "",
+        l.obra,
+        l.trabalhador,
+        l.empresa,
+        l.local,
+        l.descricao,
+        l.parte_corpo,
+        l.gravidade,
+        l.cat_emitida ? "Sim" : "Não",
+        l.cat_numero,
+        l.dias_perdidos,
+        l.dias_debitados,
+        l.testemunhas,
+      ]
+        .map(cel)
+        .join(";"),
+    ),
+  ].join("\r\n");
+}

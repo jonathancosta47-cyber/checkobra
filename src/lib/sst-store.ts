@@ -973,3 +973,68 @@ export async function segurancaDoDia(empreendimentoId: string, data: string) {
     ocorrencias: o.data ?? [],
   };
 }
+
+// ───────────── ocorrências ─────────────
+
+export type OcorrenciaRow = Tabelas["sst_ocorrencias"]["Row"];
+export async function listarOcorrencias(empreendimentoId: string | null): Promise<OcorrenciaRow[]> {
+  let q = supabase.from("sst_ocorrencias").select("*").order("data", { ascending: false });
+  if (empreendimentoId) q = q.eq("empreendimento_id", empreendimentoId);
+  const { data, error } = await q.limit(1000);
+  falhou(error);
+  return data ?? [];
+}
+export type DadosOcorrencia = Pick<
+  OcorrenciaRow,
+  | "tipo"
+  | "data"
+  | "hora"
+  | "local_texto"
+  | "trabalhador_id"
+  | "empreiteiro_id"
+  | "descricao"
+  | "parte_corpo"
+  | "gravidade"
+  | "cat_emitida"
+  | "cat_numero"
+  | "dias_perdidos"
+  | "dias_debitados"
+  | "testemunhas"
+  | "fotos"
+>;
+export async function salvarOcorrencia(
+  id: string | null,
+  empreendimentoId: string,
+  registradoPor: string,
+  d: DadosOcorrencia,
+): Promise<string> {
+  const campos = { ...d, cat_numero: d.cat_emitida ? d.cat_numero : "" };
+  const r = id
+    ? await supabase.from("sst_ocorrencias").update(campos).eq("id", id).select("id").single()
+    : await supabase
+        .from("sst_ocorrencias")
+        .insert({ ...campos, empreendimento_id: empreendimentoId, registrado_por: registradoPor })
+        .select("id")
+        .single();
+  falhou(r.error);
+  return r.data!.id;
+}
+export async function investigarOcorrencia(
+  id: string,
+  campos: Partial<Pick<OcorrenciaRow, "investigacao" | "licoes" | "status">>,
+) {
+  const { error } = await supabase.from("sst_ocorrencias").update(campos).eq("id", id);
+  if (error)
+    throw new Error(
+      error.code === "42501" ? "Só a Segurança do Trabalho encerra a ocorrência." : error.message,
+    );
+}
+export async function acoesDaOcorrencia(ocorrenciaId: string): Promise<AcaoRow[]> {
+  const { data, error } = await supabase
+    .from("sst_acoes")
+    .select("*")
+    .eq("ocorrencia_id", ocorrenciaId)
+    .order("numero");
+  falhou(error);
+  return data ?? [];
+}
