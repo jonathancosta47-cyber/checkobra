@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   demandaAntigaTemPedido,
   etapaDaRequisicao,
+  faltaCotar,
   indicadores,
   linhaDoTempo,
   numeroFormatado,
+  partesEscolhidas,
   pedidosDaCotacao,
   proximoNumero,
   quantidadesDosItens,
@@ -285,5 +287,26 @@ describe("migração da demanda antiga", () => {
     expect(demandaAntigaTemPedido({ fornecedor: "", numero_pedido: "", etapa: "entregue" })).toBe(
       false,
     );
+  });
+});
+
+describe("caixa de entrada da cotação", () => {
+  it("falta cotar desconta as cotações e não fica negativo", () => {
+    expect(faltaCotar({ quantidade: 10, cotada: 4 })).toBe(6);
+    expect(faltaCotar({ quantidade: 10, cotada: 12 })).toBe(0);
+  });
+  it("parte escolhida: vazio leva o que falta, limita ao que falta e zero sai", () => {
+    const itens = [
+      { id: "a", quantidade: 10, cotada: 4 },
+      { id: "b", quantidade: 5, cotada: 0 },
+      { id: "c", quantidade: 3, cotada: 0 },
+      { id: "d", quantidade: 2, cotada: 2 },
+    ];
+    const r = partesEscolhidas(itens, { b: 9, c: 0 });
+    expect([...r]).toEqual([
+      ["a", 6],
+      ["b", 5],
+    ]);
+    expect(partesEscolhidas(itens, { a: 2.5 }).get("a")).toBe(2.5);
   });
 });

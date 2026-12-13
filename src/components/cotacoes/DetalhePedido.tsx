@@ -1,4 +1,4 @@
-// Detalhe do pedido de cotação: Itens (tipo material/mão de obra, quantidade, especificação,
+// Detalhe da cotação: Itens (tipo material/mão de obra, quantidade, especificação,
 // referência e ligação com o orçamento para o contrato), Propostas (convidar fornecedores sugeridos
 // pela categoria/tipo, lançar a proposta, link do fornecedor por e-mail ou WhatsApp, desclassificar,
 // ajuste de escopo), Mapa de equalização (concluir, aprovar, emitir) e Histórico.
@@ -39,7 +39,7 @@ import {
   propostaEq,
   reclassificar,
   revogarLink,
-  ROTULO_STATUS_PEDIDO,
+  rotuloCotacao,
   salvarItemPedido,
   salvarProposta,
   TOM_STATUS_PEDIDO,
@@ -79,7 +79,7 @@ export function DetalhePedidoCotacao({
     try {
       setD(await carregarPedido(id));
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível carregar o pedido.");
+      setErro(e instanceof Error ? e.message : "Não foi possível carregar a cotação.");
       setD(null);
     }
   }, [id]);
@@ -97,7 +97,7 @@ export function DetalhePedidoCotacao({
           <ArrowLeft className="h-5 w-5" aria-hidden /> Voltar
         </button>
         <p role="alert" className="obra-alerta-erro">
-          {erro || "Pedido não encontrado."}
+          {erro || "Cotação não encontrada."}
         </p>
       </div>
     );
@@ -126,7 +126,7 @@ export function DetalhePedidoCotacao({
           <button
             type="button"
             className="obra-icone-btn shrink-0"
-            aria-label="Voltar aos pedidos"
+            aria-label="Voltar às cotações"
             onClick={onVoltar}
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
@@ -142,7 +142,7 @@ export function DetalhePedidoCotacao({
             </p>
           </div>
           <Etiqueta tom={TOM_STATUS_PEDIDO[status] ?? "aberta"}>
-            {ROTULO_STATUS_PEDIDO[status] ?? status}
+            {rotuloCotacao(status, props.filter((x) => x.status === "recebida").length)}
           </Etiqueta>
         </div>
         <p className="text-sm">
@@ -161,7 +161,7 @@ export function DetalhePedidoCotacao({
                 onClick={() =>
                   void rodar(
                     () => atualizarPedido(p.id, { status: "em_cotacao" }),
-                    "Pedido em cotação.",
+                    "Cotação aberta aos fornecedores.",
                   )
                 }
               >
@@ -176,7 +176,7 @@ export function DetalhePedidoCotacao({
                   void rodar(async () => {
                     await atualizarPedido(p.id, { status: "em_equalizacao" });
                     setAba("mapa");
-                  }, "Pedido em equalização.")
+                  }, "Cotação em equalização.")
                 }
               >
                 Passar para equalização
@@ -195,11 +195,11 @@ export function DetalhePedidoCotacao({
                           status: "cancelado",
                           motivo_cancelamento: m.trim(),
                         }),
-                      "Pedido cancelado.",
+                      "Cotação cancelada.",
                     );
                 }}
               >
-                Cancelar pedido
+                Cancelar cotação
               </button>
             )}
           </div>
@@ -218,7 +218,7 @@ export function DetalhePedidoCotacao({
 
       <div className="obra-card p-2">
         <Pilulas
-          label="Seção do pedido"
+          label="Seção da cotação"
           opcoes={[
             { v: "propostas" as const, l: `Propostas (${props.length})` },
             { v: "mapa" as const, l: "Mapa de equalização" },
@@ -313,7 +313,7 @@ function Itens({
                   className="obra-icone-btn shrink-0"
                   aria-label={`Tirar ${i.descricao}`}
                   onClick={() =>
-                    window.confirm(`Tirar "${i.descricao}" do pedido?`) &&
+                    window.confirm(`Tirar "${i.descricao}" da cotação?`) &&
                     void rodar(() => apagarItemPedido(i.id), "")
                   }
                 >

@@ -425,3 +425,23 @@ export const demandaAntigaTemPedido = (d: {
 }) =>
   (!!d.fornecedor.trim() || !!d.numero_pedido.trim()) &&
   ["pedido", "transito", "entregue"].includes(d.etapa ?? "");
+
+// ───────────── caixa de entrada da cotação ─────────────
+
+// Quanto do item da requisição ainda não entrou em cotação (as canceladas não contam).
+export const faltaCotar = (i: { quantidade: number; cotada: number }) =>
+  r4(Math.max(0, i.quantidade - i.cotada));
+
+// Parte escolhida de cada item: vazio = tudo o que falta; limitada ao que falta; zero fica de fora.
+export function partesEscolhidas(
+  itens: { id: string; quantidade: number; cotada: number }[],
+  escolha: Record<string, number | undefined>,
+): Map<string, number> {
+  const r = new Map<string, number>();
+  for (const i of itens) {
+    const falta = faltaCotar(i);
+    const q = escolha[i.id] === undefined ? falta : Math.min(falta, Math.max(0, escolha[i.id]!));
+    if (q > 0) r.set(i.id, r4(q));
+  }
+  return r;
+}

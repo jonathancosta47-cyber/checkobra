@@ -1,4 +1,5 @@
-// Aba Cotações de /suprimentos: Pedidos de cotação (lista e detalhe), Requisições (gerar pedido
+// Aba Cotações (Equalizações) de /suprimentos: Cotações (lista e detalhe com convites, propostas,
+// mapa de equalização e aprovação por alçada), Caixa de entrada (requisições recebidas; nova cotação
 // juntando várias) e Fornecedores. Suprimentos e admin conduzem; o engenheiro vê os pedidos das
 // suas obras e aprova na alçada; os demais acompanham pela demanda.
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import {
   listarFornecedores,
   listarPedidos,
   numeroPedido,
-  ROTULO_STATUS_PEDIDO,
+  rotuloCotacao,
   TOM_STATUS_PEDIDO,
   type Fornecedor,
   type ResumoPedido,
@@ -78,8 +79,8 @@ export function AbaCotacoes({
         <Pilulas
           label="Seção de cotações"
           opcoes={[
-            { v: "pedidos" as const, l: "Pedidos de cotação" },
-            { v: "requisicoes" as const, l: "Requisições" },
+            { v: "pedidos" as const, l: "Cotações" },
+            { v: "requisicoes" as const, l: "Caixa de entrada" },
             { v: "fornecedores" as const, l: "Fornecedores" },
           ]}
           valor={secao}
@@ -112,7 +113,7 @@ export function AbaCotacoes({
         <>
           <div className="obra-card flex flex-wrap items-center justify-between gap-2 p-3">
             <Pilulas
-              label="Pedidos"
+              label="Cotações"
               opcoes={[
                 { v: "abertos" as const, l: "Em andamento" },
                 { v: "todos" as const, l: "Todos" },
@@ -126,7 +127,7 @@ export function AbaCotacoes({
                 className="obra-btn min-h-12"
                 onClick={() => onNavegar({ secao: "requisicoes" })}
               >
-                <Plus className="h-5 w-5" aria-hidden /> Novo pedido
+                <Plus className="h-5 w-5" aria-hidden /> Nova cotação
               </button>
             )}
           </div>
@@ -134,8 +135,8 @@ export function AbaCotacoes({
             <p className="obra-card p-4 text-sm text-obra-suave">Carregando…</p>
           ) : !visiveis.length ? (
             <p className="obra-card p-4 text-sm text-obra-suave">
-              Nenhum pedido de cotação {filtro === "abertos" ? "em andamento" : ""}.
-              {gestor ? " Em Requisições, escolha as demandas e gere o pedido." : ""}
+              Nenhuma cotação {filtro === "abertos" ? "em andamento" : ""}.
+              {gestor ? " Na Caixa de entrada, escolha as requisições e crie a cotação." : ""}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -154,7 +155,7 @@ export function AbaCotacoes({
                         <span className="block font-bold text-obra-grafite">{p.titulo}</span>
                       </span>
                       <Etiqueta tom={TOM_STATUS_PEDIDO[p.status as StatusPedido] ?? "aberta"}>
-                        {ROTULO_STATUS_PEDIDO[p.status as StatusPedido] ?? p.status}
+                        {rotuloCotacao(p.status, p.recebidas)}
                       </Etiqueta>
                     </span>
                     <span className="block text-xs text-obra-suave">
