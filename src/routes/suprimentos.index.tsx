@@ -1,6 +1,6 @@
 // Gestão de Suprimentos: quadro Kanban único da empresa (a obra vê as demandas das suas obras;
 // suprimentos e admin veem todas), Lista (tabela com exportação para Excel) e Calendário de
-// necessidades. ?demanda=<id> abre o detalhe; ?nova=1 (&tarefa=<id>) abre o formulário.
+// necessidades. ?demanda=<id> abre o detalhe; ?nova=1 (&tarefa=<id>) vai para a nova requisição.
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Boxes, Download, Plus, Search, Settings, X } from "lucide-react";
@@ -9,7 +9,6 @@ import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { QuadroKanban, type AcoesKanban } from "@/components/kanban/QuadroKanban";
 import { CartaoSup, SeloSituacao, type ContextoSup } from "@/components/suprimentos/comum";
-import { NovaDemanda } from "@/components/suprimentos/NovaDemanda";
 import { DetalheDemanda } from "@/components/suprimentos/DetalheDemanda";
 import type { SecaoEstoque } from "@/components/estoque/AbaEstoque";
 import type { SecaoCotacoes } from "@/components/cotacoes/AbaCotacoes";
@@ -73,6 +72,12 @@ export const Route = createFileRoute("/suprimentos/")({
   beforeLoad: ({ location }) => {
     const q = location.search as Record<string, unknown>;
     const texto = (k: string) => (typeof q[k] === "string" ? (q[k] as string) : undefined);
+    if (q["nova"] === true || q["nova"] === "1" || q["nova"] === 1)
+      throw redirect({
+        to: "/suprimentos/requisicoes",
+        search: { nova: true, ...(texto("tarefa") ? { tarefa: texto("tarefa") } : {}) },
+        replace: true,
+      });
     if (q["aba"] === "estoque")
       throw redirect({
         to: "/suprimentos/estoque",
@@ -149,13 +154,13 @@ function AlertasEstoque({ onVer }: { onVer: () => void }) {
 }
 
 function TelaDemandas({ abas }: { abas: ReactNode }) {
-  const { demanda: aberta, nova, tarefa, visao = "kanban" } = Route.useSearch();
+  const { demanda: aberta, visao = "kanban" } = Route.useSearch();
   const { liberado } = useAssinatura();
   // demanda que acabou de ir para "Entregue": abre com o recebimento no estoque
   const [receberId, setReceberId] = useState<string | null>(null);
   const navigate = useNavigate({ from: Route.fullPath });
   const perfil = usePerfil();
-  const { lista: obrasLista, atual } = useEmpreendimentos();
+  const { lista: obrasLista } = useEmpreendimentos();
   const gestor = perfil.papel === "admin_empresa" || perfil.papel === "suprimentos";
   const [dados, setDados] = useState<DadosQuadroSup | null>(null);
   const [leadTimes, setLeadTimes] = useState<LeadTime[]>([]);
@@ -325,9 +330,6 @@ function TelaDemandas({ abas }: { abas: ReactNode }) {
 
   const selecionada = aberta ? dados?.demandas.find((d) => d.id === aberta) : undefined;
   const fecharDetalhe = () => void navigate({ search: (s) => ({ ...s, demanda: undefined }) });
-  const listaNova =
-    dados?.listas.find((l) => l.etapa === "nova") ?? [...(dados?.listas ?? [])].sort(porOrdem)[0];
-  const obraInicial = atual?.id ?? obras[0]?.id ?? "";
 
   const exportar = async () => {
     const { default: writeXlsxFile } = await import("write-excel-file/browser");
@@ -378,10 +380,12 @@ function TelaDemandas({ abas }: { abas: ReactNode }) {
           <button
             type="button"
             className="obra-btn min-h-12 px-4"
-            disabled={!dados || !config || !obras.length}
-            onClick={() => void navigate({ search: (s) => ({ ...s, nova: true }) })}
+            disabled={!obras.length}
+            onClick={() =>
+              void navigate({ to: "/suprimentos/requisicoes", search: { nova: true } })
+            }
           >
-            <Plus className="h-5 w-5" aria-hidden /> Nova demanda
+            <Plus className="h-5 w-5" aria-hidden /> Nova requisição
           </button>
         </div>
         <dl className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -541,27 +545,6 @@ function TelaDemandas({ abas }: { abas: ReactNode }) {
           onApagada={(id) => {
             setDados((d) => (d ? { ...d, demandas: d.demandas.filter((x) => x.id !== id) } : d));
             fecharDetalhe();
-          }}
-        />
-      )}
-      {nova && dados && config && listaNova && obras.length > 0 && (
-        <NovaDemanda
-          obras={obras}
-          obraInicial={obraInicial}
-          quadroId={dados.quadroId}
-          listaInicial={listaNova.id}
-          leadTimes={leadTimes}
-          config={config}
-          feriados={feriados}
-          tarefaInicial={tarefa}
-          onCancelar={() =>
-            void navigate({ search: (s) => ({ ...s, nova: undefined, tarefa: undefined }) })
-          }
-          onCriada={(d) => {
-            setDados((x) => (x ? { ...x, demandas: [...x.demandas, d] } : x));
-            void navigate({
-              search: (s) => ({ ...s, nova: undefined, tarefa: undefined, demanda: d.id }),
-            });
           }}
         />
       )}

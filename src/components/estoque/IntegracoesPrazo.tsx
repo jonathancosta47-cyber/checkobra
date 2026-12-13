@@ -218,7 +218,7 @@ export function MaterialDaSemana({
             pelas requisições em aberto das tarefas.
           </p>
           <Link
-            to="/suprimentos"
+            to="/suprimentos/requisicoes"
             search={{ nova: true }}
             className="obra-link inline-flex min-h-11 items-center text-sm"
           >

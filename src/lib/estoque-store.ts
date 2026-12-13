@@ -886,3 +886,62 @@ export async function alertasEstoque(empreendimentoId: string | null, hoje: stri
   if (!ids.length) return null;
   return contarAlertas(await carregarSaldos(ids), hoje);
 }
+
+// Itens do almoxarifado da obra no ponto de pedido (ou abaixo do mínimo), com a quantidade de
+// reposição sugerida, para o atalho "Do estoque abaixo do mínimo" da nova requisição.
+export async function itensParaRepor(empreendimentoId: string) {
+  const { quantidadeDeReposicao } = await import("./estoque");
+  const { data, error } = await supabase
+    .from("est_almoxarifados")
+    .select("id")
+    .eq("ativo", true)
+    .eq("empreendimento_id", empreendimentoId);
+  falhou(error);
+  const ids = (data ?? []).map((a) => a.id);
+  if (!ids.length) return [];
+  const [s, abertos] = await Promise.all([
+    carregarSaldos(ids),
+    itensComDemandaAberta(empreendimentoId),
+  ]);
+  const saldo = new Map<string, number>();
+  for (const x of s.saldos) saldo.set(x.item_id, (saldo.get(x.item_id) ?? 0) + x.quantidade);
+  const pontos = new Map<string, { minimo: number; ponto: number }>();
+  for (const p of s.parametros) {
+    const a = pontos.get(p.item_id) ?? { minimo: 0, ponto: 0 };
+    pontos.set(p.item_id, {
+      minimo: a.minimo + p.estoque_minimo,
+      ponto: a.ponto + p.ponto_de_pedido,
+    });
+  }
+  const repor = [...pontos].filter(([id, p]) => {
+    const q = saldo.get(id) ?? 0;
+    const ref = p.ponto > 0 ? p.ponto : p.minimo;
+    return ref > 0 && q <= ref;
+  });
+  if (!repor.length) return [];
+  const { data: itens, error: e2 } = await supabase
+    .from("est_itens")
+    .select("id, codigo, nome, unidade, categoria")
+    .in(
+      "id",
+      repor.map(([id]) => id),
+    );
+  falhou(e2);
+  return (itens ?? [])
+    .map((i) => {
+      const p = pontos.get(i.id)!;
+      const q = saldo.get(i.id) ?? 0;
+      const ref = p.ponto > 0 ? p.ponto : p.minimo;
+      return {
+        ...i,
+        saldo: q,
+        minimo: p.minimo,
+        quantidade: quantidadeDeReposicao(q, ref),
+        abaixoMinimo: q < p.minimo,
+        jaPedido: abertos.has(i.id),
+      };
+    })
+    .sort(
+      (a, b) => Number(b.abaixoMinimo) - Number(a.abaixoMinimo) || a.nome.localeCompare(b.nome),
+    );
+}

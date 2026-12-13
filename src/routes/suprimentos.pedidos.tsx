@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AbasSuprimentos } from "@/components/suprimentos/AbasSuprimentos";
 
 export const Route = createFileRoute("/suprimentos/pedidos")({
+  validateSearch: (s: Record<string, unknown>): { oc?: string | undefined } =>
+    typeof s["oc"] === "string" ? { oc: s["oc"] } : {},
   head: () => ({ meta: [{ title: "Pedidos — CheckObra" }] }),
   component: Tela,
 });

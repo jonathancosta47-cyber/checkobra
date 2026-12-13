@@ -129,6 +129,8 @@ export interface NovoItem {
   unidade: string;
   quantidade: number;
   especificacao: string;
+  tipo_linha?: "material" | "mao_de_obra";
+  est_item_id?: string | null;
 }
 
 export async function criarDemanda(
@@ -156,6 +158,8 @@ export async function criarDemanda(
         unidade: i.unidade.trim(),
         quantidade: i.quantidade,
         especificacao: i.especificacao.trim(),
+        tipo_linha: i.tipo_linha ?? "material",
+        est_item_id: i.est_item_id ?? null,
         ordem: k + 1,
       })),
     );
@@ -283,6 +287,7 @@ export async function salvarItem(
     quantidade: Number(item.quantidade),
     especificacao: (item.especificacao ?? "").trim(),
     quantidade_entregue: Number(item.quantidade_entregue ?? 0),
+    tipo_linha: item.tipo_linha ?? "material",
     ordem: item.ordem ?? 0,
   };
   const q = item.id
