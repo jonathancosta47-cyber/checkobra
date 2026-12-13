@@ -205,3 +205,24 @@ describe("ordem das colunas", () => {
     expect(m.colunas.map((c) => c.chave)).toEqual(["drywall 1 2", "drywall 2 2"]);
   });
 });
+
+describe("cabeçalho pela sequência executiva", () => {
+  it("com a frente escolhida, todas as atividades dela viram coluna, na ordem; sem vínculo depois", () => {
+    const m = montarMatriz(
+      [item("pav:1", "ap.alvenaria"), item("pav:1", "chap int", { nome: "CHAP INT" })],
+      {
+        hoje: HOJE,
+        sequencia: SEQ,
+        frente: FRENTE_PADRAO,
+        incluirSemFrente: true,
+        todasDaFrente: true,
+      },
+    );
+    expect(m.colunas.map((c) => [c.chave, c.rotulo])).toEqual([
+      ["ap.estrutura", "Estrutura"],
+      ["ap.alvenaria", "Elevação Alvenaria"],
+      ["chap int", "CHAP INT"],
+    ]);
+    expect(m.celulas.has(chaveCelula("pav:1", "ap.estrutura"))).toBe(false); // coluna vazia
+  });
+});

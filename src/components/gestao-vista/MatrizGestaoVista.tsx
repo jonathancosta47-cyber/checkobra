@@ -77,7 +77,12 @@ export const MatrizGestaoVista = forwardRef<
                 className={`sticky top-0 z-20 border-b border-obra-borda bg-obra-bege px-2 py-2 text-left align-bottom font-extrabold text-obra-grafite ${tv ? "min-w-36" : "min-w-24 max-w-32"}`}
                 title={c.rotulo}
               >
-                <span className="line-clamp-3">{c.rotulo}</span>
+                <span className={`line-clamp-3 ${c.frente ? "" : "italic"}`}>{c.rotulo}</span>
+                {!c.frente && (
+                  <span className="mt-0.5 block text-[10px] font-bold uppercase text-obra-nc">
+                    sem vínculo
+                  </span>
+                )}
               </th>
             ))}
           </tr>

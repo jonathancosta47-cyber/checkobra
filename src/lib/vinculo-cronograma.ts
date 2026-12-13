@@ -508,3 +508,22 @@ export function lotesNaoReconhecidos(
   }
   return [...m.values()].sort((a, b) => b.qtd - a.qtd || a.texto.localeCompare(b.texto, "pt-BR"));
 }
+
+// Atividades do cronograma que ainda não estão ligadas a uma atividade do sequenciamento executivo
+// (a chave é o nome do cronograma, ex.: "chap int"), com um nome de exemplo e quantas tarefas.
+export function atividadesSemSequencia(
+  linhas: Pick<LinhaParaVinculo, "nome" | "tipo" | "atividade_chave" | "fora_do_cronograma_em">[],
+  codigosDaSequencia: ReadonlySet<string>,
+): { chave: string; exemplo: string; qtd: number }[] {
+  const m = new Map<string, { chave: string; exemplo: string; qtd: number }>();
+  for (const l of linhas) {
+    const k = l.atividade_chave;
+    if (l.tipo === "resumo" || l.fora_do_cronograma_em || !k || codigosDaSequencia.has(k)) continue;
+    const g = m.get(k) ?? { chave: k, exemplo: nomeSemLocal(l.nome) || l.nome, qtd: 0 };
+    g.qtd++;
+    m.set(k, g);
+  }
+  return [...m.values()].sort(
+    (a, b) => b.qtd - a.qtd || a.exemplo.localeCompare(b.exemplo, "pt-BR"),
+  );
+}

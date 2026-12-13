@@ -7,11 +7,12 @@ import { Etiqueta, Pagina, Pilulas } from "@/components/modulos";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { gerencia } from "@/lib/fvs-db";
 import { dataBr } from "@/lib/last-planner";
-import { ATIVIDADES } from "@/lib/sequenciamento";
+import { ATIVIDADES, FRENTES } from "@/lib/sequenciamento";
 import { sugerirAtividade } from "@/lib/importar-cronograma";
 import {
   chavePavimento,
   chaveTorre,
+  atividadesSemSequencia,
   classificarVinculos,
   lotesNaoReconhecidos,
   itemDoCronograma,
@@ -31,6 +32,7 @@ import {
   listarRegras,
   revincular,
   vincular,
+  vincularAtividade,
   type LinhaVinculo,
   type RegraVinculo,
 } from "@/lib/vinculo-store";
@@ -60,13 +62,13 @@ function Page() {
   );
 }
 
-type Aba = "vinculados" | "semChave" | "foraDoCronograma" | "lotes" | "regras";
+type Aba = "atividades" | "vinculados" | "semChave" | "foraDoCronograma" | "lotes" | "regras";
 const POR_PAGINA = 60;
 
 function Vinculos({ emp }: { emp: Empreendimento }) {
   const [linhas, setLinhas] = useState<LinhaVinculo[] | null>(null);
   const [regras, setRegras] = useState<RegraVinculo[]>([]);
-  const [aba, setAba] = useState<Aba>("semChave");
+  const [aba, setAba] = useState<Aba>("atividades");
   const [busca, setBusca] = useState("");
   const [limite, setLimite] = useState(POR_PAGINA);
   const [ocupado, setOcupado] = useState("");
@@ -85,6 +87,10 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
 
   const grupos = useMemo(() => classificarVinculos(linhas ?? []), [linhas]);
   const lotes = useMemo(() => lotesNaoReconhecidos(linhas ?? []), [linhas]);
+  const semSequencia = useMemo(
+    () => atividadesSemSequencia(linhas ?? [], new Set(ATIVIDADES.map((a) => a.codigo))),
+    [linhas],
+  );
   const itensCronograma = useMemo(
     () =>
       (linhas ?? []).filter(
@@ -120,7 +126,7 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
 
   if (!linhas) return <p className="obra-card p-4 text-sm text-obra-suave">Carregando…</p>;
 
-  const lista = aba === "regras" || aba === "lotes" ? [] : grupos[aba];
+  const lista = aba === "regras" || aba === "lotes" || aba === "atividades" ? [] : grupos[aba];
   const q = normalizarTexto(busca);
   const filtrada = q
     ? lista.filter((l) => normalizarTexto(`${l.nome} ${l.local_texto}`).includes(q))
@@ -175,6 +181,7 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
           setEditando(null);
         }}
         opcoes={[
+          { v: "atividades", l: `Atividades × sequência (${semSequencia.length})` },
           { v: "semChave", l: `Sem pavimento/atividade (${grupos.semChave.length})` },
           { v: "foraDoCronograma", l: `Fora do cronograma (${grupos.foraDoCronograma.length})` },
           { v: "vinculados", l: `Vinculados (${grupos.vinculados.length})` },
@@ -183,7 +190,24 @@ function Vinculos({ emp }: { emp: Empreendimento }) {
         ]}
       />
 
-      {aba === "lotes" ? (
+      {aba === "atividades" ? (
+        <ListaAtividades
+          atividades={semSequencia}
+          linhas={linhas}
+          ocupado={!!ocupado}
+          onVincular={(pares) =>
+            void agir(
+              "Vinculando…",
+              async () => {
+                for (const p of pares) await vincularAtividade(emp.id, p.chave, p.codigo);
+              },
+              pares.length === 1
+                ? `Vinculada a ${rotuloDaAtividade(pares[0]!.codigo, ATIVIDADES)}.`
+                : `${pares.length} atividades vinculadas ao sequenciamento.`,
+            )
+          }
+        />
+      ) : aba === "lotes" ? (
         <ListaLotes
           lotes={lotes}
           ocupado={!!ocupado}
@@ -648,5 +672,99 @@ function LoteItem({
         </button>
       </div>
     </li>
+  );
+}
+
+// Atividades do cronograma ainda sem atividade do sequenciamento executivo: escolher (a sugestão já
+// vem marcada) e vincular — vale para todas as tarefas com esse nome e para as próximas importações.
+function ListaAtividades({
+  atividades,
+  linhas,
+  ocupado,
+  onVincular,
+}: {
+  atividades: { chave: string; exemplo: string; qtd: number }[];
+  linhas: LinhaVinculo[];
+  ocupado: boolean;
+  onVincular: (pares: { chave: string; codigo: string }[]) => void;
+}) {
+  const sugestoes = useMemo(() => {
+    const agrupadorDe = new Map(linhas.map((l) => [l.atividade_chave, l.agrupador]));
+    return new Map(
+      atividades.map((a) => [a.chave, sugerirAtividade(a.exemplo, agrupadorDe.get(a.chave) ?? "")]),
+    );
+  }, [atividades, linhas]);
+  const [escolhas, setEscolhas] = useState<Record<string, string>>({});
+  const escolha = (chave: string) => escolhas[chave] ?? sugestoes.get(chave) ?? "";
+  const comEscolha = atividades.filter((a) => escolha(a.chave));
+  if (!atividades.length)
+    return (
+      <p className="obra-card p-4 text-sm text-obra-suave">
+        Todas as atividades do cronograma estão vinculadas ao sequenciamento executivo.
+      </p>
+    );
+  return (
+    <section className="space-y-3">
+      <p className="text-sm text-obra-suave">
+        Cada atividade do cronograma precisa de uma atividade do sequenciamento executivo para
+        aparecer na coluna certa da Gestão à Vista. A sugestão pelo nome já vem escolhida; confira
+        antes de vincular.
+      </p>
+      {comEscolha.length > 0 && (
+        <button
+          type="button"
+          className="obra-btn min-h-11 text-sm"
+          disabled={ocupado}
+          onClick={() =>
+            window.confirm(
+              `Vincular ${comEscolha.length} atividades às escolhidas na lista? Vale para todas as tarefas com esses nomes.`,
+            ) && onVincular(comEscolha.map((a) => ({ chave: a.chave, codigo: escolha(a.chave) })))
+          }
+        >
+          <Link2 className="h-4 w-4" aria-hidden /> Vincular todas as escolhidas (
+          {comEscolha.length})
+        </button>
+      )}
+      <ul className="space-y-2">
+        {atividades.map((a) => (
+          <li key={a.chave} className="obra-card flex flex-wrap items-end gap-2 p-3">
+            <div className="min-w-[10rem] flex-1">
+              <p className="font-bold text-obra-grafite">{a.exemplo}</p>
+              <p className="text-xs text-obra-suave">
+                {a.qtd} {a.qtd === 1 ? "tarefa" : "tarefas"}
+                {sugestoes.get(a.chave) ? " · com sugestão" : " · sem sugestão"}
+              </p>
+            </div>
+            <label className="min-w-0 flex-[2]">
+              <span className="sr-only">Atividade do sequenciamento para {a.exemplo}</span>
+              <select
+                className="obra-input w-full"
+                value={escolha(a.chave)}
+                onChange={(e) => setEscolhas({ ...escolhas, [a.chave]: e.target.value })}
+              >
+                <option value="">Escolha a atividade do sequenciamento…</option>
+                {FRENTES.map((f) => (
+                  <optgroup key={f.id} label={f.nome}>
+                    {ATIVIDADES.filter((x) => x.frente === f.id).map((x) => (
+                      <option key={x.codigo} value={x.codigo}>
+                        {x.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="obra-btn min-h-12 text-sm"
+              disabled={ocupado || !escolha(a.chave)}
+              onClick={() => onVincular([{ chave: a.chave, codigo: escolha(a.chave) }])}
+            >
+              Vincular
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

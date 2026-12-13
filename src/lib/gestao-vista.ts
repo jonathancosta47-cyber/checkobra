@@ -131,6 +131,9 @@ export function montarMatriz(
     torre?: string;
     frente?: string; // "" = todas; FRENTE_SEM = só as fora da sequência
     incluirSemFrente?: boolean; // com a frente escolhida, mostra também as fora da sequência
+    // cabeçalho = sequenciamento: com uma frente escolhida, todas as atividades dela viram coluna,
+    // mesmo sem tarefa ainda (a primeira linha fica igual à sequência executiva)
+    todasDaFrente?: boolean;
     ordem?: readonly string[]; // ordem da obra (arrastada na tela); o que não estiver nela vem depois
   },
 ): MatrizGV {
@@ -159,15 +162,19 @@ export function montarMatriz(
   const porAtividade = new Map<string, ItemGV[]>();
   for (const i of itens)
     porAtividade.set(i.atividade, [...(porAtividade.get(i.atividade) ?? []), i]);
+  const frenteFixa = o.todasDaFrente && o.frente && o.frente !== FRENTE_SEM ? o.frente : "";
+  if (frenteFixa)
+    for (const a of o.sequencia)
+      if (a.frente === frenteFixa && !porAtividade.has(a.codigo)) porAtividade.set(a.codigo, []);
   const colunas: ColunaGV[] = [...porAtividade.entries()]
     .map(([chave, lista]) => ({
       chave,
-      rotulo: rotuloDaAtividade(chave, o.sequencia, lista[0]!.nome),
+      rotulo: rotuloDaAtividade(chave, o.sequencia, lista[0]?.nome),
       frente: frenteDe(chave),
       obra: posObra.get(chave) ?? Infinity,
       pos: posSeq.get(chave) ?? Infinity,
-      eap: Math.min(...lista.map((i) => i.ordemEap ?? Infinity)),
-      inicio: minimo(lista.map((i) => i.inicio))!,
+      eap: lista.length ? Math.min(...lista.map((i) => i.ordemEap ?? Infinity)) : Infinity,
+      inicio: minimo(lista.map((i) => i.inicio)) ?? "",
     }))
     .sort(
       (a, b) =>

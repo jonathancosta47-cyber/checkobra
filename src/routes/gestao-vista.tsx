@@ -132,6 +132,7 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
         sequencia: seq,
         torre,
         ordem: ordemObra,
+        todasDaFrente: true, // a primeira linha mostra a sequência executiva da frente
         ...(frente === PADRAO
           ? { frente: FRENTE_PADRAO, incluirSemFrente: true }
           : frente
@@ -338,6 +339,15 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
             altura={tv ? "max-h-[calc(100dvh-7rem)]" : "max-h-[70vh]"}
             {...(tv ? {} : { onCelula: setCelula })}
           />
+          {!tv && gerencia(perfil.papel) && matriz.colunas.some((c) => !c.frente) && (
+            <p className="text-xs text-obra-suave">
+              {matriz.colunas.filter((c) => !c.frente).length} atividades do cronograma ainda sem
+              vínculo com o sequenciamento executivo (no fim da tabela).{" "}
+              <Link to="/planejamento/vinculos" className="obra-link">
+                Vincular atividades à sequência
+              </Link>
+            </p>
+          )}
           {!tv && semChave > 0 && gerencia(perfil.papel) && (
             <p className="text-xs text-obra-suave">
               {semChave} {semChave === 1 ? "item ficou" : "itens ficaram"} fora da matriz (sem
