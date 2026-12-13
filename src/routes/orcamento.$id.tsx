@@ -7,8 +7,10 @@ import {
   FileSpreadsheet,
   FileText,
   FolderPlus,
+  Percent,
   Plus,
   RefreshCw,
+  Save,
   Search,
   Trash2,
   X,
@@ -39,6 +41,14 @@ import { ArrowDown, ArrowUp, ListChecks, ListOrdered, Undo2 } from "lucide-react
 import { MontarPorSequencia, OrcamentoPorSequencia } from "@/components/OrcamentoPorSequencia";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { PlanilhaOrcamento } from "@/components/PlanilhaOrcamento";
+import { IndiceCorrecao } from "@/components/IndiceCorrecao";
+import {
+  aplicarPendentes,
+  limparPendentes,
+  paraGravar,
+  registrarEdicao,
+  type Alteracao,
+} from "@/lib/orcamento-planilha";
 import { ResumoOrcamento } from "@/components/ResumoOrcamento";
 import { FisicoFinanceiro } from "@/components/FisicoFinanceiro";
 import {
@@ -65,6 +75,7 @@ import {
   gravarNumeracao,
   lerOrcamento,
   novaVersao,
+  salvarAlteracoes,
   salvarItem,
   trocarReferencia,
   vigenteDoEmpreendimento,
@@ -108,7 +119,8 @@ function Page() {
 }
 
 type Aba = "planilha" | "resumo" | "fisico";
-type Painel = null | "adicionar-etapa" | "adicionar-item" | "referencia" | "sequenciamento";
+type Painel =
+  null | "adicionar-etapa" | "adicionar-item" | "referencia" | "sequenciamento" | "indice";
 const numeroBr = (v: string) => {
   const n = lerNumero(v);
   return n === null || Number.isNaN(n) ? null : n;
@@ -133,6 +145,16 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
   const [marcados, setMarcados] = useState<Set<string> | null>(null); // null = fora do modo seleção
   const [pilha, setPilha] = useState<Desfazer<ItemOrcamento>[]>([]);
   const [visao, setVisao] = useState<"numeracao" | "sequencia">("numeracao");
+  // edição direta na planilha: alterações que ainda não foram gravadas
+  const [pendentes, setPendentes] = useState<Map<string, Alteracao>>(new Map());
+  const [notasIndice, setNotasIndice] = useState<string[]>([]);
+  const qtdPendentes = pendentes.size;
+  useEffect(() => {
+    if (!qtdPendentes) return;
+    const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [qtdPendentes]);
 
   const recarregar = useCallback(async () => {
     try {
@@ -156,7 +178,8 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
   }, [recarregar]);
 
   const bdi = Number(orc?.bdi_percentual ?? 0);
-  const calc = useMemo(() => calcularOrcamento(itens, bdi), [itens, bdi]);
+  const naTela = useMemo(() => aplicarPendentes(itens, pendentes), [itens, pendentes]);
+  const calc = useMemo(() => calcularOrcamento(naTela, bdi), [naTela, bdi]);
   const editavel = orc?.status === "rascunho";
   const emp = empreendimentos?.find((e) => e.id === orc?.empreendimento_id);
 
@@ -214,6 +237,13 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
         const atual = itens.find((i) => i.id === itemId);
         const salvo = await salvarItem(itemId, id, d);
         setItens((l) => l.map((i) => (i.id === itemId ? salvo : i)));
+        setPendentes((p) =>
+          limparPendentes(
+            p,
+            itens.map((i) => i.id),
+            { id: itemId, campos: Object.keys(d) },
+          ),
+        );
         if (atual) {
           const antes = Object.fromEntries(
             Object.keys(d).map((k) => [k, atual[k as keyof ItemOrcamento]]),
@@ -253,6 +283,12 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
         await apagarItens(topo);
         const lista = itens.filter((i) => !fora.has(i.id));
         setItens(lista);
+        setPendentes((p) =>
+          limparPendentes(
+            p,
+            lista.map((i) => i.id),
+          ),
+        );
         setSelecionado(null);
         setMarcados(null);
         setPilha((p) => empilhar(p, { tipo: "excluidos", rotulo, itens: removidos }));
@@ -270,6 +306,12 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
         if (ultimo.tipo === "campos") {
           const salvo = await salvarItem(ultimo.id, id, ultimo.antes);
           setItens((l) => l.map((i) => (i.id === ultimo.id ? salvo : i)));
+        } else if (ultimo.tipo === "lote") {
+          const salvos = await salvarAlteracoes(
+            ultimo.antes.map((x) => ({ id: x.id, d: x.antes })),
+          );
+          const porId = new Map(salvos.map((x) => [x.id, x]));
+          setItens((l) => l.map((i) => porId.get(i.id) ?? i));
         } else if (ultimo.tipo === "posicoes") {
           await gravarPosicoes(ultimo.antes);
           const lista = aplicarPosicoes(itens, ultimo.antes);
@@ -297,6 +339,55 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
       },
       "Não foi possível desfazer.",
     );
+  };
+
+  // edição na célula: só marca como pendente (os totais já mudam na tela)
+  const editarCelula = (itemId: string, campos: Alteracao) => {
+    const original = itens.find((i) => i.id === itemId);
+    if (!original) return;
+    setAviso("");
+    setPendentes((p) => registrarEdicao(p, original, campos));
+  };
+
+  const salvarPlanilha = () =>
+    executar(
+      "Salvando a planilha…",
+      async () => {
+        const lista = paraGravar(itens, pendentes);
+        if (!lista.length) return;
+        const salvos = await salvarAlteracoes(lista.map(({ id: i, d }) => ({ id: i, d })));
+        const porId = new Map(salvos.map((x) => [x.id, x]));
+        setItens((l) => l.map((i) => porId.get(i.id) ?? i));
+        setPendentes(new Map());
+        if (notasIndice.length && orc) {
+          const obs = [orc.observacoes.trim(), ...notasIndice].filter(Boolean).join("\n");
+          setOrc(await atualizarOrcamento(orc.id, { observacoes: obs }).catch(() => orc));
+          setNotasIndice([]);
+        }
+        setPilha((p) =>
+          empilhar<ItemOrcamento>(p, {
+            tipo: "lote",
+            rotulo: `salvar ${lista.length} ${lista.length === 1 ? "linha" : "linhas"}`,
+            antes: lista.map(({ id: i, antes }) => ({ id: i, antes })),
+          }),
+        );
+        setAviso(
+          `Planilha salva: ${lista.length} ${lista.length === 1 ? "linha alterada" : "linhas alteradas"}.`,
+        );
+      },
+      "Não foi possível salvar a planilha. Suas alterações continuam na tela; tente de novo.",
+    );
+
+  const descartar = () => {
+    if (
+      !window.confirm(
+        `Descartar ${qtdPendentes} ${qtdPendentes === 1 ? "alteração" : "alterações"} não salvas?`,
+      )
+    )
+      return;
+    setPendentes(new Map());
+    setNotasIndice([]);
+    setAviso("Alterações descartadas.");
   };
 
   if (!carregado) return <p className="obra-card p-4 text-center text-obra-suave">Carregando…</p>;
@@ -388,7 +479,13 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               <button
                 type="button"
                 className="obra-btn-claro text-sm"
-                onClick={() => setPainel("referencia")}
+                onClick={() =>
+                  qtdPendentes
+                    ? setErro(
+                        "Salve (ou descarte) as alterações da planilha antes de trocar a referência.",
+                      )
+                    : setPainel("referencia")
+                }
               >
                 <RefreshCw className="h-4 w-4" aria-hidden /> Referência SINAPI
               </button>
@@ -414,14 +511,16 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               className={editavel ? "obra-btn-claro text-sm" : "obra-btn text-sm"}
               disabled={!!ocupado}
               onClick={() =>
-                void executar(
-                  "Criando nova versão…",
-                  async () => {
-                    const novo = await novaVersao(orc.id);
-                    void navigate({ to: "/orcamento/$id", params: { id: novo } });
-                  },
-                  "Não foi possível criar a nova versão.",
-                )
+                qtdPendentes
+                  ? setErro("Salve (ou descarte) as alterações da planilha antes de duplicar.")
+                  : void executar(
+                      "Criando nova versão…",
+                      async () => {
+                        const novo = await novaVersao(orc.id);
+                        void navigate({ to: "/orcamento/$id", params: { id: novo } });
+                      },
+                      "Não foi possível criar a nova versão.",
+                    )
               }
             >
               <Copy className="h-4 w-4" aria-hidden /> Duplicar como nova versão
@@ -432,7 +531,12 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
                 className="obra-btn text-sm"
                 disabled={!!ocupado}
                 aria-expanded={confirmarAprovacao}
-                onClick={() => setConfirmarAprovacao(true)}
+                title={qtdPendentes ? "Salve a planilha antes de aprovar" : undefined}
+                onClick={() =>
+                  qtdPendentes
+                    ? setErro("Salve (ou descarte) as alterações da planilha antes de aprovar.")
+                    : setConfirmarAprovacao(true)
+                }
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden /> Marcar como aprovado
               </button>
@@ -560,6 +664,14 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
               <button
                 type="button"
                 className="obra-btn-claro text-sm"
+                aria-expanded={painel === "indice"}
+                onClick={() => setPainel(painel === "indice" ? null : "indice")}
+              >
+                <Percent className="h-4 w-4" aria-hidden /> Índice de correção
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro text-sm"
                 aria-pressed={marcados !== null}
                 onClick={() => {
                   setSelecionado(null);
@@ -581,6 +693,62 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
                 </button>
               )}
             </div>
+          )}
+          {editavel && qtdPendentes > 0 && (
+            <div
+              className="obra-card sticky top-2 z-30 flex flex-wrap items-center justify-between gap-2 border-2 border-obra-laranja p-3"
+              role="region"
+              aria-label="Alterações não salvas"
+            >
+              <p className="text-sm font-bold text-obra-grafite">
+                {qtdPendentes} {qtdPendentes === 1 ? "linha alterada" : "linhas alteradas"} sem
+                salvar · total {reais(calc.totais.preco)}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="obra-btn-claro text-sm"
+                  disabled={!!ocupado}
+                  onClick={descartar}
+                >
+                  Descartar
+                </button>
+                <button
+                  type="button"
+                  className="obra-btn text-sm"
+                  disabled={!!ocupado}
+                  onClick={() => void salvarPlanilha()}
+                >
+                  <Save className="h-4 w-4" aria-hidden /> Salvar planilha
+                </button>
+              </div>
+            </div>
+          )}
+          {painel === "indice" && editavel && (
+            <IndiceCorrecao
+              itens={naTela}
+              bdi={bdi}
+              etapas={etapas.map((e) => ({
+                id: e.item.id,
+                rotulo: `${e.numero} ${e.item.descricao}`,
+              }))}
+              onFechar={() => setPainel(null)}
+              onAplicar={(mudancas, nota) => {
+                setPendentes((p) => {
+                  let n = p;
+                  for (const m of mudancas) {
+                    const original = itens.find((i) => i.id === m.id);
+                    if (original) n = registrarEdicao(n, original, { custo_unitario: m.depois });
+                  }
+                  return new Map(n);
+                });
+                setNotasIndice((l) => [...l, nota]);
+                setPainel(null);
+                setAviso(
+                  `Índice aplicado em ${mudancas.length} ${mudancas.length === 1 ? "item" : "itens"}. Confira e toque em “Salvar planilha”.`,
+                );
+              }}
+            />
           )}
           {editavel && marcados && (
             <div
@@ -762,7 +930,8 @@ function Editor({ id, etapaInicial }: { id: string; etapaInicial?: string | unde
                   return n;
                 });
               }}
-              onQuantidade={(itemId, q) => void atualizarItem(itemId, { quantidade: q })}
+              onEditar={editarCelula}
+              pendentes={pendentes}
             />
           )}
           {!editavel && (

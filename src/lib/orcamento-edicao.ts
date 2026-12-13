@@ -104,7 +104,8 @@ export type Desfazer<T> =
   | { tipo: "campos"; rotulo: string; id: string; antes: Partial<T> }
   | { tipo: "posicoes"; rotulo: string; antes: Posicao[] }
   | { tipo: "excluidos"; rotulo: string; itens: T[] }
-  | { tipo: "incluido"; rotulo: string; id: string };
+  | { tipo: "incluido"; rotulo: string; id: string }
+  | { tipo: "lote"; rotulo: string; antes: { id: string; antes: Partial<T> }[] };
 
 // Posições de antes das linhas que vão mudar (para desfazer um mover).
 export const posicoesAntes = <T extends Item>(itens: T[], mudancas: Posicao[]): Posicao[] =>

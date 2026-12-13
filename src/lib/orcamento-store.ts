@@ -184,6 +184,29 @@ export async function salvarItem(
   return data!;
 }
 
+// Grava as alterações feitas direto na planilha (várias linhas de uma vez, 20 por rodada).
+export async function salvarAlteracoes(
+  lista: { id: string; d: Partial<DadosItem> }[],
+): Promise<ItemOrcamento[]> {
+  const salvos: ItemOrcamento[] = [];
+  for (let i = 0; i < lista.length; i += 20) {
+    const rodada = await Promise.all(
+      lista.slice(i, i + 20).map(async ({ id, d }) => {
+        const { data, error } = await supabase
+          .from("orcamento_itens")
+          .update(d)
+          .eq("id", id)
+          .select(COLUNAS_ITEM)
+          .single();
+        falhou(error);
+        return data!;
+      }),
+    );
+    salvos.push(...rodada);
+  }
+  return salvos;
+}
+
 export async function criarItens(
   orcamentoId: string,
   itens: (Partial<DadosItem> & { id?: string })[],
