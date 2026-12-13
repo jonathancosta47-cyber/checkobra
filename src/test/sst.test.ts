@@ -22,6 +22,8 @@ import {
   validarEquipePt,
   vencimento,
   acaoAtrasada,
+  qrDoTrabalhador,
+  trabalhadorDoQr,
   APR_PT,
   CHECKLIST_PT,
   situacaoPt,
@@ -253,5 +255,13 @@ describe("PT: situação no turno e modelos", () => {
       expect(CHECKLIST_PT[t].length).toBeGreaterThan(3);
       expect(APR_PT[t].length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("crachá", () => {
+  it("QR do trabalhador ida e volta", () => {
+    const id = "0f0e0d0c-0b0a-4000-8000-000000000001";
+    expect(trabalhadorDoQr(qrDoTrabalhador(id))).toBe(id);
+    expect(trabalhadorDoQr(`checkobra:oc:${id}`)).toBeNull();
   });
 });

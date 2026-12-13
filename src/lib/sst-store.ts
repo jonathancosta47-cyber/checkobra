@@ -785,3 +785,191 @@ export async function mudarPt(
   const { error } = await supabase.from("sst_pts").update(campos).eq("id", id);
   falhou(error);
 }
+
+// ───────────── EPI ─────────────
+
+export type EpiRow = Tabelas["sst_epis"]["Row"];
+export type EpiMovRow = Tabelas["sst_epi_movs"]["Row"];
+export async function listarEpis(): Promise<EpiRow[]> {
+  const { data, error } = await supabase.from("sst_epis").select("*").order("nome");
+  falhou(error);
+  return data ?? [];
+}
+export async function salvarEpi(
+  id: string | null,
+  d: Pick<EpiRow, "nome" | "ca" | "ca_validade" | "troca_dias" | "est_item_id" | "ativo">,
+) {
+  const r = id
+    ? await supabase.from("sst_epis").update(d).eq("id", id)
+    : await supabase.from("sst_epis").insert(d);
+  falhou(r.error);
+}
+export async function listarMovsEpi(empreendimentoId: string): Promise<EpiMovRow[]> {
+  const { data, error } = await supabase
+    .from("sst_epi_movs")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("data", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  falhou(error);
+  return (data ?? []).map((m) => ({ ...m, quantidade: Number(m.quantidade) }));
+}
+// Entrega/troca/devolução com assinatura ou foto. Com o Estoque liberado e o EPI ligado a um item,
+// a entrega e a troca dão baixa no almoxarifado da obra (a devolução volta ao estoque).
+export async function registrarEpi(p: {
+  empresaId: string;
+  empreendimentoId: string;
+  trabalhador: { id: string; nome: string };
+  epi: EpiRow;
+  tipo: "entrega" | "troca" | "devolucao";
+  quantidade: number;
+  data: string;
+  assinatura: string | null;
+  foto: File | null;
+  observacao: string;
+  baixarEstoque: boolean;
+}): Promise<{ estoque: "feito" | "sem_item" | "desligado" | string }> {
+  const foto_path = p.foto
+    ? await enviarArquivoSst({
+        empresaId: p.empresaId,
+        obraId: p.empreendimentoId,
+        pasta: "epi",
+        arquivo: p.foto,
+      })
+    : null;
+  let est_movimento_id: string | null = null;
+  let estoque: string = p.baixarEstoque ? (p.epi.est_item_id ? "feito" : "sem_item") : "desligado";
+  if (p.baixarEstoque && p.epi.est_item_id) {
+    try {
+      const { prepararEstoque, registrarMovimento } = await import("./estoque-store");
+      const almox = await prepararEstoque(p.empreendimentoId);
+      const r = await registrarMovimento({
+        tipo: p.tipo === "devolucao" ? "devolucao" : "saida",
+        almoxarifado_id: almox,
+        item_id: p.epi.est_item_id,
+        quantidade: p.quantidade,
+        data: p.data,
+        observacao: `EPI (${p.tipo}) — ${p.trabalhador.nome}`.slice(0, 200),
+        retirado_por: p.trabalhador.nome,
+      });
+      est_movimento_id = r.ids[0] ?? null;
+    } catch (e) {
+      estoque = e instanceof Error ? e.message : String(e);
+    }
+  }
+  const { error } = await supabase.from("sst_epi_movs").insert({
+    empreendimento_id: p.empreendimentoId,
+    trabalhador_id: p.trabalhador.id,
+    epi_id: p.epi.id,
+    tipo: p.tipo,
+    quantidade: p.quantidade,
+    data: p.data,
+    ca: p.epi.ca,
+    ca_validade: p.epi.ca_validade,
+    assinatura: p.assinatura,
+    foto_path,
+    est_movimento_id,
+    observacao: p.observacao,
+  });
+  falhou(error);
+  return { estoque };
+}
+
+// itens do estoque (para ligar o EPI)
+export async function itensDoEstoque() {
+  const { data, error } = await supabase
+    .from("est_itens")
+    .select("id, nome, unidade, codigo")
+    .eq("ativo", true)
+    .order("nome");
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── DDS ─────────────
+
+export type DdsRow = Tabelas["sst_dds"]["Row"];
+export type TemaDdsRow = Tabelas["sst_temas_dds"]["Row"];
+export interface Dds extends DdsRow {
+  presentes: string[];
+}
+export async function listarTemasDds(): Promise<TemaDdsRow[]> {
+  const { data, error } = await supabase
+    .from("sst_temas_dds")
+    .select("*")
+    .eq("ativo", true)
+    .order("titulo");
+  falhou(error);
+  return data ?? [];
+}
+export async function listarDds(empreendimentoId: string, desde?: string): Promise<Dds[]> {
+  let q = supabase
+    .from("sst_dds")
+    .select("*, sst_dds_presencas(trabalhador_id)")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("data", { ascending: false });
+  if (desde) q = q.gte("data", desde);
+  const { data, error } = await q.limit(500);
+  falhou(error);
+  return (data ?? []).map(({ sst_dds_presencas, ...d }) => ({
+    ...d,
+    presentes: (sst_dds_presencas ?? []).map((p) => p.trabalhador_id),
+  }));
+}
+export async function salvarDds(
+  id: string | null,
+  d: Pick<
+    DdsRow,
+    "empreendimento_id" | "data" | "tema" | "tema_id" | "conteudo" | "duracao_min" | "observacao"
+  > & {
+    foto_path?: string | null;
+  },
+  presentes: string[],
+): Promise<string> {
+  const r = id
+    ? await supabase.from("sst_dds").update(d).eq("id", id).select("id").single()
+    : await supabase.from("sst_dds").insert(d).select("id").single();
+  falhou(r.error);
+  const ddsId = r.data!.id;
+  const { error: e1 } = await supabase.from("sst_dds_presencas").delete().eq("dds_id", ddsId);
+  falhou(e1);
+  if (presentes.length) {
+    const { error: e2 } = await supabase
+      .from("sst_dds_presencas")
+      .insert(presentes.map((trabalhador_id) => ({ dds_id: ddsId, trabalhador_id })));
+    falhou(e2);
+  }
+  return ddsId;
+}
+export async function apagarDds(id: string) {
+  const { error } = await supabase.from("sst_dds").delete().eq("id", id);
+  falhou(error);
+}
+
+// ───────────── RDO: segurança do dia (automático) ─────────────
+
+export async function segurancaDoDia(empreendimentoId: string, data: string) {
+  const [d, o] = await Promise.all([
+    supabase
+      .from("sst_dds")
+      .select("id, tema, duracao_min, sst_dds_presencas(count)")
+      .eq("empreendimento_id", empreendimentoId)
+      .eq("data", data),
+    supabase
+      .from("sst_ocorrencias")
+      .select("id, numero, tipo, descricao")
+      .eq("empreendimento_id", empreendimentoId)
+      .eq("data", data),
+  ]);
+  // sem o módulo (RLS restritiva) volta vazio
+  return {
+    dds: (d.data ?? []).map((x) => ({
+      id: x.id,
+      tema: x.tema,
+      duracao: x.duracao_min,
+      presentes: (x.sst_dds_presencas as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
+    })),
+    ocorrencias: o.data ?? [],
+  };
+}

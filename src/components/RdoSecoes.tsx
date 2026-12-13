@@ -40,6 +40,12 @@ import {
 import { lerNumero } from "@/lib/importar-cronograma";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { estoqueDoDiaDaObra } from "@/lib/estoque-store";
+import { segurancaDoDia } from "@/lib/sst-store";
+import { TIPOS_OCORRENCIA } from "@/lib/sst";
+
+const ROTULO_OCORRENCIA_SST: Record<string, string> = Object.fromEntries(
+  TIPOS_OCORRENCIA.map((t) => [t.v, t.l]),
+);
 import type { LinhaEstoqueDia } from "@/lib/estoque";
 import { dataBr } from "@/lib/last-planner";
 
@@ -767,6 +773,38 @@ export function SecaoAtividades({
   );
 }
 
+// Do módulo Segurança do Trabalho: DDS e ocorrências de SST do dia (automático, só leitura).
+function SegurancaDoDia({ empreendimentoId, data }: { empreendimentoId: string; data: string }) {
+  const { liberado } = useAssinatura();
+  const [d, setD] = useState<Awaited<ReturnType<typeof segurancaDoDia>> | null>(null);
+  const ativo = liberado("sst");
+  useEffect(() => {
+    if (!ativo) return;
+    segurancaDoDia(empreendimentoId, data)
+      .then(setD)
+      .catch(() => setD(null));
+  }, [ativo, empreendimentoId, data]);
+  if (!d || (!d.dds.length && !d.ocorrencias.length)) return null;
+  return (
+    <div className="space-y-1 rounded-2xl border border-obra-borda p-3">
+      <p className="text-xs font-bold text-obra-suave">Da Segurança do Trabalho (automático)</p>
+      <ul className="divide-y divide-obra-borda text-sm">
+        {d.dds.map((x) => (
+          <li key={x.id} className="py-1">
+            DDS: {x.tema} · {x.duracao} min · {x.presentes} presente(s)
+          </li>
+        ))}
+        {d.ocorrencias.map((o) => (
+          <li key={o.id} className="py-1">
+            {ROTULO_OCORRENCIA_SST[o.tipo] ?? o.tipo} (OC-{String(o.numero).padStart(4, "0")}):{" "}
+            {o.descricao}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // Do módulo Estoque: recebido e consumido no dia (automático, só leitura).
 function EstoqueDoDia({ empreendimentoId, data }: { empreendimentoId: string; data: string }) {
   const { liberado } = useAssinatura();
@@ -914,6 +952,7 @@ export function SecaoOcorrencias({ rdo, somenteLeitura, atualizar, onErro }: Com
           : "Nenhuma"
       }
     >
+      <SegurancaDoDia empreendimentoId={rdo.diario.empreendimento_id} data={rdo.diario.data} />
       <Lista
         itens={rdo.ocorrencias.map((o) => ({
           id: o.id,

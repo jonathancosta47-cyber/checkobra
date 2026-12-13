@@ -605,3 +605,11 @@ export function situacaoPt(p: { status: string; inicio: string; fim: string }, a
   if (agora < p.inicio) return "agendada";
   return "vigente";
 }
+
+// ───────────── crachá (QR) ─────────────
+
+export const qrDoTrabalhador = (id: string) => `checkobra:trab:${id}`;
+export function trabalhadorDoQr(codigo: string): string | null {
+  const m = /^checkobra:trab:([0-9a-f-]{36})$/i.exec(codigo.trim());
+  return m ? m[1]!.toLowerCase() : null;
+}

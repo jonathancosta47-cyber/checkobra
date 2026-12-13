@@ -14,6 +14,7 @@ import {
   ehAso,
   gestorSst,
   mascararCpf,
+  qrDoTrabalhador,
   ROTULO_SITUACAO,
   soDigitos,
   tipoDoc,
@@ -529,6 +530,7 @@ function FichaTrabalhador({
               </div>
             )}
           </section>
+          {t && <Cracha t={t} empresa={perfil.empresaNome} />}
           {t && <Documentos t={t} gestor={gestor} hoje={hoje} onMudou={() => void onMudou(t.id)} />}
         </div>
       </div>
@@ -746,6 +748,34 @@ function Documentos({
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+// Crachá com QR (presença no DDS pela câmera). Só identifica o trabalhador; não leva CPF.
+function Cracha({ t, empresa }: { t: Trabalhador; empresa: string }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    void import("qrcode")
+      .then((Q) => Q.toDataURL(qrDoTrabalhador(t.id), { margin: 1, width: 240 }))
+      .then(setQr)
+      .catch(() => setQr(""));
+  }, [t.id]);
+  if (!qr) return null;
+  return (
+    <section
+      className="flex items-center gap-3 rounded-2xl border border-obra-borda p-3"
+      aria-label="Crachá"
+    >
+      <img src={qr} alt={`QR do crachá de ${t.nome}`} className="h-28 w-28" />
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-extrabold text-obra-grafite">{t.nome}</p>
+        <p className="text-obra-suave">{t.funcao}</p>
+        <p className="text-xs text-obra-suave">{empresa}</p>
+        <p className="mt-1 text-xs text-obra-suave">
+          Imprima ou mostre na tela: o QR marca presença no DDS.
+        </p>
+      </div>
     </section>
   );
 }
