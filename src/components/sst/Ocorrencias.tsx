@@ -4,7 +4,7 @@
 // árvore de causas), abrem ações e registram as lições; só a SST encerra. Aparece no RDO do dia.
 // eSocial fica fora: exporta os dados em CSV.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Plus, Trash2, X } from "lucide-react";
+import { Download, FileText, Plus, Trash2, X } from "lucide-react";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -229,6 +229,7 @@ function FichaOcorrencia({
   onMudou: (msg: string, id?: string) => Promise<void>;
 }) {
   const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
   const gestor = gestorSst(perfil.papel);
   const trata = trataSst(perfil.papel);
   const editavel =
@@ -535,6 +536,36 @@ function FichaOcorrencia({
               </button>
             )}
           </section>
+          {o && (
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              onClick={() =>
+                void (async () => {
+                  const [{ pdfOcorrencia }, acoes] = await Promise.all([
+                    import("@/lib/sst-pdf"),
+                    acoesDaOcorrencia(o.id),
+                  ]);
+                  const blob = await pdfOcorrencia({
+                    empresa: perfil.empresaNome,
+                    obra: atual?.nome ?? "",
+                    o,
+                    trabalhador: trabs.find((x) => x.id === o.trabalhador_id)?.nome ?? "",
+                    empresaTrab: o.empreiteiro_id
+                      ? (emps.find((e) => e.id === o.empreiteiro_id)?.nome ?? "")
+                      : "Própria",
+                    acoes,
+                    fotos: o.fotos.map((f) => urls[f]).filter((x): x is string => !!x),
+                  });
+                  baixarArquivo(blob, `OC-${String(o.numero).padStart(4, "0")}.pdf`);
+                })().catch((e: unknown) =>
+                  setErro(e instanceof Error ? e.message : "Não foi possível gerar o PDF."),
+                )
+              }
+            >
+              <FileText className="h-4 w-4" aria-hidden /> PDF da ocorrência
+            </button>
+          )}
           {o && trata && (
             <InvestigacaoOcorrencia o={o} gestor={gestor} emps={emps} onMudou={onMudou} />
           )}

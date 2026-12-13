@@ -1038,3 +1038,118 @@ export async function acoesDaOcorrencia(ocorrenciaId: string): Promise<AcaoRow[]
   falhou(error);
   return data ?? [];
 }
+
+// ───────────── indicadores e Modo TV ─────────────
+
+export interface IndicadoresSst {
+  hoje: string;
+  dias_sem_acidente: number;
+  ultimo_acidente: string | null;
+  horas_homem_12m: number;
+  acidentes_afastamento_12m: number;
+  dias_perdidos_12m: number;
+  tf: number | null;
+  tg: number | null;
+  conformidade_30d: number | null;
+  por_tema_30d: { tema: string; pct: number; itens: number }[];
+  inspecoes_30d: number;
+  acoes_abertas: number;
+  acoes_atrasadas: number;
+  paralisacoes: number;
+  dds_mes: number;
+  presencas_mes: number;
+  pts_vigentes: number;
+  pts_mes: number;
+  trabalhadores: number;
+  bloqueados: number;
+  docs_vencendo_30d: number;
+}
+// sem o módulo (ou sem ver a obra) volta null
+export async function indicadoresSst(empreendimentoId: string): Promise<IndicadoresSst | null> {
+  const rpc = supabase.rpc as unknown as (
+    f: string,
+    a: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc.call(supabase, "sst_indicadores", { p_emp: empreendimentoId });
+  falhou(error);
+  return (data as IndicadoresSst | null) ?? null;
+}
+
+export interface LinkTvSst {
+  id: string;
+  nome: string;
+  token: string;
+  expira_em: string | null;
+  revogado_em: string | null;
+  created_at: string;
+}
+type TabelaSolta = {
+  from: (t: string) => {
+    select: (c: string) => {
+      eq: (
+        k: string,
+        v: string,
+      ) => {
+        order: (
+          k: string,
+          o: object,
+        ) => Promise<{ data: unknown; error: { message: string } | null }>;
+      };
+    };
+    insert: (r: object) => {
+      select: (c: string) => {
+        single: () => Promise<{ data: unknown; error: { message: string } | null }>;
+      };
+    };
+    update: (r: object) => {
+      eq: (k: string, v: string) => Promise<{ error: { message: string } | null }>;
+    };
+  };
+};
+const solto = supabase as unknown as TabelaSolta;
+const COLUNAS_TV = "id, nome, token, expira_em, revogado_em, created_at";
+export async function listarLinksTvSst(empreendimentoId: string): Promise<LinkTvSst[]> {
+  const { data, error } = await solto
+    .from("sst_tv_links")
+    .select(COLUNAS_TV)
+    .eq("empreendimento_id", empreendimentoId)
+    .order("created_at", { ascending: false });
+  falhou(error);
+  return (data as LinkTvSst[] | null) ?? [];
+}
+export async function criarLinkTvSst(empreendimentoId: string, nome: string, dias: number | null) {
+  const { data, error } = await solto
+    .from("sst_tv_links")
+    .insert({
+      empreendimento_id: empreendimentoId,
+      nome: nome.trim().slice(0, 80),
+      expira_em: dias ? new Date(Date.now() + dias * 864e5).toISOString() : null,
+    })
+    .select(COLUNAS_TV)
+    .single();
+  falhou(error);
+  return data as LinkTvSst;
+}
+export async function revogarLinkTvSst(id: string) {
+  const { error } = await solto
+    .from("sst_tv_links")
+    .update({ revogado_em: new Date().toISOString() })
+    .eq("id", id);
+  falhou(error);
+}
+export const urlTvSst = (token: string) =>
+  `${typeof window !== "undefined" ? window.location.origin : ""}/tv-seguranca/${token}`;
+export async function dadosTvSst(token: string): Promise<{
+  empresa: string;
+  empreendimento: string;
+  nome: string;
+  indicadores: IndicadoresSst;
+} | null> {
+  const rpc = supabase.rpc as unknown as (
+    f: string,
+    a: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc.call(supabase, "sst_tv_dados", { p_token: token });
+  falhou(error);
+  return (data as never) ?? null;
+}

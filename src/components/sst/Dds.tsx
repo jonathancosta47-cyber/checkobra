@@ -1,7 +1,10 @@
 // DDS (diálogo diário de segurança): tema da biblioteca ou livre, data, duração, lista de presença
 // (marcar os trabalhadores ou ler o QR do crachá), foto do grupo. Aparece sozinho no RDO do dia.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, QrCode, Trash2, Users, X } from "lucide-react";
+import { FileText, Plus, QrCode, Trash2, Users, X } from "lucide-react";
+import { listarEmpreiteiros } from "@/lib/configuracoes-store";
+import { listarPessoasSup } from "@/lib/suprimentos-store";
+import { baixarArquivo } from "@/lib/pdf";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { LeitorCodigo } from "@/components/estoque/LeitorCodigo";
@@ -157,6 +160,7 @@ function EditorDds({
   onMudou: (msg: string) => Promise<void>;
 }) {
   const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
   const pode = !dds || gestorSst(perfil.papel) || dds.responsavel_id === perfil.id;
   const [data, setData] = useState(dds?.data ?? hojeLocal());
   const [temaId, setTemaId] = useState(dds?.tema_id ?? "");
@@ -378,6 +382,43 @@ function EditorDds({
               onChange={(e) => setObs(e.target.value)}
             />
           </label>
+          {dds && (
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              onClick={() =>
+                void (async () => {
+                  const [{ pdfDds }, emps, pessoas] = await Promise.all([
+                    import("@/lib/sst-pdf"),
+                    listarEmpreiteiros().catch(() => []),
+                    listarPessoasSup().catch(() => []),
+                  ]);
+                  const blob = await pdfDds({
+                    empresa: perfil.empresaNome,
+                    obra: atual?.nome ?? "",
+                    dds,
+                    responsavel: pessoas.find((p) => p.id === dds.responsavel_id)?.nome ?? "",
+                    presentes: dds.presentes
+                      .map((id) => porId.get(id))
+                      .filter((t): t is Trabalhador => !!t)
+                      .map((t) => ({
+                        nome: t.nome,
+                        funcao: t.funcao,
+                        empresa: t.empreiteiro_id
+                          ? (emps.find((e) => e.id === t.empreiteiro_id)?.nome ?? "")
+                          : "Própria",
+                      })),
+                    foto,
+                  });
+                  baixarArquivo(blob, `DDS-${dds.data}.pdf`);
+                })().catch((e: unknown) =>
+                  setErro(e instanceof Error ? e.message : "Não foi possível gerar o PDF."),
+                )
+              }
+            >
+              <FileText className="h-4 w-4" aria-hidden /> Lista de presença (PDF)
+            </button>
+          )}
           {erro && (
             <p role="alert" className="obra-alerta-erro">
               {erro}

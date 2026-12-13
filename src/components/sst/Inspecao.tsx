@@ -4,7 +4,10 @@
 // empreiteiro e, se houver "grave e iminente", o registro da paralisação da frente (restrição
 // "Segurança" no Prazo). A Segurança do Trabalho aprova ou reabre.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertOctagon, Check, Minus, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertOctagon, Check, FileText, Minus, ShieldCheck, Trash2, X } from "lucide-react";
+import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
+import { baixarArquivo } from "@/lib/pdf";
+import { listarPessoasSup } from "@/lib/suprimentos-store";
 import { Etiqueta } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { CampoFotos } from "@/components/CampoFotos";
@@ -55,6 +58,8 @@ export function Inspecao({
   onMudou: (msg?: string) => void;
 }) {
   const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
+  const obraNome = atual?.nome ?? "";
   const gestor = gestorSst(perfil.papel);
   const [ins, setIns] = useState<InspecaoRow | null>(null);
   const [resp, setResp] = useState<RespostaRow[]>([]);
@@ -214,6 +219,37 @@ export function Inspecao({
         </div>
         <div className="space-y-4 p-4 pb-16">
           <AvisoModelo />
+          {ins && ins.status !== "rascunho" && (
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              onClick={() =>
+                void (async () => {
+                  const [{ pdfInspecao }, pessoas] = await Promise.all([
+                    import("@/lib/sst-pdf"),
+                    listarPessoasSup().catch(() => []),
+                  ]);
+                  const blob = await pdfInspecao({
+                    empresa: perfil.empresaNome,
+                    obra: obraNome,
+                    ins,
+                    empreiteiro: nomeEmp(ins.empreiteiro_id),
+                    inspetor: pessoas.find((p) => p.id === ins.inspetor_id)?.nome ?? "",
+                    respostas: resp.map((r) => ({
+                      ...r,
+                      empreiteiro: nomeEmp(r.empreiteiro_id),
+                      fotos: r.fotos.map((f) => urls[f]).filter((x): x is string => !!x),
+                    })),
+                  });
+                  baixarArquivo(blob, `INS-${String(ins.numero).padStart(4, "0")}.pdf`);
+                })().catch((e: unknown) =>
+                  setErro(e instanceof Error ? e.message : "Não foi possível gerar o PDF."),
+                )
+              }
+            >
+              <FileText className="h-4 w-4" aria-hidden /> PDF da inspeção
+            </button>
+          )}
           {aviso && (
             <p role="status" className="obra-aviso">
               {aviso}

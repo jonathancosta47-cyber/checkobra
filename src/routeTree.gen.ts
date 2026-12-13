@@ -89,6 +89,7 @@ import { Route as SuprimentosCotacoesRouteImport } from './routes/suprimentos.co
 import { Route as SuprimentosEstoqueRouteImport } from './routes/suprimentos.estoque'
 import { Route as SuprimentosPedidosRouteImport } from './routes/suprimentos.pedidos'
 import { Route as SuprimentosRequisicoesRouteImport } from './routes/suprimentos.requisicoes'
+import { Route as TvSegurancaTokenRouteImport } from './routes/tv-seguranca.$token'
 import { Route as TvTokenRouteImport } from './routes/tv.$token'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
@@ -513,6 +514,11 @@ const SuprimentosRequisicoesRoute = SuprimentosRequisicoesRouteImport.update({
   path: '/suprimentos/requisicoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TvSegurancaTokenRoute = TvSegurancaTokenRouteImport.update({
+  id: '/tv-seguranca/$token',
+  path: '/tv-seguranca/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TvTokenRoute = TvTokenRouteImport.update({
   id: '/tv/$token',
   path: '/tv/$token',
@@ -685,6 +691,7 @@ export interface FileRoutesByFullPath {
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -786,6 +793,7 @@ export interface FileRoutesByTo {
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -888,6 +896,7 @@ export interface FileRoutesById {
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -991,6 +1000,7 @@ export interface FileRouteTypes {
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1092,6 +1102,7 @@ export interface FileRouteTypes {
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1193,6 +1204,7 @@ export interface FileRouteTypes {
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1295,6 +1307,7 @@ export interface RootRouteChildren {
   SuprimentosEstoqueRoute: typeof SuprimentosEstoqueRoute
   SuprimentosPedidosRoute: typeof SuprimentosPedidosRoute
   SuprimentosRequisicoesRoute: typeof SuprimentosRequisicoesRoute
+  TvSegurancaTokenRoute: typeof TvSegurancaTokenRoute
   TvTokenRoute: typeof TvTokenRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
@@ -1892,6 +1905,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuprimentosRequisicoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tv-seguranca/$token': {
+      id: '/tv-seguranca/$token'
+      path: '/tv-seguranca/$token'
+      fullPath: '/tv-seguranca/$token'
+      preLoaderRoute: typeof TvSegurancaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tv/$token': {
       id: '/tv/$token'
       path: '/tv/$token'
@@ -2095,6 +2115,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuprimentosEstoqueRoute: SuprimentosEstoqueRoute,
   SuprimentosPedidosRoute: SuprimentosPedidosRoute,
   SuprimentosRequisicoesRoute: SuprimentosRequisicoesRoute,
+  TvSegurancaTokenRoute: TvSegurancaTokenRoute,
   TvTokenRoute: TvTokenRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,

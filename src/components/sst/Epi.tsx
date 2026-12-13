@@ -2,7 +2,9 @@
 // trabalhador com entregas, trocas e devoluções (assinatura no celular ou foto); baixa automática no
 // Estoque quando o módulo está liberado; alertas de CA vencido e de troca vencida.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Plus, X } from "lucide-react";
+import { AlertTriangle, FileText, Plus, X } from "lucide-react";
+import { listarEmpreiteiros } from "@/lib/configuracoes-store";
+import { baixarArquivo } from "@/lib/pdf";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -215,6 +217,7 @@ function FichaEpi({
   onMudou: (msg: string) => Promise<void>;
 }) {
   const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
   const [epi, setEpi] = useState(epis[0]?.id ?? "");
   const [tipo, setTipo] = useState<"entrega" | "troca" | "devolucao">("entrega");
   const [qtd, setQtd] = useState("1");
@@ -293,7 +296,47 @@ function FichaEpi({
         </div>
         <div className="space-y-4 p-4 pb-16">
           <section aria-label="Histórico">
-            <h3 className="font-extrabold text-obra-grafite">Ficha</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="flex-1 font-extrabold text-obra-grafite">Ficha</h3>
+              {movs.length > 0 && (
+                <button
+                  type="button"
+                  className="obra-btn-claro min-h-11 px-3 text-sm"
+                  onClick={() =>
+                    void (async () => {
+                      const [{ pdfFichaEpi }, emps] = await Promise.all([
+                        import("@/lib/sst-pdf"),
+                        listarEmpreiteiros().catch(() => []),
+                      ]);
+                      const blob = await pdfFichaEpi({
+                        empresa: perfil.empresaNome,
+                        obra: atual?.nome ?? "",
+                        trabalhador: {
+                          nome: trab.nome,
+                          funcao: trab.funcao,
+                          empresa: trab.empreiteiro_id
+                            ? (emps.find((e) => e.id === trab.empreiteiro_id)?.nome ?? "")
+                            : "Própria",
+                        },
+                        movs: movs.map((m) => ({
+                          ...m,
+                          quantidade: Number(m.quantidade),
+                          epi: nomeEpi(m.epi_id),
+                        })),
+                      });
+                      baixarArquivo(
+                        blob,
+                        `ficha-epi-${trab.nome.replace(/\W+/g, "-").toLowerCase()}.pdf`,
+                      );
+                    })().catch((e: unknown) =>
+                      setErro(e instanceof Error ? e.message : "Não foi possível gerar o PDF."),
+                    )
+                  }
+                >
+                  <FileText className="h-4 w-4" aria-hidden /> Ficha (PDF)
+                </button>
+              )}
+            </div>
             {!movs.length ? (
               <p className="text-sm text-obra-suave">Nenhuma entrega registrada.</p>
             ) : (

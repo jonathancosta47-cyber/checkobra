@@ -4,7 +4,8 @@
 // assinaturas no celular do emitente, do executante e do responsável; emitir, encerrar e cancelar.
 // Só a Segurança do Trabalho emite; os demais da obra consultam.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { FileText, Plus, Trash2, X } from "lucide-react";
+import { baixarArquivo } from "@/lib/pdf";
 import { Etiqueta } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -199,6 +200,8 @@ function EditorPt({
   onMudou: (msg: string, id?: string) => Promise<void>;
 }) {
   const perfil = usePerfil();
+  const { atual } = useEmpreendimentos();
+  const obraNome = atual?.nome ?? "";
   const rascunho = !pt || pt.status === "rascunho";
   const pode = gestor && rascunho;
   const agora = new Date();
@@ -607,6 +610,32 @@ function EditorPt({
             ))}
           </section>
 
+          {pt && pt.status !== "rascunho" && (
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              onClick={() =>
+                void (async () => {
+                  const { pdfPt } = await import("@/lib/sst-pdf");
+                  const blob = await pdfPt({
+                    empresa: perfil.empresaNome,
+                    obra: obraNome,
+                    pt,
+                    empreiteiro: emps.find((e) => e.id === pt.empreiteiro_id)?.nome ?? "",
+                    equipe: pt.equipe.map((e) => {
+                      const t = trabs.find((x) => x.id === e.trabalhador_id);
+                      return { nome: t?.nome ?? "—", funcao: t?.funcao ?? "" };
+                    }),
+                  });
+                  baixarArquivo(blob, `PT-${String(pt.numero).padStart(4, "0")}.pdf`);
+                })().catch((e: unknown) =>
+                  setErro(e instanceof Error ? e.message : "Não foi possível gerar o PDF."),
+                )
+              }
+            >
+              <FileText className="h-4 w-4" aria-hidden /> PDF da PT
+            </button>
+          )}
           {pt?.status === "encerrada" && (
             <p className="text-sm">
               Encerrada em {pt.encerrada_em ? dataBr(pt.encerrada_em.slice(0, 10)) : ""}:{" "}

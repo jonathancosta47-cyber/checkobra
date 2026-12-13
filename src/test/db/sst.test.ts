@@ -380,3 +380,56 @@ describe("ocorrência e arquivos", () => {
     expect(await ok(TST, `b0000000-0000-4000-8000-000000000002/${emp}/x.jpg`)).toBe(false);
   });
 });
+
+describe("indicadores e Modo TV", () => {
+  it("indicadores agregados para quem vê a obra; TV sem login pelo token; revogado não abre", async () => {
+    const ind = (
+      await asUser(db, ALMOX, (tx) =>
+        um<{ i: Record<string, unknown> }>(tx, "select sst_indicadores($1) as i", [emp]),
+      )
+    ).i;
+    expect(ind["acoes_abertas"]).toBe(0);
+    expect(ind["paralisacoes"]).toBe(0);
+    expect(ind["bloqueados"]).toBe(1);
+    expect(Number(ind["conformidade_30d"])).toBe(66.7);
+    expect(typeof ind["dias_sem_acidente"]).toBe("number");
+    expect(
+      (
+        await asUser(db, FORA, (tx) =>
+          um<{ i: unknown }>(tx, "select sst_indicadores($1) as i", [emp]),
+        )
+      ).i,
+    ).toBeNull();
+    // só a gestão SST cria o link
+    expect(
+      await erro(q(ALMOX, "insert into sst_tv_links (empreendimento_id) values ($1)", [emp])),
+    ).toBe("42501");
+    const l = await asUser(db, TST, (tx) =>
+      um<{ id: string; token: string }>(
+        tx,
+        "insert into sst_tv_links (empreendimento_id, nome) values ($1, 'Portaria') returning id, token",
+        [emp],
+      ),
+    );
+    const tv = (
+      await asUser(db, null, (tx) =>
+        um<{ d: { nome: string; indicadores: Record<string, unknown> } }>(
+          tx,
+          "select sst_tv_dados($1) as d",
+          [l.token],
+        ),
+      )
+    ).d;
+    expect(tv.nome).toBe("Portaria");
+    expect(tv.indicadores["bloqueados"]).toBe(1);
+    expect(JSON.stringify(tv)).not.toContain("Beto");
+    await q(TST, "update sst_tv_links set revogado_em = now() where id = $1", [l.id]);
+    expect(
+      (
+        await asUser(db, null, (tx) =>
+          um<{ d: unknown }>(tx, "select sst_tv_dados($1) as d", [l.token]),
+        )
+      ).d,
+    ).toBeNull();
+  });
+});
