@@ -11,7 +11,12 @@ import {
   type Totais,
 } from "@/lib/orcamento";
 import { percentual, quantidade, reais, valor2 } from "@/lib/moeda";
-import { lerNumero } from "@/lib/importar-cronograma";
+import {
+  lerCampo,
+  type Alteracao,
+  type CampoEditavel,
+  type Pendentes,
+} from "@/lib/orcamento-planilha";
 import { atividade } from "@/lib/sequenciamento";
 
 type Coluna = "custoUnit" | "precoUnit" | "percentual" | "atividade";
@@ -45,7 +50,8 @@ export function PlanilhaOrcamento({
   editavel,
   selecionado,
   onSelecionar,
-  onQuantidade,
+  onEditar,
+  pendentes,
   etapaInicial,
   marcados,
 }: {
@@ -56,7 +62,9 @@ export function PlanilhaOrcamento({
   marcados?: ReadonlySet<string> | undefined;
   selecionado: string | null;
   onSelecionar: (id: string | null) => void;
-  onQuantidade: (id: string, q: number) => void;
+  // edição direta na célula (fica pendente até "Salvar planilha")
+  onEditar: (id: string, campos: Alteracao) => void;
+  pendentes?: Pendentes | undefined;
   etapaInicial?: string | undefined;
 }) {
   const [recolhidas, setRecolhidas] = useState<Set<string>>(new Set());
@@ -211,7 +219,8 @@ export function PlanilhaOrcamento({
             recolhidas={recolhidasEfetivas}
             onAlternar={alternar}
             onSelecionar={onSelecionar}
-            onQuantidade={onQuantidade}
+            onEditar={onEditar}
+            pendentes={pendentes}
             filtrando={filtrando}
           />
           <ListaCelular
@@ -223,6 +232,8 @@ export function PlanilhaOrcamento({
             marcados={marcados}
             editavel={editavel}
             onSelecionar={onSelecionar}
+            onEditar={onEditar}
+            pendentes={pendentes}
             mostrarTodas={!buscando && etapas.length > 0}
             onTodas={todas}
           />
@@ -244,7 +255,8 @@ function TabelaComputador({
   recolhidas,
   onAlternar,
   onSelecionar,
-  onQuantidade,
+  onEditar,
+  pendentes,
   filtrando,
 }: {
   linhas: No[];
@@ -256,16 +268,20 @@ function TabelaComputador({
   recolhidas: Set<string>;
   onAlternar: (id: string) => void;
   onSelecionar: (id: string | null) => void;
-  onQuantidade: (id: string, q: number) => void;
+  onEditar: (id: string, campos: Alteracao) => void;
+  pendentes?: Pendentes | undefined;
   filtrando: boolean;
 }) {
-  const ver = (c: Coluna) => colunas.has(c);
+  // edição direta: o custo unitário fica sempre à vista para poder ser digitado
+  const ver = (c: Coluna) => colunas.has(c) || (c === "custoUnit" && editavel);
+  const celulas = editavel && !marcados;
+  const mudou = (id: string, c: CampoEditavel) => pendentes?.get(id)?.[c] !== undefined;
   const cab: Cab[] = [
-    { t: "Código", w: 88, c: "" },
-    { t: "Fonte", w: 76, c: "" },
-    { t: "Un.", w: 52, c: "" },
+    { t: "Código", w: celulas ? 100 : 88, c: "" },
+    { t: "Fonte", w: celulas ? 96 : 76, c: "" },
+    { t: "Un.", w: celulas ? 64 : 52, c: "" },
     { t: "Qtd.", w: 108, c: "text-right" },
-    ...(ver("custoUnit") ? [{ t: "Custo unit.", w: 104, c: "text-right" }] : []),
+    ...(ver("custoUnit") ? [{ t: "Custo unit.", w: celulas ? 116 : 104, c: "text-right" }] : []),
     { t: "Custo total", w: 120, c: "text-right" },
     ...(ver("precoUnit") ? [{ t: "Preço unit. c/ BDI", w: 112, c: "text-right" }] : []),
     { t: "Preço total", w: 128, c: "text-right" },
@@ -374,24 +390,81 @@ function TabelaComputador({
                         <span className="w-2 shrink-0" />
                       )}
                       <span className="w-12 shrink-0 tabular-nums">{n.numero}</span>
-                      <span className="min-w-0">{n.item.descricao}</span>
+                      {celulas ? (
+                        <CampoCelula
+                          campo="descricao"
+                          valor={n.item.descricao}
+                          rotulo={`Descrição de ${n.numero}`}
+                          alterado={mudou(n.item.id, "descricao")}
+                          onSalvar={(v) => onEditar(n.item.id, { descricao: String(v) })}
+                          className={`min-w-0 flex-1 text-left ${etapa ? "font-extrabold" : ""}`}
+                        />
+                      ) : (
+                        <span className="min-w-0">{n.item.descricao}</span>
+                      )}
                     </span>
                   </td>
-                  <td className={`${td} ${fundo} font-mono text-xs`}>
-                    {etapa ? "" : n.item.codigo}
+                  <td className={`${td} ${fundo} font-mono text-xs ${celulas ? "px-1 py-1" : ""}`}>
+                    {etapa ? (
+                      ""
+                    ) : celulas ? (
+                      <CampoCelula
+                        campo="codigo"
+                        valor={n.item.codigo}
+                        rotulo={`Código do item ${n.numero}`}
+                        alterado={mudou(n.item.id, "codigo")}
+                        onSalvar={(v) => onEditar(n.item.id, { codigo: String(v) })}
+                        className="text-left font-mono text-xs"
+                      />
+                    ) : (
+                      n.item.codigo
+                    )}
                   </td>
-                  <td className={`${td} ${fundo} text-xs`}>
-                    {etapa ? "" : ROTULO_FONTE[n.item.fonte as Fonte]}
+                  <td className={`${td} ${fundo} text-xs ${celulas ? "px-1 py-1" : ""}`}>
+                    {etapa ? (
+                      ""
+                    ) : celulas ? (
+                      <select
+                        className={`h-9 w-full rounded-lg border bg-obra-card px-1 text-xs ${mudou(n.item.id, "fonte") ? "border-obra-laranja bg-obra-bege" : "border-obra-borda-campo"}`}
+                        aria-label={`Fonte do item ${n.numero}`}
+                        value={n.item.fonte}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => onEditar(n.item.id, { fonte: e.target.value as Fonte })}
+                      >
+                        <option value="SINAPI">SINAPI</option>
+                        <option value="PROPRIO">Próprio</option>
+                        <option value="COTACAO">Cotação</option>
+                      </select>
+                    ) : (
+                      ROTULO_FONTE[n.item.fonte as Fonte]
+                    )}
                   </td>
-                  <td className={`${td} ${fundo}`}>{etapa ? "" : n.item.unidade}</td>
+                  <td className={`${td} ${fundo} ${celulas ? "px-1 py-1" : ""}`}>
+                    {etapa ? (
+                      ""
+                    ) : celulas ? (
+                      <CampoCelula
+                        campo="unidade"
+                        valor={n.item.unidade}
+                        rotulo={`Unidade do item ${n.numero}`}
+                        alterado={mudou(n.item.id, "unidade")}
+                        onSalvar={(v) => onEditar(n.item.id, { unidade: String(v) })}
+                        className="text-left"
+                      />
+                    ) : (
+                      n.item.unidade
+                    )}
+                  </td>
                   <td className={`${td} ${fundo} px-1 py-1 text-right`}>
                     {etapa ? (
                       ""
-                    ) : editavel ? (
-                      <CampoQuantidade
+                    ) : celulas ? (
+                      <CampoCelula
+                        campo="quantidade"
                         valor={Number(n.item.quantidade)}
                         rotulo={`Quantidade do item ${n.numero}`}
-                        onSalvar={(qv) => onQuantidade(n.item.id, qv)}
+                        alterado={mudou(n.item.id, "quantidade")}
+                        onSalvar={(v) => onEditar(n.item.id, { quantidade: Number(v) })}
                       />
                     ) : (
                       <span className="tabular-nums">
@@ -400,8 +473,22 @@ function TabelaComputador({
                     )}
                   </td>
                   {ver("custoUnit") && (
-                    <td className={`${td} ${fundo} text-right tabular-nums`}>
-                      {etapa ? "" : valor2(n.custoUnitario)}
+                    <td
+                      className={`${td} ${fundo} text-right tabular-nums ${celulas ? "px-1 py-1" : ""}`}
+                    >
+                      {etapa ? (
+                        ""
+                      ) : celulas ? (
+                        <CampoCelula
+                          campo="custo_unitario"
+                          valor={Number(n.item.custo_unitario)}
+                          rotulo={`Custo unitário do item ${n.numero}`}
+                          alterado={mudou(n.item.id, "custo_unitario")}
+                          onSalvar={(v) => onEditar(n.item.id, { custo_unitario: Number(v) })}
+                        />
+                      ) : (
+                        valor2(n.custoUnitario)
+                      )}
                     </td>
                   )}
                   <td className={`${td} ${fundo} text-right tabular-nums`}>
@@ -456,6 +543,8 @@ function ListaCelular({
   marcados,
   editavel,
   onSelecionar,
+  onEditar,
+  pendentes,
   mostrarTodas,
   onTodas,
 }: {
@@ -467,6 +556,8 @@ function ListaCelular({
   marcados?: ReadonlySet<string> | undefined;
   editavel: boolean;
   onSelecionar: (id: string | null) => void;
+  onEditar: (id: string, campos: Alteracao) => void;
+  pendentes?: Pendentes | undefined;
   mostrarTodas: boolean;
   onTodas: (abrir: boolean) => void;
 }) {
@@ -528,13 +619,18 @@ function ListaCelular({
         );
       }
       const sel = marcados ? marcados.has(n.item.id) : selecionado === n.item.id;
+      const celulas = editavel && !marcados;
+      const alt = pendentes?.get(n.item.id);
       return (
-        <li key={n.item.id}>
+        <li
+          key={n.item.id}
+          className={celulas ? `obra-card p-0 ${alt ? "ring-2 ring-obra-laranja/60" : ""}` : ""}
+        >
           <button
             type="button"
             aria-pressed={sel}
             onClick={() => onSelecionar(marcados || !sel ? n.item.id : null)}
-            className={`obra-card block w-full space-y-1.5 p-3 text-left ${sel ? "ring-2 ring-obra-laranja" : ""}`}
+            className={`${celulas ? "rounded-2xl" : "obra-card"} block w-full space-y-1.5 p-3 text-left ${sel ? "ring-2 ring-obra-laranja" : ""}`}
           >
             <span className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-obra-suave">
@@ -571,6 +667,32 @@ function ListaCelular({
               </span>
             </span>
           </button>
+          {celulas && (
+            <div className="grid grid-cols-2 gap-2 border-t border-obra-borda px-3 pt-2 pb-3">
+              <label className="block text-xs font-bold text-obra-suave">
+                Qtd. ({n.item.unidade || "un"})
+                <CampoCelula
+                  campo="quantidade"
+                  valor={Number(n.item.quantidade)}
+                  rotulo={`Quantidade do item ${n.numero}`}
+                  alterado={alt?.quantidade !== undefined}
+                  onSalvar={(v) => onEditar(n.item.id, { quantidade: Number(v) })}
+                  className="mt-1 h-11 text-base font-normal text-obra-grafite"
+                />
+              </label>
+              <label className="block text-xs font-bold text-obra-suave">
+                Custo unit. (R$)
+                <CampoCelula
+                  campo="custo_unitario"
+                  valor={Number(n.item.custo_unitario)}
+                  rotulo={`Custo unitário do item ${n.numero}`}
+                  alterado={alt?.custo_unitario !== undefined}
+                  onSalvar={(v) => onEditar(n.item.id, { custo_unitario: Number(v) })}
+                  className="mt-1 h-11 text-base font-normal text-obra-grafite"
+                />
+              </label>
+            </div>
+          )}
         </li>
       );
     });
@@ -598,36 +720,47 @@ function ListaCelular({
   );
 }
 
-// Quantidade editada na própria linha (aceita 1.234,5678 ou 1234.5678; até 7 casas).
-function CampoQuantidade({
+// Célula editada na própria linha: confirma ao sair do campo ou com Enter; Esc volta ao valor.
+// Números aceitam 1.234,56 ou 1234.56 (quantidade até 7 casas; custo arredondado a centavos).
+function CampoCelula({
+  campo,
   valor,
   rotulo,
+  alterado,
   onSalvar,
+  className = "",
 }: {
-  valor: number;
+  campo: CampoEditavel;
+  valor: string | number;
   rotulo: string;
-  onSalvar: (q: number) => void;
+  alterado?: boolean;
+  onSalvar: (v: string | number) => void;
+  className?: string;
 }) {
-  const formatar = (v: number) => quantidade(v).replace(/\./g, "");
+  const numerico = campo === "quantidade" || campo === "custo_unitario";
+  const formatar = (v: string | number) =>
+    !numerico
+      ? String(v)
+      : campo === "quantidade"
+        ? quantidade(Number(v)).replace(/\./g, "")
+        : valor2(Number(v)).replace(/\./g, "");
   const [texto, setTexto] = useState(formatar(valor));
-  const [erro, setErro] = useState(false);
-  useEffect(() => setTexto(formatar(valor)), [valor]);
+  const [erro, setErro] = useState("");
+  useEffect(() => setTexto(formatar(valor)), [valor]); // eslint-disable-line react-hooks/exhaustive-deps
   const salvar = () => {
-    const n = lerNumero(texto);
-    if (n === null || Number.isNaN(n) || n < 0) {
-      setErro(true);
-      return;
-    }
-    setErro(false);
-    const qv = Math.round(n * 1e7) / 1e7; // até 7 casas
-    if (qv !== valor) onSalvar(qv);
+    const r = lerCampo(campo, texto);
+    if (!r.ok) return setErro(r.erro);
+    setErro("");
+    if (numerico ? Number(r.valor) !== Number(valor) : r.valor !== valor) onSalvar(r.valor);
+    else setTexto(formatar(valor));
   };
   return (
     <input
-      className={`h-9 w-full min-w-24 rounded-lg border bg-obra-card px-2 text-right text-sm tabular-nums ${erro ? "border-obra-nc" : "border-obra-borda-campo"}`}
-      inputMode="decimal"
+      className={`${/(^| )h-\d/.test(className) ? "" : "h-9 text-sm"} w-full rounded-lg border px-2 ${numerico ? "min-w-20 text-right tabular-nums" : ""} ${erro ? "border-obra-nc bg-obra-card" : alterado ? "border-obra-laranja bg-obra-bege" : "border-obra-borda-campo bg-obra-card"} ${className}`}
+      inputMode={numerico ? "decimal" : undefined}
       aria-label={rotulo}
-      aria-invalid={erro || undefined}
+      aria-invalid={!!erro || undefined}
+      title={erro || (alterado ? "Alterado — falta salvar a planilha" : undefined)}
       value={texto}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => setTexto(e.target.value)}
@@ -636,7 +769,7 @@ function CampoQuantidade({
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") {
           setTexto(formatar(valor));
-          setErro(false);
+          setErro("");
         }
       }}
     />
