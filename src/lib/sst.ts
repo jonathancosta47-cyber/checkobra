@@ -490,3 +490,118 @@ export function validadeSugerida(tipo: string, emissao: string | null): string |
   alvo.setUTCDate(Math.min(d, ultimo));
   return alvo.toISOString().slice(0, 10);
 }
+
+// ───────────── PT: modelos de pré-requisitos e de APR (editáveis na própria PT) ─────────────
+
+export const CHECKLIST_PT: Record<TipoPt, string[]> = {
+  altura: [
+    "Análise de risco feita e discutida com a equipe",
+    "Pontos de ancoragem / linha de vida inspecionados",
+    "Cintos tipo paraquedista e talabartes inspecionados",
+    "Área abaixo isolada e sinalizada",
+    "Condições do tempo adequadas (sem chuva forte ou vento)",
+    "Plano de resgate definido e equipe ciente",
+  ],
+  confinado: [
+    "Espaço identificado e PET (permissão de entrada) preenchida",
+    "Atmosfera medida (O₂, inflamáveis, tóxicos) dentro dos limites",
+    "Ventilação instalada e funcionando",
+    "Vigia designado do lado de fora",
+    "Equipamentos de resgate no local",
+    "Bloqueio de energias e fluidos feito",
+  ],
+  quente: [
+    "Área livre de materiais inflamáveis (raio de segurança)",
+    "Extintor adequado ao lado do serviço",
+    "Proteção contra fagulhas (mantas/anteparos)",
+    "Cilindros presos e com válvulas e mangueiras em bom estado",
+    "Vigia de incêndio durante e após o serviço",
+  ],
+  eletricidade: [
+    "Circuito desenergizado e bloqueado (cadeado e etiqueta)",
+    "Ausência de tensão testada",
+    "Aterramento temporário instalado quando necessário",
+    "Ferramentas isoladas e EPIs para eletricidade",
+    "Trabalhadores autorizados (NR-10)",
+  ],
+  icamento: [
+    "Plano de içamento / rigging para a carga",
+    "Capacidade do equipamento e dos acessórios conferida",
+    "Cintas, cabos e ganchos inspecionados",
+    "Área de giro isolada; ninguém sob a carga",
+    "Sinaleiro definido e comunicação combinada",
+    "Vento dentro do limite do equipamento",
+  ],
+};
+
+export interface EtapaApr {
+  etapa: string;
+  riscos: string;
+  medidas: string;
+}
+export const APR_PT: Record<TipoPt, EtapaApr[]> = {
+  altura: [
+    {
+      etapa: "Acesso ao local",
+      riscos: "Queda de pessoa",
+      medidas: "Escada/andaime adequado; ancorar antes de sair da área protegida",
+    },
+    {
+      etapa: "Execução do serviço",
+      riscos: "Queda de pessoa e de materiais",
+      medidas: "Cinto ancorado o tempo todo; ferramentas amarradas; área abaixo isolada",
+    },
+  ],
+  confinado: [
+    {
+      etapa: "Entrada",
+      riscos: "Atmosfera perigosa, asfixia",
+      medidas: "Medição contínua; ventilação; vigia; resgate pronto",
+    },
+    {
+      etapa: "Execução",
+      riscos: "Intoxicação, soterramento",
+      medidas: "Rodízio; comunicação constante com o vigia",
+    },
+  ],
+  quente: [
+    { etapa: "Preparação", riscos: "Incêndio", medidas: "Retirar inflamáveis; extintor; mantas" },
+    {
+      etapa: "Solda/corte",
+      riscos: "Queimadura, radiação, fumos",
+      medidas: "Máscara de solda, luvas, avental; ventilação",
+    },
+  ],
+  eletricidade: [
+    {
+      etapa: "Desenergização",
+      riscos: "Choque elétrico",
+      medidas: "Seccionar, bloquear, testar ausência de tensão",
+    },
+    {
+      etapa: "Execução",
+      riscos: "Choque, arco elétrico",
+      medidas: "Ferramentas isoladas; EPI adequado; sinalização",
+    },
+  ],
+  icamento: [
+    {
+      etapa: "Amarração",
+      riscos: "Queda da carga",
+      medidas: "Acessórios inspecionados; amarração conferida",
+    },
+    {
+      etapa: "Içamento",
+      riscos: "Atingimento por carga, tombamento",
+      medidas: "Área isolada; sinaleiro; limite de vento",
+    },
+  ],
+};
+
+// Situação da PT agora: vigente (emitida e dentro do turno) ou vencida (emitida e passou do fim).
+export function situacaoPt(p: { status: string; inicio: string; fim: string }, agora: string) {
+  if (p.status !== "emitida") return p.status;
+  if (agora > p.fim) return "vencida";
+  if (agora < p.inicio) return "agendada";
+  return "vigente";
+}

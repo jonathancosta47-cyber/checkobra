@@ -713,3 +713,75 @@ export async function respostasDaObra(empreendimentoId: string, desde: string | 
     })),
   );
 }
+
+// ───────────── permissão de trabalho ─────────────
+
+export type PtRow = Tabelas["sst_pts"]["Row"];
+export interface Pt extends PtRow {
+  equipe: { trabalhador_id: string; papel: string }[];
+}
+export async function listarPts(empreendimentoId: string): Promise<Pt[]> {
+  const { data, error } = await supabase
+    .from("sst_pts")
+    .select("*, sst_pt_equipe(trabalhador_id, papel)")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("inicio", { ascending: false })
+    .limit(300);
+  falhou(error);
+  return (data ?? []).map(({ sst_pt_equipe, ...p }) => ({ ...p, equipe: sst_pt_equipe ?? [] }));
+}
+export type DadosPt = Pick<
+  PtRow,
+  "tipo" | "local_texto" | "servico" | "empreiteiro_id" | "inicio" | "fim" | "apr" | "checklist"
+>;
+export async function salvarPt(
+  id: string | null,
+  empreendimentoId: string,
+  d: DadosPt,
+): Promise<string> {
+  const r = id
+    ? await supabase.from("sst_pts").update(d).eq("id", id).select("id").single()
+    : await supabase
+        .from("sst_pts")
+        .insert({ ...d, empreendimento_id: empreendimentoId })
+        .select("id")
+        .single();
+  if (r.error)
+    throw new Error(
+      /sst_pts_check|fim > inicio/i.test(r.error.message)
+        ? "O fim da PT precisa ser depois do início e em até 24 horas (um turno)."
+        : r.error.message,
+    );
+  return r.data!.id;
+}
+// Troca a equipe (só em rascunho). O banco recusa quem não está apto ou sem o treinamento do tipo.
+export async function definirEquipePt(ptId: string, ids: string[]) {
+  const { data: atuais, error } = await supabase
+    .from("sst_pt_equipe")
+    .select("trabalhador_id")
+    .eq("pt_id", ptId);
+  falhou(error);
+  const tem = new Set((atuais ?? []).map((x) => x.trabalhador_id));
+  const sair = [...tem].filter((x) => !ids.includes(x));
+  if (sair.length) {
+    const { error: e1 } = await supabase
+      .from("sst_pt_equipe")
+      .delete()
+      .eq("pt_id", ptId)
+      .in("trabalhador_id", sair);
+    falhou(e1);
+  }
+  for (const t of ids.filter((x) => !tem.has(x))) {
+    const { error: e2 } = await supabase
+      .from("sst_pt_equipe")
+      .insert({ pt_id: ptId, trabalhador_id: t });
+    falhou(e2);
+  }
+}
+export async function mudarPt(
+  id: string,
+  campos: Partial<Pick<PtRow, "status" | "assinaturas" | "encerramento" | "motivo_cancelamento">>,
+) {
+  const { error } = await supabase.from("sst_pts").update(campos).eq("id", id);
+  falhou(error);
+}

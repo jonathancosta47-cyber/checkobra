@@ -22,6 +22,9 @@ import {
   validarEquipePt,
   vencimento,
   acaoAtrasada,
+  APR_PT,
+  CHECKLIST_PT,
+  situacaoPt,
   validadeSugerida,
   type DocTrab,
 } from "@/lib/sst";
@@ -236,5 +239,19 @@ describe("validade sugerida", () => {
     expect(validadeSugerida("nr33", "2025-02-28")).toBe("2026-02-28");
     expect(validadeSugerida("aso_periodico", "2027-02-29")).toBeNull();
     expect(validadeSugerida("nr06", "2026-01-10")).toBeNull();
+  });
+});
+
+describe("PT: situação no turno e modelos", () => {
+  it("vigente, agendada e vencida só para emitida", () => {
+    const p = { status: "emitida", inicio: "2026-12-13T07:00:00Z", fim: "2026-12-13T17:00:00Z" };
+    expect(situacaoPt(p, "2026-12-13T10:00:00Z")).toBe("vigente");
+    expect(situacaoPt(p, "2026-12-13T06:00:00Z")).toBe("agendada");
+    expect(situacaoPt(p, "2026-12-13T18:00:00Z")).toBe("vencida");
+    expect(situacaoPt({ ...p, status: "encerrada" }, "2026-12-13T18:00:00Z")).toBe("encerrada");
+    for (const t of ["altura", "confinado", "quente", "eletricidade", "icamento"] as const) {
+      expect(CHECKLIST_PT[t].length).toBeGreaterThan(3);
+      expect(APR_PT[t].length).toBeGreaterThan(0);
+    }
   });
 });
