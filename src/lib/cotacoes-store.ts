@@ -629,9 +629,9 @@ export async function emitir(
   ordens: { id: string; numero: number }[];
   contratos: { id: string; numero: string }[];
 }> {
-  const { data, error } = await supabase.rpc("sup_emitir", {
-    p_pedido: pedidoId,
-    p_unitarios: unitarios as unknown as NonNullable<Fn["sup_emitir"]["Args"]["p_unitarios"]>,
+  const { data, error } = await supabase.rpc("sup_gerar_pedidos", {
+    p_cotacao: pedidoId,
+    p_unitarios: unitarios as unknown as NonNullable<Fn["sup_gerar_pedidos"]["Args"]["p_unitarios"]>,
   });
   falhou(error);
   return data as unknown as {

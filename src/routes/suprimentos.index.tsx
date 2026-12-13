@@ -104,7 +104,7 @@ function TelaSuprimentos() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { liberado } = useAssinatura();
   const comEstoque = liberado("estoque");
-  const comCotacoes = liberado("cotacoes");
+  const comCotacoes = liberado("suprimentos_cotacoes");
   const abas =
     comEstoque || comCotacoes ? (
       <Pilulas
