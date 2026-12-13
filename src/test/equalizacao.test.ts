@@ -8,6 +8,7 @@ import {
   faltamPropostas,
   foraDaCurva,
   formatarDocumento,
+  itemDeReferencia,
   menorGlobal,
   menorPorItem,
   nivelAprovacao,
@@ -254,5 +255,69 @@ describe("CPF/CNPJ", () => {
     expect(documentoValido("529.982.247-25")).toBe(true);
     expect(documentoValido("111.111.111-11")).toBe(false);
     expect(formatarDocumento("11222333000181")).toBe("11.222.333/0001-81");
+  });
+});
+
+describe("referência pelo orçamento vigente", () => {
+  const orc = [
+    {
+      id: "o1",
+      empreendimento_id: "O1",
+      codigo: "1379",
+      descricao: "Cimento CP-II",
+      unidade: "kg",
+      custo_unitario: 0.8,
+      codigo_sequencia: "",
+    },
+    {
+      id: "o2",
+      empreendimento_id: "O1",
+      codigo: "",
+      descricao: "Assentamento de porcelanato",
+      unidade: "m²",
+      custo_unitario: 30,
+      codigo_sequencia: "PISO",
+    },
+    {
+      id: "o3",
+      empreendimento_id: "O2",
+      codigo: "1379",
+      descricao: "Cimento",
+      unidade: "kg",
+      custo_unitario: 0.9,
+      codigo_sequencia: "",
+    },
+  ];
+  const base = {
+    empreendimento_id: "O1",
+    insumo_codigo: "",
+    descricao: "",
+    unidade: "",
+    codigo_sequencia: "",
+    tipo_linha: "material" as const,
+  };
+  it("pelo código do insumo, na mesma obra", () => {
+    expect(itemDeReferencia({ ...base, insumo_codigo: "1379", descricao: "x" }, orc)?.id).toBe(
+      "o1",
+    );
+    expect(
+      itemDeReferencia({ ...base, empreendimento_id: "O2", insumo_codigo: "1379" }, orc)?.id,
+    ).toBe("o3");
+  });
+  it("pela descrição ou, na mão de obra, pelo serviço e unidade", () => {
+    expect(itemDeReferencia({ ...base, descricao: "cimento cp-ii" }, orc)?.id).toBe("o1");
+    expect(
+      itemDeReferencia(
+        {
+          ...base,
+          tipo_linha: "mao_de_obra",
+          descricao: "Assentar piso",
+          unidade: "m2".replace("2", "²"),
+          codigo_sequencia: "PISO",
+        },
+        orc,
+      )?.id,
+    ).toBe("o2");
+    expect(itemDeReferencia({ ...base, descricao: "Brita" }, orc)).toBeNull();
   });
 });

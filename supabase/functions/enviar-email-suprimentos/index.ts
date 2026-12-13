@@ -4,11 +4,13 @@
 //   POST { tipo: "demanda", demanda_id, responsavel_id?, destinatarios_ids?, emails?, mensagem? }
 //   POST { tipo: "status", demanda_id, evento: "pedido_emitido" | "entregue" }  (aviso ao solicitante)
 //   POST { tipo: "diario" } com o cabeçalho x-cron-secret                      (pg_cron, 7h)
+//   POST { tipo: "convite", proposta_id, mensagem? }  (link da proposta ao fornecedor; suprimentos/admin)
 // Secrets: RESEND_API_KEY, EMAIL_REMETENTE, APP_URL (opcional) e SUP_CRON_SECRET. As chamadas da
 // tela usam a sessão de quem clicou (a função confere se a pessoa vê a demanda); verify_jwt fica
 // desligado no config.toml porque o cron entra com o segredo próprio.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
+  montarEmailConvite,
   montarEmailDemanda,
   montarEmailDiario,
   montarEmailStatus,
@@ -265,6 +267,104 @@ Deno.serve(async (req) => {
   if (!usuario) return json({ erro: "Faça login de novo." }, 401);
   if (tipo === "config")
     return json({ configurado: configurado(), mensagem: configurado() ? "" : NAO_CONFIGURADO });
+
+  // ── convite de cotação: e-mail ao fornecedor com o link da proposta ──
+  if (tipo === "convite") {
+    // RLS: só suprimentos/admin da empresa leem os links; o link é o ativo do banco (não o da tela)
+    const propostaId = String(corpo["proposta_id"] ?? "");
+    const { data: link } = await usuario.cliente
+      .from("sup_cotacao_links")
+      .select("token, expira_em, empresa_id")
+      .eq("proposta_id", propostaId)
+      .eq("revogado", false)
+      .gt("expira_em", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!link) return json({ erro: "Gere o link da proposta antes de enviar o convite." }, 404);
+    const { data: p } = await admin
+      .from("sup_propostas")
+      .select(
+        "id, pedido_id, fornecedores(razao_social, nome_fantasia, email), sup_pedidos(numero, titulo, prazo_propostas, empresa_id)",
+      )
+      .eq("id", propostaId)
+      .maybeSingle();
+    const forn = (p?.fornecedores ?? null) as {
+      razao_social: string;
+      nome_fantasia: string;
+      email: string;
+    } | null;
+    const ped = (p?.sup_pedidos ?? null) as {
+      numero: number;
+      titulo: string;
+      prazo_propostas: string | null;
+      empresa_id: string;
+    } | null;
+    if (!p || !forn || !ped || ped.empresa_id !== link.empresa_id)
+      return json({ erro: "Proposta não encontrada." }, 404);
+    const para = normalizarEmails(forn.email ?? "");
+    if (!para.validos.length)
+      return json({ erro: "O fornecedor não tem e-mail válido no cadastro." }, 400);
+    const [{ data: emp }, { data: itens }, { data: cfg2 }] = await Promise.all([
+      admin.from("empresas").select("nome").eq("id", ped.empresa_id).maybeSingle(),
+      admin
+        .from("sup_pedido_itens")
+        .select("descricao, unidade, quantidade, especificacao, ordem, empreendimentos(nome)")
+        .eq("pedido_id", p.pedido_id)
+        .order("ordem"),
+      admin.from("sup_config").select("email_setor").eq("empresa_id", ped.empresa_id).maybeSingle(),
+    ]);
+    const obras = [
+      ...new Set(
+        (itens ?? []).map(
+          (i: Record<string, unknown>) =>
+            (i["empreendimentos"] as { nome: string } | null)?.nome ?? "",
+        ),
+      ),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const e = montarEmailConvite({
+      empresa: (emp as { nome: string } | null)?.nome ?? "",
+      fornecedor: forn.nome_fantasia || forn.razao_social,
+      pedidoNumero: ped.numero,
+      titulo: ped.titulo,
+      obras,
+      prazoPropostas: ped.prazo_propostas,
+      expiraEm: String(link.expira_em).slice(0, 10),
+      link: `${APP_URL}/proposta/${link.token}`,
+      mensagem: String(corpo["mensagem"] ?? "").slice(0, 2000),
+      itens: (itens ?? []).map((i: Record<string, unknown>) => ({
+        descricao: String(i["descricao"] ?? ""),
+        unidade: String(i["unidade"] ?? ""),
+        quantidade: Number(i["quantidade"] ?? 0),
+        especificacao: String(i["especificacao"] ?? ""),
+      })),
+    });
+    const copia = cfg2?.email_setor ? [cfg2.email_setor] : [];
+    const r = await enviarResend(para.validos, copia, e);
+    await registrar(admin, {
+      empresa_id: ped.empresa_id,
+      demanda_id: null,
+      tipo: "manual",
+      destinatarios: [...para.validos, ...copia],
+      assunto: e.assunto,
+      ok: r.ok,
+      erro: r.erro,
+      enviado_por: usuario.id,
+    });
+    if (r.ok)
+      await admin.from("sup_pedido_historico").insert({
+        empresa_id: ped.empresa_id,
+        pedido_id: p.pedido_id,
+        evento: "Convite enviado por e-mail",
+        detalhe: `${forn.nome_fantasia || forn.razao_social} (${para.validos.join(", ")})`,
+        usuario_id: usuario.id,
+      });
+    return r.ok
+      ? json({ ok: true, para: para.validos })
+      : json({ erro: r.erro, configurado: configurado() }, configurado() ? 502 : 503);
+  }
 
   const demandaId = String(corpo["demanda_id"] ?? "");
   const d = await lerDemanda(usuario.cliente, demandaId); // RLS: só quem vê a demanda

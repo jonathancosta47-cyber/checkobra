@@ -477,3 +477,43 @@ export const formatarDocumento = (doc: string | null | undefined) => {
   if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
   return doc ?? "";
 };
+
+// ───────────── preço de referência (orçamento vigente) ─────────────
+
+export interface ItemOrcamentoReferencia {
+  id: string;
+  empreendimento_id: string;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  custo_unitario: number;
+  codigo_sequencia: string;
+}
+
+// Item do orçamento vigente da mesma obra que corresponde à linha do pedido: pelo código do insumo,
+// pela descrição igual ou (mão de obra) pelo serviço do sequenciamento com a mesma unidade.
+export function itemDeReferencia(
+  linha: Pick<
+    ItemConsolidado,
+    | "empreendimento_id"
+    | "insumo_codigo"
+    | "descricao"
+    | "unidade"
+    | "codigo_sequencia"
+    | "tipo_linha"
+  >,
+  orcamento: ItemOrcamentoReferencia[],
+): ItemOrcamentoReferencia | null {
+  const da = orcamento.filter((o) => o.empreendimento_id === linha.empreendimento_id);
+  const un = chaveTexto(linha.unidade);
+  return (
+    (linha.insumo_codigo && da.find((o) => o.codigo && o.codigo === linha.insumo_codigo)) ||
+    da.find((o) => chaveTexto(o.descricao) === chaveTexto(linha.descricao)) ||
+    (linha.tipo_linha === "mao_de_obra" && linha.codigo_sequencia
+      ? da.find(
+          (o) => o.codigo_sequencia === linha.codigo_sequencia && chaveTexto(o.unidade) === un,
+        )
+      : undefined) ||
+    null
+  );
+}

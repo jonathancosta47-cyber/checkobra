@@ -302,3 +302,31 @@ export function normalizarEmails(texto: string) {
   const invalidos = todos.filter((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
   return { validos, invalidos };
 }
+
+// ───────────── convite de cotação (fornecedor) ─────────────
+
+export interface ConviteEmail {
+  empresa: string;
+  fornecedor: string;
+  pedidoNumero: number;
+  titulo: string;
+  obras: string;
+  prazoPropostas: string | null;
+  expiraEm: string; // AAAA-MM-DD
+  link: string;
+  mensagem?: string;
+  itens: ItemEmail[];
+}
+
+export function montarEmailConvite(c: ConviteEmail): EmailMontado {
+  const pc = `PC-${String(c.pedidoNumero).padStart(4, "0")}`;
+  const assunto = `Pedido de cotação ${pc} · ${c.titulo} — ${c.empresa}`;
+  const msg = c.mensagem?.trim()
+    ? `<p style="margin:0 0 12px">${esc(c.mensagem.trim()).replace(/\n/g, "<br>")}</p>`
+    : "";
+  const html = moldura(
+    `<h2 style="margin:0 0 4px">Pedido de cotação</h2><p style="margin:0 0 12px;color:#52606d">${esc(c.empresa)} · ${pc} · ${esc(c.titulo)}</p><p style="margin:0 0 12px">Olá, ${esc(c.fornecedor)}! Pedimos sua proposta para os itens abaixo${c.obras ? ` (obra: ${esc(c.obras)})` : ""}.${c.prazoPropostas ? ` Envie até <strong>${esc(dataBr(c.prazoPropostas))}</strong>.` : ""}</p>${msg}${tabelaItens(c.itens)}<p style="margin-top:20px"><a href="${esc(c.link)}" style="${ESTILO.botao}">Preencher a proposta</a></p><p style="color:#52606d;font-size:12px">Não precisa de cadastro. O link vale até ${esc(dataBr(c.expiraEm))} e é só seu: não encaminhe.</p>`,
+  );
+  const texto = `Pedido de cotação ${pc} — ${c.titulo} (${c.empresa})\nPreencha sua proposta: ${c.link}\nVálido até ${dataBr(c.expiraEm)}.`;
+  return { assunto, html, texto };
+}

@@ -72,6 +72,7 @@ import { Route as ProjetosIndexRouteImport } from './routes/projetos.index'
 import { Route as ProjetosQuadroIdRouteImport } from './routes/projetos.$quadroId'
 import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disciplinas'
 import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes'
+import { Route as PropostaTokenRouteImport } from './routes/proposta.$token'
 import { Route as QualidadeIndexRouteImport } from './routes/qualidade.index'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
@@ -414,6 +415,11 @@ const ProjetosRevisoesRoute = ProjetosRevisoesRouteImport.update({
   path: '/projetos/revisoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PropostaTokenRoute = PropostaTokenRouteImport.update({
+  id: '/proposta/$token',
+  path: '/proposta/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QualidadeIndexRoute = QualidadeIndexRouteImport.update({
   id: '/qualidade/',
   path: '/qualidade/',
@@ -587,6 +593,7 @@ export interface FileRoutesByFullPath {
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
+  '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
@@ -674,6 +681,7 @@ export interface FileRoutesByTo {
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
+  '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
@@ -762,6 +770,7 @@ export interface FileRoutesById {
   '/projetos/$quadroId': typeof ProjetosQuadroIdRoute
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
+  '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
@@ -851,6 +860,7 @@ export interface FileRouteTypes {
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
+    | '/proposta/$token'
     | '/sequenciamento/$codigo'
     | '/tv/$token'
     | '/vistorias/$id'
@@ -938,6 +948,7 @@ export interface FileRouteTypes {
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
+    | '/proposta/$token'
     | '/sequenciamento/$codigo'
     | '/tv/$token'
     | '/vistorias/$id'
@@ -1025,6 +1036,7 @@ export interface FileRouteTypes {
     | '/projetos/$quadroId'
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
+    | '/proposta/$token'
     | '/sequenciamento/$codigo'
     | '/tv/$token'
     | '/vistorias/$id'
@@ -1113,6 +1125,7 @@ export interface RootRouteChildren {
   ProjetosQuadroIdRoute: typeof ProjetosQuadroIdRoute
   ProjetosDisciplinasRoute: typeof ProjetosDisciplinasRoute
   ProjetosRevisoesRoute: typeof ProjetosRevisoesRoute
+  PropostaTokenRoute: typeof PropostaTokenRoute
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
   TvTokenRoute: typeof TvTokenRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
@@ -1591,6 +1604,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjetosRevisoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/proposta/$token': {
+      id: '/proposta/$token'
+      path: '/proposta/$token'
+      fullPath: '/proposta/$token'
+      preLoaderRoute: typeof PropostaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qualidade/': {
       id: '/qualidade/'
       path: '/qualidade'
@@ -1801,6 +1821,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjetosQuadroIdRoute: ProjetosQuadroIdRoute,
   ProjetosDisciplinasRoute: ProjetosDisciplinasRoute,
   ProjetosRevisoesRoute: ProjetosRevisoesRoute,
+  PropostaTokenRoute: PropostaTokenRoute,
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
   TvTokenRoute: TvTokenRoute,
   VistoriasIdRoute: VistoriasIdRoute,

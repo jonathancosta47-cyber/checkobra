@@ -12,6 +12,7 @@ import { CartaoSup, SeloSituacao, type ContextoSup } from "@/components/suprimen
 import { NovaDemanda } from "@/components/suprimentos/NovaDemanda";
 import { DetalheDemanda } from "@/components/suprimentos/DetalheDemanda";
 import { AbaEstoque, type SecaoEstoque } from "@/components/estoque/AbaEstoque";
+import { AbaCotacoes, type SecaoCotacoes } from "@/components/cotacoes/AbaCotacoes";
 import { alertasEstoque } from "@/lib/estoque-store";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { gerencia } from "@/lib/fvs-db";
@@ -70,15 +71,19 @@ export const Route = createFileRoute("/suprimentos/")({
     nova?: boolean | undefined;
     tarefa?: string | undefined;
     visao?: Visao | undefined;
-    aba?: "estoque" | undefined;
+    aba?: "estoque" | "cotacoes" | undefined;
     secao?: SecaoEstoque | undefined;
     item?: string | undefined;
+    cot?: SecaoCotacoes | undefined;
+    pedido?: string | undefined;
   } => ({
     ...(typeof s["demanda"] === "string" ? { demanda: s["demanda"] } : {}),
     ...(s["nova"] === true || s["nova"] === "1" || s["nova"] === 1 ? { nova: true } : {}),
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
     ...(s["visao"] === "lista" || s["visao"] === "calendario" ? { visao: s["visao"] } : {}),
-    ...(s["aba"] === "estoque" ? { aba: "estoque" as const } : {}),
+    ...(s["aba"] === "estoque" || s["aba"] === "cotacoes" ? { aba: s["aba"] } : {}),
+    ...(s["cot"] === "requisicoes" || s["cot"] === "fornecedores" ? { cot: s["cot"] } : {}),
+    ...(typeof s["pedido"] === "string" ? { pedido: s["pedido"] } : {}),
     ...(SECOES.includes(s["secao"] as SecaoEstoque) ? { secao: s["secao"] as SecaoEstoque } : {}),
     ...(typeof s["item"] === "string" ? { item: s["item"] } : {}),
   }),
@@ -87,7 +92,7 @@ export const Route = createFileRoute("/suprimentos/")({
       { title: "Gestão de Suprimentos — CheckObra" },
       {
         name: "description",
-        content: "Demandas de compra da obra, lead time, pedidos e estoque.",
+        content: "Demandas de compra da obra, lead time, pedidos, estoque e cotações.",
       },
     ],
   }),
@@ -95,25 +100,53 @@ export const Route = createFileRoute("/suprimentos/")({
 });
 
 function TelaSuprimentos() {
-  const { aba, secao = "saldo", item } = Route.useSearch();
+  const { aba, secao = "saldo", item, cot = "pedidos", pedido } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { liberado } = useAssinatura();
   const comEstoque = liberado("estoque");
-  const abas = comEstoque ? (
-    <Pilulas
-      label="Gestão de Suprimentos"
-      opcoes={[
-        { v: "demandas" as const, l: "Demandas" },
-        { v: "estoque" as const, l: "Estoque" },
-      ]}
-      valor={aba === "estoque" ? "estoque" : "demandas"}
-      onChange={(v) =>
-        void navigate({
-          search: () => (v === "estoque" ? { aba: "estoque" as const } : {}),
-        })
-      }
-    />
-  ) : null;
+  const comCotacoes = liberado("cotacoes");
+  const abas =
+    comEstoque || comCotacoes ? (
+      <Pilulas
+        label="Gestão de Suprimentos"
+        opcoes={[
+          { v: "demandas" as const, l: "Demandas" },
+          ...(comEstoque ? [{ v: "estoque" as const, l: "Estoque" }] : []),
+          ...(comCotacoes ? [{ v: "cotacoes" as const, l: "Cotações" }] : []),
+        ]}
+        valor={aba ?? "demandas"}
+        onChange={(v) =>
+          void navigate({
+            search: () => (v === "demandas" ? {} : { aba: v }),
+          })
+        }
+      />
+    ) : null;
+  if (aba === "cotacoes" && comCotacoes)
+    return (
+      <main className="mx-auto w-full max-w-[100rem] px-4 pb-6">
+        <div className="relative z-10 -mt-7 space-y-3">
+          <div className="obra-card p-3">{abas}</div>
+          <AbaCotacoes
+            secao={cot}
+            pedido={pedido ?? null}
+            onNavegar={(n) =>
+              void navigate({
+                search: (s) => {
+                  const secaoNova = n.secao ?? s.cot ?? "pedidos";
+                  const pedidoNovo = n.pedido === undefined ? s.pedido : n.pedido;
+                  return {
+                    aba: "cotacoes" as const,
+                    ...(secaoNova !== "pedidos" ? { cot: secaoNova } : {}),
+                    ...(pedidoNovo ? { pedido: pedidoNovo } : {}),
+                  };
+                },
+              })
+            }
+          />
+        </div>
+      </main>
+    );
   if (aba === "estoque" && comEstoque)
     return (
       <main className="mx-auto w-full max-w-5xl px-4 pb-6">

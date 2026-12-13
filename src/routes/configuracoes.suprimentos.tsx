@@ -145,6 +145,73 @@ function TelaConfigSup() {
       </section>
 
       <section className="obra-card space-y-3 p-4">
+        <h2 className="font-extrabold text-obra-grafite">Cotações: alçadas de aprovação</h2>
+        <p className="text-sm text-obra-suave">
+          Quem aprova a equalização pelo valor da compra. Acima do limite do engenheiro, e nas
+          exceções aos 3 fornecedores, aprova o admin da empresa.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <label className="obra-label">
+            Comprador (suprimentos) até R$
+            <input
+              className="obra-input mt-1"
+              inputMode="numeric"
+              disabled={!pode}
+              value={cfg.alcada_comprador}
+              onChange={(e) =>
+                setCfg({ ...cfg, alcada_comprador: Number(e.target.value.replace(/\D/g, "") || 0) })
+              }
+              onBlur={() =>
+                void salvarCfg({
+                  alcada_comprador: Math.min(cfg.alcada_comprador, cfg.alcada_engenheiro),
+                })
+              }
+            />
+          </label>
+          <label className="obra-label">
+            Engenheiro da obra até R$
+            <input
+              className="obra-input mt-1"
+              inputMode="numeric"
+              disabled={!pode}
+              value={cfg.alcada_engenheiro}
+              onChange={(e) =>
+                setCfg({
+                  ...cfg,
+                  alcada_engenheiro: Number(e.target.value.replace(/\D/g, "") || 0),
+                })
+              }
+              onBlur={() =>
+                void salvarCfg({
+                  alcada_engenheiro: Math.max(cfg.alcada_comprador, cfg.alcada_engenheiro),
+                })
+              }
+            />
+          </label>
+          <label className="obra-label">
+            Link do fornecedor vale (dias)
+            <input
+              className="obra-input mt-1"
+              inputMode="numeric"
+              disabled={!pode}
+              value={cfg.validade_link_dias}
+              onChange={(e) =>
+                setCfg({
+                  ...cfg,
+                  validade_link_dias: Number(e.target.value.replace(/\D/g, "") || 0),
+                })
+              }
+              onBlur={() =>
+                void salvarCfg({
+                  validade_link_dias: Math.min(90, Math.max(1, cfg.validade_link_dias)),
+                })
+              }
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="obra-card space-y-3 p-4">
         <h2 className="font-extrabold text-obra-grafite">Avisos por e-mail</h2>
         {(
           [

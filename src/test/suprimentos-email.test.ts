@@ -139,3 +139,26 @@ describe("avisos diários", () => {
     expect(linkDemanda("https://a.b///", "1 2")).toBe("https://a.b/suprimentos?demanda=1%202");
   });
 });
+
+describe("convite de cotação ao fornecedor", () => {
+  it("assunto com o pedido, link e validade; escapa o HTML", async () => {
+    const { montarEmailConvite } =
+      await import("../../supabase/functions/_shared/suprimentos-email");
+    const e = montarEmailConvite({
+      empresa: "Construtora X",
+      fornecedor: "Casa <do> Piso",
+      pedidoNumero: 7,
+      titulo: "Piso",
+      obras: "Residencial A",
+      prazoPropostas: "2026-12-20",
+      expiraEm: "2026-12-26",
+      link: "https://app/proposta/abc",
+      itens: [{ descricao: "Porcelanato", unidade: "m²", quantidade: 100 }],
+    });
+    expect(e.assunto).toBe("Pedido de cotação PC-0007 · Piso — Construtora X");
+    expect(e.html).toContain("https://app/proposta/abc");
+    expect(e.html).toContain("Casa &lt;do&gt; Piso");
+    expect(e.html).toContain("20/12/2026");
+    expect(e.texto).toContain("26/12/2026");
+  });
+});
