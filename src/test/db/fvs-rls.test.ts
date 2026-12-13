@@ -86,7 +86,9 @@ describe("estrutura", () => {
         and t.table_name not in ('empresas', 'delivery_inspections', 'super_admins', 'sinapi_referencias',
                                  'sinapi_insumos', 'sinapi_composicoes', 'sinapi_composicao_itens',
                                  'plataforma_admins', 'plataforma_config', 'modulos', 'planos', 'plano_modulos',
-                                 'seq_padrao_depende')
+                                 'seq_padrao_depende',
+                                 -- modelos base do SST (copiados para cada empresa por sst_preparar)
+                                 'sst_base_modelos', 'sst_base_requisitos', 'sst_base_temas')
         and not exists (select 1 from information_schema.columns c
                         where c.table_schema = 'public' and c.table_name = t.table_name and c.column_name = 'empresa_id')`);
     expect(rows).toEqual([]);
