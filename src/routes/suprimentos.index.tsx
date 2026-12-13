@@ -1,18 +1,19 @@
 // Gestão de Suprimentos: quadro Kanban único da empresa (a obra vê as demandas das suas obras;
 // suprimentos e admin veem todas), Lista (tabela com exportação para Excel) e Calendário de
 // necessidades. ?demanda=<id> abre o detalhe; ?nova=1 (&tarefa=<id>) abre o formulário.
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Boxes, Download, Plus, Search, Settings, X } from "lucide-react";
-import { Pagina, Pilulas } from "@/components/modulos";
+import { Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { QuadroKanban, type AcoesKanban } from "@/components/kanban/QuadroKanban";
 import { CartaoSup, SeloSituacao, type ContextoSup } from "@/components/suprimentos/comum";
 import { NovaDemanda } from "@/components/suprimentos/NovaDemanda";
 import { DetalheDemanda } from "@/components/suprimentos/DetalheDemanda";
-import { AbaEstoque, type SecaoEstoque } from "@/components/estoque/AbaEstoque";
-import { AbaCotacoes, type SecaoCotacoes } from "@/components/cotacoes/AbaCotacoes";
+import type { SecaoEstoque } from "@/components/estoque/AbaEstoque";
+import type { SecaoCotacoes } from "@/components/cotacoes/AbaCotacoes";
+import { AbasSuprimentos } from "@/components/suprimentos/AbasSuprimentos";
 import { alertasEstoque } from "@/lib/estoque-store";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { gerencia } from "@/lib/fvs-db";
@@ -53,15 +54,6 @@ import {
 } from "@/lib/suprimentos-store";
 
 type Visao = "kanban" | "lista" | "calendario";
-const SECOES: SecaoEstoque[] = [
-  "saldo",
-  "movimentar",
-  "inventario",
-  "requisicoes",
-  "relatorios",
-  "etiquetas",
-  "configurar",
-];
 
 export const Route = createFileRoute("/suprimentos/")({
   validateSearch: (
@@ -71,28 +63,43 @@ export const Route = createFileRoute("/suprimentos/")({
     nova?: boolean | undefined;
     tarefa?: string | undefined;
     visao?: Visao | undefined;
-    aba?: "estoque" | "cotacoes" | undefined;
-    secao?: SecaoEstoque | undefined;
-    item?: string | undefined;
-    cot?: SecaoCotacoes | undefined;
-    pedido?: string | undefined;
   } => ({
     ...(typeof s["demanda"] === "string" ? { demanda: s["demanda"] } : {}),
     ...(s["nova"] === true || s["nova"] === "1" || s["nova"] === 1 ? { nova: true } : {}),
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
     ...(s["visao"] === "lista" || s["visao"] === "calendario" ? { visao: s["visao"] } : {}),
-    ...(s["aba"] === "estoque" || s["aba"] === "cotacoes" ? { aba: s["aba"] } : {}),
-    ...(s["cot"] === "requisicoes" || s["cot"] === "fornecedores" ? { cot: s["cot"] } : {}),
-    ...(typeof s["pedido"] === "string" ? { pedido: s["pedido"] } : {}),
-    ...(SECOES.includes(s["secao"] as SecaoEstoque) ? { secao: s["secao"] as SecaoEstoque } : {}),
-    ...(typeof s["item"] === "string" ? { item: s["item"] } : {}),
   }),
+  // endereços antigos (?aba=estoque, ?aba=cotacoes) vão para a aba certa
+  beforeLoad: ({ location }) => {
+    const q = location.search as Record<string, unknown>;
+    const texto = (k: string) => (typeof q[k] === "string" ? (q[k] as string) : undefined);
+    if (q["aba"] === "estoque")
+      throw redirect({
+        to: "/suprimentos/estoque",
+        search: {
+          ...(texto("secao") ? { secao: texto("secao") as SecaoEstoque } : {}),
+          ...(texto("item") ? { item: texto("item") } : {}),
+        },
+        replace: true,
+      });
+    if (q["aba"] === "cotacoes")
+      throw redirect({
+        to: "/suprimentos/cotacoes",
+        search: {
+          ...(texto("cot") === "requisicoes" || texto("cot") === "fornecedores"
+            ? { cot: texto("cot") as SecaoCotacoes }
+            : {}),
+          ...(texto("pedido") ? { pedido: texto("pedido") } : {}),
+        },
+        replace: true,
+      });
+  },
   head: () => ({
     meta: [
       { title: "Gestão de Suprimentos — CheckObra" },
       {
         name: "description",
-        content: "Demandas de compra da obra, lead time, pedidos, estoque e cotações.",
+        content: "Requisições, cotações, pedidos de compra e estoque da obra.",
       },
     ],
   }),
@@ -100,84 +107,14 @@ export const Route = createFileRoute("/suprimentos/")({
 });
 
 function TelaSuprimentos() {
-  const { aba, secao = "saldo", item, cot = "pedidos", pedido } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const { liberado } = useAssinatura();
-  const comEstoque = liberado("estoque");
-  const comCotacoes = liberado("suprimentos_cotacoes");
-  const abas =
-    comEstoque || comCotacoes ? (
-      <Pilulas
-        label="Gestão de Suprimentos"
-        opcoes={[
-          { v: "demandas" as const, l: "Demandas" },
-          ...(comEstoque ? [{ v: "estoque" as const, l: "Estoque" }] : []),
-          ...(comCotacoes ? [{ v: "cotacoes" as const, l: "Cotações" }] : []),
-        ]}
-        valor={aba ?? "demandas"}
-        onChange={(v) =>
-          void navigate({
-            search: () => (v === "demandas" ? {} : { aba: v }),
-          })
-        }
-      />
-    ) : null;
-  if (aba === "cotacoes" && comCotacoes)
-    return (
-      <main className="mx-auto w-full max-w-[100rem] px-4 pb-6">
-        <div className="relative z-10 -mt-7 space-y-3">
-          <div className="obra-card p-3">{abas}</div>
-          <AbaCotacoes
-            secao={cot}
-            pedido={pedido ?? null}
-            onNavegar={(n) =>
-              void navigate({
-                search: (s) => {
-                  const secaoNova = n.secao ?? s.cot ?? "pedidos";
-                  const pedidoNovo = n.pedido === undefined ? s.pedido : n.pedido;
-                  return {
-                    aba: "cotacoes" as const,
-                    ...(secaoNova !== "pedidos" ? { cot: secaoNova } : {}),
-                    ...(pedidoNovo ? { pedido: pedidoNovo } : {}),
-                  };
-                },
-              })
-            }
-          />
-        </div>
-      </main>
-    );
-  if (aba === "estoque" && comEstoque)
-    return (
-      <main className="mx-auto w-full max-w-5xl px-4 pb-6">
-        <div className="relative z-10 -mt-7 space-y-3">
-          <div className="obra-card p-3">{abas}</div>
-          <AbaEstoque
-            secao={secao}
-            item={item ?? null}
-            onSecao={(sec) =>
-              void navigate({
-                search: () => ({
-                  aba: "estoque" as const,
-                  ...(sec === "saldo" ? {} : { secao: sec }),
-                }),
-              })
-            }
-          />
-        </div>
-      </main>
-    );
+  const navigate = useNavigate();
   return (
     <TelaDemandas
       abas={
-        abas && (
-          <>
-            {abas}
-            <AlertasEstoque
-              onVer={() => void navigate({ search: () => ({ aba: "estoque" as const }) })}
-            />
-          </>
-        )
+        <>
+          <AbasSuprimentos />
+          <AlertasEstoque onVer={() => void navigate({ to: "/suprimentos/estoque" })} />
+        </>
       }
     />
   );

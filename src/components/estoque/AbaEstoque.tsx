@@ -1,6 +1,6 @@
 // Aba Estoque de /suprimentos: prepara o almoxarifado da obra atual no 1º acesso, escolhe o
 // almoxarifado (da obra, de outra obra ou o Central) e mostra as seções: Saldo, Movimentar,
-// Inventário, Requisições, Relatórios, Etiquetas e Configurar.
+// Inventário, Retiradas (pedidos de material ao almoxarifado), Relatórios, Etiquetas e Configurar.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePerfil } from "@/components/PerfilContext";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
@@ -211,7 +211,7 @@ export function AbaEstoque({
           opcoes={[
             { v: "saldo" as const, l: "Saldo" },
             { v: "movimentar" as const, l: "Movimentar" },
-            { v: "requisicoes" as const, l: "Requisições" },
+            { v: "requisicoes" as const, l: "Retiradas" },
             { v: "inventario" as const, l: "Inventário" },
             { v: "relatorios" as const, l: "Relatórios" },
             { v: "etiquetas" as const, l: "Etiquetas" },

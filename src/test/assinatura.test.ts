@@ -150,6 +150,10 @@ describe("uso × limite, rotas, MRR e contato", () => {
   it("rota → módulo", () => {
     expect(moduloDaRota("/suprimentos")).toBe("suprimentos");
     expect(moduloDaRota("/suprimentos/")).toBe("suprimentos");
+    expect(moduloDaRota("/suprimentos/requisicoes")).toBe("suprimentos_requisicoes");
+    expect(moduloDaRota("/suprimentos/cotacoes")).toBe("suprimentos_cotacoes");
+    expect(moduloDaRota("/suprimentos/pedidos/")).toBe("suprimentos_pedidos");
+    expect(moduloDaRota("/suprimentos/estoque")).toBe("estoque");
     expect(moduloDaRota("/orcamento/contratos/abc")).toBe("medicoes");
     expect(moduloDaRota("/orcamento/abc")).toBe("orcamento");
     expect(moduloDaRota("/empreendimentos/abc/modelos")).toBe("bim");

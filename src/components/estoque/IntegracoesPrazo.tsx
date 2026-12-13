@@ -81,8 +81,8 @@ export function MateriaisDaTarefa({ tarefaId }: { tarefaId: string }) {
         </ul>
       )}
       <Link
-        to="/suprimentos"
-        search={{ aba: "estoque", secao: "movimentar" }}
+        to="/suprimentos/estoque"
+        search={{ secao: "movimentar" }}
         className="obra-link inline-flex min-h-11 items-center text-sm"
       >
         Dar saída de material

@@ -76,6 +76,10 @@ import { Route as PropostaTokenRouteImport } from './routes/proposta.$token'
 import { Route as QualidadeIndexRouteImport } from './routes/qualidade.index'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
+import { Route as SuprimentosCotacoesRouteImport } from './routes/suprimentos.cotacoes'
+import { Route as SuprimentosEstoqueRouteImport } from './routes/suprimentos.estoque'
+import { Route as SuprimentosPedidosRouteImport } from './routes/suprimentos.pedidos'
+import { Route as SuprimentosRequisicoesRouteImport } from './routes/suprimentos.requisicoes'
 import { Route as TvTokenRouteImport } from './routes/tv.$token'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
@@ -435,6 +439,26 @@ const SuprimentosIndexRoute = SuprimentosIndexRouteImport.update({
   path: '/suprimentos/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuprimentosCotacoesRoute = SuprimentosCotacoesRouteImport.update({
+  id: '/suprimentos/cotacoes',
+  path: '/suprimentos/cotacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuprimentosEstoqueRoute = SuprimentosEstoqueRouteImport.update({
+  id: '/suprimentos/estoque',
+  path: '/suprimentos/estoque',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuprimentosPedidosRoute = SuprimentosPedidosRouteImport.update({
+  id: '/suprimentos/pedidos',
+  path: '/suprimentos/pedidos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuprimentosRequisicoesRoute = SuprimentosRequisicoesRouteImport.update({
+  id: '/suprimentos/requisicoes',
+  path: '/suprimentos/requisicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TvTokenRoute = TvTokenRouteImport.update({
   id: '/tv/$token',
   path: '/tv/$token',
@@ -595,6 +619,10 @@ export interface FileRoutesByFullPath {
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
+  '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
+  '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
+  '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -683,6 +711,10 @@ export interface FileRoutesByTo {
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
+  '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
+  '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
+  '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -772,6 +804,10 @@ export interface FileRoutesById {
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
+  '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
+  '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
+  '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
+  '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -862,6 +898,10 @@ export interface FileRouteTypes {
     | '/projetos/revisoes'
     | '/proposta/$token'
     | '/sequenciamento/$codigo'
+    | '/suprimentos/cotacoes'
+    | '/suprimentos/estoque'
+    | '/suprimentos/pedidos'
+    | '/suprimentos/requisicoes'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -950,6 +990,10 @@ export interface FileRouteTypes {
     | '/projetos/revisoes'
     | '/proposta/$token'
     | '/sequenciamento/$codigo'
+    | '/suprimentos/cotacoes'
+    | '/suprimentos/estoque'
+    | '/suprimentos/pedidos'
+    | '/suprimentos/requisicoes'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1038,6 +1082,10 @@ export interface FileRouteTypes {
     | '/projetos/revisoes'
     | '/proposta/$token'
     | '/sequenciamento/$codigo'
+    | '/suprimentos/cotacoes'
+    | '/suprimentos/estoque'
+    | '/suprimentos/pedidos'
+    | '/suprimentos/requisicoes'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1127,6 +1175,10 @@ export interface RootRouteChildren {
   ProjetosRevisoesRoute: typeof ProjetosRevisoesRoute
   PropostaTokenRoute: typeof PropostaTokenRoute
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
+  SuprimentosCotacoesRoute: typeof SuprimentosCotacoesRoute
+  SuprimentosEstoqueRoute: typeof SuprimentosEstoqueRoute
+  SuprimentosPedidosRoute: typeof SuprimentosPedidosRoute
+  SuprimentosRequisicoesRoute: typeof SuprimentosRequisicoesRoute
   TvTokenRoute: typeof TvTokenRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
@@ -1632,6 +1684,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuprimentosIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suprimentos/cotacoes': {
+      id: '/suprimentos/cotacoes'
+      path: '/suprimentos/cotacoes'
+      fullPath: '/suprimentos/cotacoes'
+      preLoaderRoute: typeof SuprimentosCotacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suprimentos/estoque': {
+      id: '/suprimentos/estoque'
+      path: '/suprimentos/estoque'
+      fullPath: '/suprimentos/estoque'
+      preLoaderRoute: typeof SuprimentosEstoqueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suprimentos/pedidos': {
+      id: '/suprimentos/pedidos'
+      path: '/suprimentos/pedidos'
+      fullPath: '/suprimentos/pedidos'
+      preLoaderRoute: typeof SuprimentosPedidosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suprimentos/requisicoes': {
+      id: '/suprimentos/requisicoes'
+      path: '/suprimentos/requisicoes'
+      fullPath: '/suprimentos/requisicoes'
+      preLoaderRoute: typeof SuprimentosRequisicoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tv/$token': {
       id: '/tv/$token'
       path: '/tv/$token'
@@ -1823,6 +1903,10 @@ const rootRouteChildren: RootRouteChildren = {
   ProjetosRevisoesRoute: ProjetosRevisoesRoute,
   PropostaTokenRoute: PropostaTokenRoute,
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
+  SuprimentosCotacoesRoute: SuprimentosCotacoesRoute,
+  SuprimentosEstoqueRoute: SuprimentosEstoqueRoute,
+  SuprimentosPedidosRoute: SuprimentosPedidosRoute,
+  SuprimentosRequisicoesRoute: SuprimentosRequisicoesRoute,
   TvTokenRoute: TvTokenRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
