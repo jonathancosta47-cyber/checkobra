@@ -130,21 +130,18 @@ export async function mudarStatusPedido(
   falhou(error);
 }
 
-// (função nova: os tipos gerados ainda não a conhecem)
-type RpcSolto = (
-  fn: string,
-  args: Record<string, unknown>,
-) => Promise<{ data: unknown; error: { message: string } | null }>;
-const rpc = (fn: string, args: Record<string, unknown>) =>
-  (supabase.rpc as unknown as RpcSolto).call(supabase, fn, args);
-
 export async function editarPedido(
   id: string,
   campos: Partial<
     Pick<OcRow, "data_entrega_prevista" | "local_entrega" | "condicao_pagamento" | "observacoes">
   >,
 ) {
-  const { error } = await rpc("sup_pedido_editar", { p_oc: id, p: campos });
+  const { error } = await supabase.rpc("sup_pedido_editar", {
+    p_oc: id,
+    p: campos as unknown as NonNullable<
+      Database["public"]["Functions"]["sup_pedido_editar"]["Args"]["p"]
+    >,
+  });
   falhou(error);
 }
 

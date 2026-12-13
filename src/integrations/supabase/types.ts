@@ -8306,6 +8306,7 @@ export type Database = {
       sup_link_salvar: { Args: { p: Json; p_token: string }; Returns: Json };
       sup_oc_requisicoes: { Args: { p_oc: string }; Returns: string[] };
       sup_pedido_avulso: { Args: { p: Json }; Returns: Json };
+      sup_pedido_editar: { Args: { p: Json; p_oc: string }; Returns: undefined };
       sup_pedido_editavel: { Args: { p_pedido: string }; Returns: boolean };
       sup_pedido_status: {
         Args: { p_motivo?: string; p_oc: string; p_status: string };
