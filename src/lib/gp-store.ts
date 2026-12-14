@@ -480,3 +480,133 @@ export async function vinculoDe(
     nome: (data.sst_trabalhadores as unknown as { nome: string } | null)?.nome ?? "",
   };
 }
+
+// ───────────── espelho: tratamentos, feriados, fechamento, banco de horas ─────────────
+
+export type TratamentoRow = Tabelas["gp_tratamentos"]["Row"];
+export type FechamentoRow = Tabelas["gp_fechamentos"]["Row"];
+export type BancoRow = Tabelas["gp_banco_horas"]["Row"];
+
+export async function tratamentosDaPessoa(
+  pessoaId: string,
+  inicio: string,
+  fim: string,
+): Promise<TratamentoRow[]> {
+  const { data, error } = await supabase
+    .from("gp_tratamentos")
+    .select("*")
+    .eq("pessoa_id", pessoaId)
+    .gte("data", inicio)
+    .lte("data", fim)
+    .order("created_at");
+  falhou(error);
+  return data ?? [];
+}
+export async function tratar(
+  d: Pick<TratamentoRow, "pessoa_id" | "data" | "tipo" | "motivo"> &
+    Partial<
+      Pick<TratamentoRow, "marcacao_id" | "data_hora" | "minutos" | "categoria" | "tratamento_id">
+    >,
+  autorId: string,
+) {
+  const { error } = await supabase.from("gp_tratamentos").insert({ ...d, autor_id: autorId });
+  if (error) throw new Error(error.message.replace(/^.*?ERROR:\s*/i, ""));
+}
+// Feriados: nacionais (calculados) + dias sem expediente do calendário do Cronograma da obra
+// (feriados locais e paralisações): no ponto, dia sem jornada prevista (não gera falta).
+export async function feriadosDaObra(
+  empreendimentoId: string | null,
+  anos: number[],
+): Promise<Set<string>> {
+  const { feriadosNacionais } = await import("./assistencia");
+  const r = new Set(anos.flatMap((a) => feriadosNacionais(a).map((f) => f.data)));
+  if (empreendimentoId) {
+    const { data } = await supabase
+      .from("lp_paralisacoes")
+      .select("data")
+      .eq("empreendimento_id", empreendimentoId);
+    for (const x of data ?? []) r.add(x.data);
+  }
+  return r;
+}
+export async function fechamentosDoPeriodo(inicio: string): Promise<FechamentoRow[]> {
+  const { data, error } = await supabase.from("gp_fechamentos").select("*").eq("inicio", inicio);
+  falhou(error);
+  return data ?? [];
+}
+export async function abrirFechamentos(pessoas: string[], inicio: string, fim: string) {
+  if (!pessoas.length) return;
+  const { error } = await supabase.from("gp_fechamentos").upsert(
+    pessoas.map((pessoa_id) => ({ pessoa_id, inicio, fim })),
+    { onConflict: "pessoa_id,inicio", ignoreDuplicates: true },
+  );
+  falhou(error);
+}
+export async function mudarFechamento(
+  id: string,
+  status: string,
+  motivo = "",
+  totais: unknown = null,
+) {
+  const { error } = await supabase.rpc("gp_mudar_fechamento", {
+    p_id: id,
+    p_status: status,
+    p_motivo: motivo,
+    ...(totais ? { p_totais: totais as NonNullable<Json> } : {}),
+  });
+  if (error) throw new Error(error.message.replace(/^.*?ERROR:\s*/i, ""));
+}
+export async function historicoFechamento(id: string) {
+  const { data, error } = await supabase
+    .from("gp_fechamento_historico")
+    .select("*")
+    .eq("fechamento_id", id)
+    .order("em");
+  falhou(error);
+  return data ?? [];
+}
+export async function bancoDaPessoa(pessoaId: string): Promise<BancoRow[]> {
+  const { data, error } = await supabase
+    .from("gp_banco_horas")
+    .select("*")
+    .eq("pessoa_id", pessoaId)
+    .order("competencia");
+  falhou(error);
+  return data ?? [];
+}
+export async function lancarBanco(
+  d: Pick<
+    BancoRow,
+    "pessoa_id" | "competencia" | "minutos" | "vencimento" | "motivo" | "fechamento_id"
+  >,
+) {
+  const { error } = await supabase.from("gp_banco_horas").insert(d);
+  falhou(error);
+}
+// próprios ativos das obras que a pessoa vê, com escala
+export async function propriosComEscala() {
+  const { data, error } = await supabase
+    .from("gp_pessoas")
+    .select(
+      "trabalhador_id, matricula, escala_id, situacao, cno_padrao_id, sst_trabalhadores(nome, funcao, sst_trabalhador_obras(empreendimento_id))",
+    )
+    .eq("vinculo", "proprio");
+  falhou(error);
+  return (data ?? []).map((p) => {
+    const t = p.sst_trabalhadores as unknown as {
+      nome: string;
+      funcao: string;
+      sst_trabalhador_obras: { empreendimento_id: string }[] | null;
+    } | null;
+    return {
+      id: p.trabalhador_id,
+      nome: t?.nome ?? "",
+      funcao: t?.funcao ?? "",
+      matricula: p.matricula,
+      escala_id: p.escala_id,
+      situacao: p.situacao,
+      cno_padrao_id: p.cno_padrao_id,
+      obras: (t?.sst_trabalhador_obras ?? []).map((o) => o.empreendimento_id),
+    };
+  });
+}

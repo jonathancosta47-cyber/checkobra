@@ -98,3 +98,71 @@ export async function pdfComprovante(c: Comprovante, empresaPerfil: string): Pro
   rodapeDasPaginas(pdf, L, `Comprovante NSR ${c.nsr} — ${c.trabalhador}`);
   return pdf.output("blob");
 }
+
+// Espelho de ponto do período (marcações tratadas e totais), com a situação do fechamento.
+export async function pdfEspelho(p: {
+  empresa: string;
+  pessoa: { nome: string; matricula: string; funcao: string };
+  inicio: string;
+  fim: string;
+  espelho: { dias: import("./ponto").Dia[]; totais: import("./ponto").Totais };
+  status: string;
+}): Promise<Blob> {
+  const { jsPDF } = await import("jspdf");
+  const { fmtMin, ROTULO_INCONSISTENCIA } = await import("./ponto");
+  const L = A4_RETRATO;
+  const pdf = new jsPDF({ orientation: L.orientacao, unit: "mm", format: "a4" });
+  const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const cab = await cabecalhoDaEmpresa(pdf, L, {
+    empresa: p.empresa,
+    linhaEsquerda: `${p.pessoa.nome}${p.pessoa.matricula ? ` · matrícula ${p.pessoa.matricula}` : ""}${p.pessoa.funcao ? ` · ${p.pessoa.funcao}` : ""}`,
+    titulo: "Espelho de ponto",
+    subtitulo: `${br(p.inicio)} a ${br(p.fim)}`,
+  });
+  const dd = new Desenho(pdf, L, cab);
+  type D = import("./ponto").Dia;
+  const f = (v: number) => (v ? fmtMin(v) : "");
+  dd.tabela<D>(
+    [
+      { titulo: "Dia", largura: 20, valor: (d) => br(d.data).slice(0, 5) },
+      { titulo: "Previsto", largura: 18, alinhar: "right", valor: (d) => f(d.previsto) },
+      { titulo: "Normais", largura: 18, alinhar: "right", valor: (d) => f(d.normais) },
+      { titulo: "Ext. 50%", largura: 18, alinhar: "right", valor: (d) => f(d.extras50) },
+      { titulo: "Ext. 100%", largura: 18, alinhar: "right", valor: (d) => f(d.extras100) },
+      { titulo: "Noturnas", largura: 18, alinhar: "right", valor: (d) => f(d.noturnas) },
+      {
+        titulo: "Falta/atraso",
+        largura: 22,
+        alinhar: "right",
+        valor: (d) => f(d.falta + d.atraso + d.saidaAntecipada),
+      },
+      {
+        titulo: "Ocorrências",
+        largura: 48,
+        valor: (d) => d.inconsistencias.map((i) => ROTULO_INCONSISTENCIA[i]).join(", "),
+      },
+    ],
+    p.espelho.dias,
+    { titulo: "Dias" },
+  );
+  const t = p.espelho.totais;
+  dd.titulo("Totais");
+  dd.fonte(9);
+  for (const l of [
+    `Previsto ${fmtMin(t.previsto)} · normais ${fmtMin(t.normais)} · extras 50% ${fmtMin(t.extras50)} · extras 100% ${fmtMin(t.extras100)}`,
+    `Noturnas ${fmtMin(t.noturnas)} · faltas ${fmtMin(t.falta)} (${t.diasComFalta} dia(s)) · atrasos ${fmtMin(t.atraso)} · saídas antecipadas ${fmtMin(t.saidaAntecipada)} · abonos ${fmtMin(t.abono)}`,
+    `Situação do fechamento: ${p.status}`,
+  ]) {
+    for (const x of dd.linhas(l, dd.larguraUtil)) {
+      dd.garantir(5);
+      pdf.text(x, L.margem, dd.y + 4);
+      dd.y += 4.6;
+    }
+  }
+  dd.y += 10;
+  dd.garantir(16);
+  pdf.line(L.margem, dd.y, L.margem + 80, dd.y);
+  pdf.text("Ciência do trabalhador", L.margem, dd.y + 4);
+  rodapeDasPaginas(pdf, L, `Espelho ${br(p.inicio)}–${br(p.fim)} — ${p.pessoa.nome}`);
+  return pdf.output("blob");
+}
