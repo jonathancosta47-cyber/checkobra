@@ -79,6 +79,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/qualidade", "Qualidade"],
   ["/suprimentos", "Gestão de Suprimentos"],
   ["/seguranca", "Segurança do Trabalho"],
+  ["/pessoas", "Gestão de Pessoas"],
   ["/configuracoes/seguranca", "Segurança"],
   ["/configuracoes/suprimentos", "Suprimentos"],
   ["/configuracoes/assinatura", "Assinatura"],

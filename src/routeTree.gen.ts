@@ -64,6 +64,14 @@ import { Route as OrdemIdRouteImport } from './routes/ordem.$id'
 import { Route as OsIndexRouteImport } from './routes/os.index'
 import { Route as OsIdRouteImport } from './routes/os.$id'
 import { Route as OsNovaRouteImport } from './routes/os.nova'
+import { Route as PessoasIndexRouteImport } from './routes/pessoas.index'
+import { Route as PessoasAlocacaoRouteImport } from './routes/pessoas.alocacao'
+import { Route as PessoasCadastroRouteImport } from './routes/pessoas.cadastro'
+import { Route as PessoasConfiguracoesRouteImport } from './routes/pessoas.configuracoes'
+import { Route as PessoasEfetivoRouteImport } from './routes/pessoas.efetivo'
+import { Route as PessoasEspelhosRouteImport } from './routes/pessoas.espelhos'
+import { Route as PessoasFechamentoRouteImport } from './routes/pessoas.fechamento'
+import { Route as PessoasPontoRouteImport } from './routes/pessoas.ponto'
 import { Route as PlanejamentoIndexRouteImport } from './routes/planejamento.index'
 import { Route as PlanejamentoIdRouteImport } from './routes/planejamento.$id'
 import { Route as PlanejamentoNovaRouteImport } from './routes/planejamento.nova'
@@ -389,6 +397,46 @@ const OsNovaRoute = OsNovaRouteImport.update({
   path: '/os/nova',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PessoasIndexRoute = PessoasIndexRouteImport.update({
+  id: '/pessoas/',
+  path: '/pessoas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasAlocacaoRoute = PessoasAlocacaoRouteImport.update({
+  id: '/pessoas/alocacao',
+  path: '/pessoas/alocacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasCadastroRoute = PessoasCadastroRouteImport.update({
+  id: '/pessoas/cadastro',
+  path: '/pessoas/cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasConfiguracoesRoute = PessoasConfiguracoesRouteImport.update({
+  id: '/pessoas/configuracoes',
+  path: '/pessoas/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasEfetivoRoute = PessoasEfetivoRouteImport.update({
+  id: '/pessoas/efetivo',
+  path: '/pessoas/efetivo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasEspelhosRoute = PessoasEspelhosRouteImport.update({
+  id: '/pessoas/espelhos',
+  path: '/pessoas/espelhos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasFechamentoRoute = PessoasFechamentoRouteImport.update({
+  id: '/pessoas/fechamento',
+  path: '/pessoas/fechamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasPontoRoute = PessoasPontoRouteImport.update({
+  id: '/pessoas/ponto',
+  path: '/pessoas/ponto',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanejamentoIndexRoute = PlanejamentoIndexRouteImport.update({
   id: '/planejamento/',
   path: '/planejamento/',
@@ -671,6 +719,13 @@ export interface FileRoutesByFullPath {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/pessoas/alocacao': typeof PessoasAlocacaoRoute
+  '/pessoas/cadastro': typeof PessoasCadastroRoute
+  '/pessoas/configuracoes': typeof PessoasConfiguracoesRoute
+  '/pessoas/efetivo': typeof PessoasEfetivoRoute
+  '/pessoas/espelhos': typeof PessoasEspelhosRoute
+  '/pessoas/fechamento': typeof PessoasFechamentoRoute
+  '/pessoas/ponto': typeof PessoasPontoRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
@@ -704,6 +759,7 @@ export interface FileRoutesByFullPath {
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
+  '/pessoas/': typeof PessoasIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
   '/qualidade/': typeof QualidadeIndexRoute
@@ -773,6 +829,13 @@ export interface FileRoutesByTo {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/pessoas/alocacao': typeof PessoasAlocacaoRoute
+  '/pessoas/cadastro': typeof PessoasCadastroRoute
+  '/pessoas/configuracoes': typeof PessoasConfiguracoesRoute
+  '/pessoas/efetivo': typeof PessoasEfetivoRoute
+  '/pessoas/espelhos': typeof PessoasEspelhosRoute
+  '/pessoas/fechamento': typeof PessoasFechamentoRoute
+  '/pessoas/ponto': typeof PessoasPontoRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
@@ -806,6 +869,7 @@ export interface FileRoutesByTo {
   '/fvs': typeof FvsIndexRoute
   '/orcamento': typeof OrcamentoIndexRoute
   '/os': typeof OsIndexRoute
+  '/pessoas': typeof PessoasIndexRoute
   '/planejamento': typeof PlanejamentoIndexRoute
   '/projetos': typeof ProjetosIndexRoute
   '/qualidade': typeof QualidadeIndexRoute
@@ -876,6 +940,13 @@ export interface FileRoutesById {
   '/ordem/$id': typeof OrdemIdRoute
   '/os/$id': typeof OsIdRoute
   '/os/nova': typeof OsNovaRoute
+  '/pessoas/alocacao': typeof PessoasAlocacaoRoute
+  '/pessoas/cadastro': typeof PessoasCadastroRoute
+  '/pessoas/configuracoes': typeof PessoasConfiguracoesRoute
+  '/pessoas/efetivo': typeof PessoasEfetivoRoute
+  '/pessoas/espelhos': typeof PessoasEspelhosRoute
+  '/pessoas/fechamento': typeof PessoasFechamentoRoute
+  '/pessoas/ponto': typeof PessoasPontoRoute
   '/planejamento/$id': typeof PlanejamentoIdRoute
   '/planejamento/nova': typeof PlanejamentoNovaRoute
   '/planejamento/sequencia': typeof PlanejamentoSequenciaRoute
@@ -909,6 +980,7 @@ export interface FileRoutesById {
   '/fvs/': typeof FvsIndexRoute
   '/orcamento/': typeof OrcamentoIndexRoute
   '/os/': typeof OsIndexRoute
+  '/pessoas/': typeof PessoasIndexRoute
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
   '/qualidade/': typeof QualidadeIndexRoute
@@ -980,6 +1052,13 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/pessoas/alocacao'
+    | '/pessoas/cadastro'
+    | '/pessoas/configuracoes'
+    | '/pessoas/efetivo'
+    | '/pessoas/espelhos'
+    | '/pessoas/fechamento'
+    | '/pessoas/ponto'
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
@@ -1013,6 +1092,7 @@ export interface FileRouteTypes {
     | '/fvs/'
     | '/orcamento/'
     | '/os/'
+    | '/pessoas/'
     | '/planejamento/'
     | '/projetos/'
     | '/qualidade/'
@@ -1082,6 +1162,13 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/pessoas/alocacao'
+    | '/pessoas/cadastro'
+    | '/pessoas/configuracoes'
+    | '/pessoas/efetivo'
+    | '/pessoas/espelhos'
+    | '/pessoas/fechamento'
+    | '/pessoas/ponto'
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
@@ -1115,6 +1202,7 @@ export interface FileRouteTypes {
     | '/fvs'
     | '/orcamento'
     | '/os'
+    | '/pessoas'
     | '/planejamento'
     | '/projetos'
     | '/qualidade'
@@ -1184,6 +1272,13 @@ export interface FileRouteTypes {
     | '/ordem/$id'
     | '/os/$id'
     | '/os/nova'
+    | '/pessoas/alocacao'
+    | '/pessoas/cadastro'
+    | '/pessoas/configuracoes'
+    | '/pessoas/efetivo'
+    | '/pessoas/espelhos'
+    | '/pessoas/fechamento'
+    | '/pessoas/ponto'
     | '/planejamento/$id'
     | '/planejamento/nova'
     | '/planejamento/sequencia'
@@ -1217,6 +1312,7 @@ export interface FileRouteTypes {
     | '/fvs/'
     | '/orcamento/'
     | '/os/'
+    | '/pessoas/'
     | '/planejamento/'
     | '/projetos/'
     | '/qualidade/'
@@ -1287,6 +1383,13 @@ export interface RootRouteChildren {
   OrdemIdRoute: typeof OrdemIdRoute
   OsIdRoute: typeof OsIdRoute
   OsNovaRoute: typeof OsNovaRoute
+  PessoasAlocacaoRoute: typeof PessoasAlocacaoRoute
+  PessoasCadastroRoute: typeof PessoasCadastroRoute
+  PessoasConfiguracoesRoute: typeof PessoasConfiguracoesRoute
+  PessoasEfetivoRoute: typeof PessoasEfetivoRoute
+  PessoasEspelhosRoute: typeof PessoasEspelhosRoute
+  PessoasFechamentoRoute: typeof PessoasFechamentoRoute
+  PessoasPontoRoute: typeof PessoasPontoRoute
   PlanejamentoIdRoute: typeof PlanejamentoIdRoute
   PlanejamentoNovaRoute: typeof PlanejamentoNovaRoute
   PlanejamentoSequenciaRoute: typeof PlanejamentoSequenciaRoute
@@ -1320,6 +1423,7 @@ export interface RootRouteChildren {
   FvsIndexRoute: typeof FvsIndexRoute
   OrcamentoIndexRoute: typeof OrcamentoIndexRoute
   OsIndexRoute: typeof OsIndexRoute
+  PessoasIndexRoute: typeof PessoasIndexRoute
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   ProjetosIndexRoute: typeof ProjetosIndexRoute
   QualidadeIndexRoute: typeof QualidadeIndexRoute
@@ -1730,6 +1834,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OsNovaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pessoas/': {
+      id: '/pessoas/'
+      path: '/pessoas'
+      fullPath: '/pessoas/'
+      preLoaderRoute: typeof PessoasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/alocacao': {
+      id: '/pessoas/alocacao'
+      path: '/pessoas/alocacao'
+      fullPath: '/pessoas/alocacao'
+      preLoaderRoute: typeof PessoasAlocacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/cadastro': {
+      id: '/pessoas/cadastro'
+      path: '/pessoas/cadastro'
+      fullPath: '/pessoas/cadastro'
+      preLoaderRoute: typeof PessoasCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/configuracoes': {
+      id: '/pessoas/configuracoes'
+      path: '/pessoas/configuracoes'
+      fullPath: '/pessoas/configuracoes'
+      preLoaderRoute: typeof PessoasConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/efetivo': {
+      id: '/pessoas/efetivo'
+      path: '/pessoas/efetivo'
+      fullPath: '/pessoas/efetivo'
+      preLoaderRoute: typeof PessoasEfetivoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/espelhos': {
+      id: '/pessoas/espelhos'
+      path: '/pessoas/espelhos'
+      fullPath: '/pessoas/espelhos'
+      preLoaderRoute: typeof PessoasEspelhosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/fechamento': {
+      id: '/pessoas/fechamento'
+      path: '/pessoas/fechamento'
+      fullPath: '/pessoas/fechamento'
+      preLoaderRoute: typeof PessoasFechamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas/ponto': {
+      id: '/pessoas/ponto'
+      path: '/pessoas/ponto'
+      fullPath: '/pessoas/ponto'
+      preLoaderRoute: typeof PessoasPontoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/planejamento/': {
       id: '/planejamento/'
       path: '/planejamento'
@@ -2095,6 +2255,13 @@ const rootRouteChildren: RootRouteChildren = {
   OrdemIdRoute: OrdemIdRoute,
   OsIdRoute: OsIdRoute,
   OsNovaRoute: OsNovaRoute,
+  PessoasAlocacaoRoute: PessoasAlocacaoRoute,
+  PessoasCadastroRoute: PessoasCadastroRoute,
+  PessoasConfiguracoesRoute: PessoasConfiguracoesRoute,
+  PessoasEfetivoRoute: PessoasEfetivoRoute,
+  PessoasEspelhosRoute: PessoasEspelhosRoute,
+  PessoasFechamentoRoute: PessoasFechamentoRoute,
+  PessoasPontoRoute: PessoasPontoRoute,
   PlanejamentoIdRoute: PlanejamentoIdRoute,
   PlanejamentoNovaRoute: PlanejamentoNovaRoute,
   PlanejamentoSequenciaRoute: PlanejamentoSequenciaRoute,
@@ -2128,6 +2295,7 @@ const rootRouteChildren: RootRouteChildren = {
   FvsIndexRoute: FvsIndexRoute,
   OrcamentoIndexRoute: OrcamentoIndexRoute,
   OsIndexRoute: OsIndexRoute,
+  PessoasIndexRoute: PessoasIndexRoute,
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   ProjetosIndexRoute: ProjetosIndexRoute,
   QualidadeIndexRoute: QualidadeIndexRoute,
