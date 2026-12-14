@@ -7765,6 +7765,58 @@ export type Database = {
           },
         ];
       };
+      sst_tv_links: {
+        Row: {
+          created_at: string;
+          criado_por: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          expira_em: string | null;
+          id: string;
+          nome: string;
+          revogado_em: string | null;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          expira_em?: string | null;
+          id?: string;
+          nome?: string;
+          revogado_em?: string | null;
+          token?: string;
+        };
+        Update: {
+          created_at?: string;
+          criado_por?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          expira_em?: string | null;
+          id?: string;
+          nome?: string;
+          revogado_em?: string | null;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sst_tv_links_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "sst_tv_links_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sup_anexos: {
         Row: {
           caminho: string;
@@ -9815,6 +9867,8 @@ export type Database = {
       };
       sst_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
       sst_hoje: { Args: Record<PropertyKey, never>; Returns: string };
+      sst_indicadores: { Args: { p_emp: string }; Returns: Json };
+      sst_indicadores_obra: { Args: { p_emp: string }; Returns: Json };
       sst_pode_arquivo: {
         Args: { p_gravar: boolean; p_nome: string };
         Returns: boolean;
@@ -9846,6 +9900,7 @@ export type Database = {
         }[];
       };
       sst_trata: { Args: Record<PropertyKey, never>; Returns: boolean };
+      sst_tv_dados: { Args: { p_token: string }; Returns: Json };
       sup_criar_link: { Args: { p_proposta: string }; Returns: string };
       sup_decidir_equalizacao: {
         Args: { p_aprovar: boolean; p_comentario?: string; p_pedido: string };

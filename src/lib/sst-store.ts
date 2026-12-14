@@ -1066,13 +1066,9 @@ export interface IndicadoresSst {
 }
 // sem o módulo (ou sem ver a obra) volta null
 export async function indicadoresSst(empreendimentoId: string): Promise<IndicadoresSst | null> {
-  const rpc = supabase.rpc as unknown as (
-    f: string,
-    a: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
-  const { data, error } = await rpc.call(supabase, "sst_indicadores", { p_emp: empreendimentoId });
+  const { data, error } = await supabase.rpc("sst_indicadores", { p_emp: empreendimentoId });
   falhou(error);
-  return (data as IndicadoresSst | null) ?? null;
+  return (data as unknown as IndicadoresSst | null) ?? null;
 }
 
 export interface LinkTvSst {
@@ -1083,42 +1079,18 @@ export interface LinkTvSst {
   revogado_em: string | null;
   created_at: string;
 }
-type TabelaSolta = {
-  from: (t: string) => {
-    select: (c: string) => {
-      eq: (
-        k: string,
-        v: string,
-      ) => {
-        order: (
-          k: string,
-          o: object,
-        ) => Promise<{ data: unknown; error: { message: string } | null }>;
-      };
-    };
-    insert: (r: object) => {
-      select: (c: string) => {
-        single: () => Promise<{ data: unknown; error: { message: string } | null }>;
-      };
-    };
-    update: (r: object) => {
-      eq: (k: string, v: string) => Promise<{ error: { message: string } | null }>;
-    };
-  };
-};
-const solto = supabase as unknown as TabelaSolta;
 const COLUNAS_TV = "id, nome, token, expira_em, revogado_em, created_at";
 export async function listarLinksTvSst(empreendimentoId: string): Promise<LinkTvSst[]> {
-  const { data, error } = await solto
+  const { data, error } = await supabase
     .from("sst_tv_links")
     .select(COLUNAS_TV)
     .eq("empreendimento_id", empreendimentoId)
     .order("created_at", { ascending: false });
   falhou(error);
-  return (data as LinkTvSst[] | null) ?? [];
+  return data ?? [];
 }
 export async function criarLinkTvSst(empreendimentoId: string, nome: string, dias: number | null) {
-  const { data, error } = await solto
+  const { data, error } = await supabase
     .from("sst_tv_links")
     .insert({
       empreendimento_id: empreendimentoId,
@@ -1131,7 +1103,7 @@ export async function criarLinkTvSst(empreendimentoId: string, nome: string, dia
   return data as LinkTvSst;
 }
 export async function revogarLinkTvSst(id: string) {
-  const { error } = await solto
+  const { error } = await supabase
     .from("sst_tv_links")
     .update({ revogado_em: new Date().toISOString() })
     .eq("id", id);
@@ -1145,11 +1117,14 @@ export async function dadosTvSst(token: string): Promise<{
   nome: string;
   indicadores: IndicadoresSst;
 } | null> {
-  const rpc = supabase.rpc as unknown as (
-    f: string,
-    a: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
-  const { data, error } = await rpc.call(supabase, "sst_tv_dados", { p_token: token });
+  const { data, error } = await supabase.rpc("sst_tv_dados", { p_token: token });
   falhou(error);
-  return (data as never) ?? null;
+  return (
+    (data as unknown as {
+      empresa: string;
+      empreendimento: string;
+      nome: string;
+      indicadores: IndicadoresSst;
+    } | null) ?? null
+  );
 }
