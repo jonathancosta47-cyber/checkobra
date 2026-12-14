@@ -272,3 +272,211 @@ export async function coordenadasObra(
     ? { lat: Number(data.latitude), lng: Number(data.longitude) }
     : null;
 }
+
+// ───────────── marcação (celular) ─────────────
+
+export type MarcacaoRow = Tabelas["gp_marcacoes"]["Row"];
+export interface DadosMarcacao {
+  lat: number | null;
+  lng: number | null;
+  precisao: number | null;
+  tipo: string;
+  justificativa: string;
+  dispositivo: string;
+  foto_path?: string | null;
+  offline_em?: string; // hora do aparelho (fila offline)
+}
+const msgBanco = (m: string) => m.replace(/^.*?ERROR:\s*/i, "");
+export async function marcar(d: DadosMarcacao): Promise<MarcacaoRow> {
+  const { data, error } = await supabase.rpc("gp_marcar", { p: d as unknown as NonNullable<Json> });
+  if (error) throw Object.assign(new Error(msgBanco(error.message)), { codigo: error.code });
+  return data as unknown as MarcacaoRow;
+}
+export async function marcacoesDaPessoa(
+  pessoaId: string,
+  desde: string,
+  ate?: string,
+): Promise<MarcacaoRow[]> {
+  let q = supabase
+    .from("gp_marcacoes")
+    .select("*")
+    .eq("pessoa_id", pessoaId)
+    .gte("data_hora", desde)
+    .order("nsr");
+  if (ate) q = q.lt("data_hora", ate);
+  const { data, error } = await q;
+  falhou(error);
+  return data ?? [];
+}
+export async function enviarFotoPonto(
+  empresaId: string,
+  pessoaId: string,
+  arquivo: File,
+): Promise<string> {
+  const { comprimirParaEnvio } = await import("./imagens");
+  const corpo = await comprimirParaEnvio(arquivo, 1024);
+  const caminho = `${empresaId}/ponto/${pessoaId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage
+    .from("sst")
+    .upload(caminho, corpo, { contentType: "image/jpeg" });
+  falhou(error);
+  return caminho;
+}
+export interface Comprovante {
+  empresa: string;
+  cnpj: string | null;
+  trabalhador: string;
+  cpf: string | null;
+  matricula: string | null;
+  obra: string | null;
+  cno: string | null;
+  nsr: number;
+  data_hora: string;
+  recebida_em: string;
+  offline: boolean;
+  origem: string;
+  tipo: string;
+  dentro_cerca: boolean | null;
+  lat: number | null;
+  lng: number | null;
+  precisao_m: number | null;
+  justificativa: string;
+  hash: string;
+  hash_anterior: string;
+  oficial: boolean;
+}
+export async function comprovante(marcacaoId: string): Promise<Comprovante | null> {
+  // TODO: tipar quando a migration 20261224000300 estiver aplicada e os tipos regenerados
+  const rpc = supabase.rpc as unknown as (
+    f: string,
+    a: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: { message: string } | null }>;
+  const { data, error } = await rpc.call(supabase, "gp_comprovante", { p_marcacao: marcacaoId });
+  falhou(error);
+  return (data as unknown as Comprovante | null) ?? null;
+}
+
+// Fila offline no aparelho: a marcação feita sem internet guarda a hora do aparelho e vai quando
+// a conexão voltar (o banco marca "coletada offline" e registra também a hora da chegada).
+export interface ItemFila extends DadosMarcacao {
+  id: string;
+  offline_em: string;
+  erro?: string;
+}
+const chaveFila = (perfilId: string) => `checkobra:ponto:fila:${perfilId}`;
+export function lerFila(perfilId: string): ItemFila[] {
+  try {
+    return JSON.parse(localStorage.getItem(chaveFila(perfilId)) ?? "[]") as ItemFila[];
+  } catch {
+    return [];
+  }
+}
+const gravarFila = (perfilId: string, f: ItemFila[]) =>
+  localStorage.setItem(chaveFila(perfilId), JSON.stringify(f));
+export function enfileirar(perfilId: string, d: DadosMarcacao): ItemFila {
+  const item: ItemFila = {
+    ...d,
+    foto_path: null,
+    id: crypto.randomUUID(),
+    offline_em: new Date().toISOString(),
+  };
+  gravarFila(perfilId, [...lerFila(perfilId), item]);
+  return item;
+}
+// Envia na ordem; para no primeiro erro de rede; erro do banco fica no item (para o RH tratar).
+export async function sincronizarFila(
+  perfilId: string,
+): Promise<{ enviados: number; pendentes: number }> {
+  let fila = lerFila(perfilId);
+  let enviados = 0;
+  for (const item of [...fila]) {
+    if (item.erro) continue;
+    try {
+      const { id: _i, erro: _e, ...d } = item;
+      await marcar(d);
+      enviados++;
+      fila = fila.filter((x) => x.id !== item.id);
+    } catch (e) {
+      const codigo = (e as { codigo?: string }).codigo;
+      if (!codigo) break; // sem rede: tenta depois
+      fila = fila.map((x) =>
+        x.id === item.id ? { ...x, erro: e instanceof Error ? e.message : String(e) } : x,
+      );
+    }
+    gravarFila(perfilId, fila);
+  }
+  gravarFila(perfilId, fila);
+  return { enviados, pendentes: fila.length };
+}
+export const descartarDaFila = (perfilId: string, id: string) =>
+  gravarFila(
+    perfilId,
+    lerFila(perfilId).filter((x) => x.id !== id),
+  );
+
+// ───────────── totem ─────────────
+
+export type RespostaTotem =
+  | {
+      acao: "ponto";
+      permitido: true;
+      nome: string;
+      nsr: number;
+      data_hora: string;
+      hash: string;
+      id: string;
+    }
+  | {
+      acao: "acesso";
+      tipo: "entrada" | "saida";
+      permitido: boolean;
+      motivo: string;
+      nome: string;
+      data_hora: string;
+      id: string;
+    }
+  | { acao: "termo"; nome: string; texto: string };
+export async function marcarTotem(p: {
+  totem_id: string;
+  trabalhador_id?: string;
+  matricula?: string;
+  pin?: string;
+  tipo?: "entrada" | "saida";
+  foto_path?: string | null;
+  aceite_termo?: boolean;
+}): Promise<RespostaTotem> {
+  const { data, error } = await supabase.rpc("gp_marcar_totem", {
+    p: p as unknown as NonNullable<Json>,
+  });
+  if (error) throw new Error(msgBanco(error.message));
+  return data as unknown as RespostaTotem;
+}
+// último acesso de hoje da pessoa na obra (para sugerir entrada ou saída)
+export async function ultimoAcesso(pessoaId: string, empreendimentoId: string, desde: string) {
+  const { data, error } = await supabase
+    .from("gp_acessos")
+    .select("tipo, permitido, data_hora")
+    .eq("pessoa_id", pessoaId)
+    .eq("empreendimento_id", empreendimentoId)
+    .gte("data_hora", desde)
+    .order("data_hora", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  falhou(error);
+  return data;
+}
+export async function vinculoDe(
+  trabalhadorId: string,
+): Promise<{ vinculo: string; nome: string } | null> {
+  const { data, error } = await supabase
+    .from("gp_pessoas")
+    .select("vinculo, sst_trabalhadores(nome)")
+    .eq("trabalhador_id", trabalhadorId)
+    .maybeSingle();
+  falhou(error);
+  if (!data) return null;
+  return {
+    vinculo: data.vinculo,
+    nome: (data.sst_trabalhadores as unknown as { nome: string } | null)?.nome ?? "",
+  };
+}

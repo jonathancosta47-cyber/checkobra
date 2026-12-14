@@ -348,3 +348,48 @@ describe("tratamento e fechamento", () => {
     expect(h.rows.map((x) => x.para)).toEqual(["aprovado", "ciente", "fechado", "aberto"]);
   });
 });
+
+describe("comprovante e foto da marcação", () => {
+  it("comprovante com CPF só para o próprio e o RH; foto só na pasta do próprio", async () => {
+    await db.query(
+      "insert into sst_trabalhador_sigilo (empresa_id, trabalhador_id, cpf) values ($1, $2, '52998224725')",
+      [EMPRESA_A, p.trab],
+    );
+    const m = await um<{ id: string }>(
+      db,
+      "select id from gp_marcacoes where pessoa_id = $1 order by nsr limit 1",
+      [p.trab],
+    );
+    const meu = (
+      await asUser(db, TRAB, (tx) =>
+        um<{ c: Record<string, unknown> }>(tx, "select gp_comprovante($1) as c", [m.id]),
+      )
+    ).c;
+    expect(meu).toMatchObject({ trabalhador: "Ana", cpf: "52998224725", nsr: 1, oficial: false });
+    expect(
+      (
+        await asUser(db, TRAB2, (tx) =>
+          um<{ c: unknown }>(tx, "select gp_comprovante($1) as c", [m.id]),
+        )
+      ).c,
+    ).toBeNull();
+    expect(
+      (
+        await asUser(db, RH, (tx) =>
+          um<{ c: { cpf: string } }>(tx, "select gp_comprovante($1) as c", [m.id]),
+        )
+      ).c.cpf,
+    ).toBe("52998224725");
+    const pode = async (u: string, nome: string, gravar: boolean) =>
+      (
+        await asUser(db, u, (tx) =>
+          um<{ v: boolean }>(tx, "select sst_pode_arquivo($1, $2) as v", [nome, gravar]),
+        )
+      ).v;
+    expect(await pode(TRAB, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, true)).toBe(true);
+    expect(await pode(TRAB2, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, false)).toBe(false);
+    expect(await pode(PORT, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, true)).toBe(true);
+    expect(await pode(PORT, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, false)).toBe(false);
+    expect(await pode(RH, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, false)).toBe(true);
+  });
+});
