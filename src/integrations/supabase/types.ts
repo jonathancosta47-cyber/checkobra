@@ -2688,6 +2688,1015 @@ export type Database = {
           },
         ];
       };
+      gp_acessos: {
+        Row: {
+          cno_id: string | null;
+          data_hora: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          motivo: string;
+          permitido: boolean;
+          pessoa_id: string;
+          registrado_por: string | null;
+          tipo: string;
+          totem_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cno_id?: string | null;
+          data_hora?: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id?: string;
+          motivo?: string;
+          permitido: boolean;
+          pessoa_id: string;
+          registrado_por?: string | null;
+          tipo: string;
+          totem_id?: string | null;
+        };
+        Update: {
+          cno_id?: string | null;
+          data_hora?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          motivo?: string;
+          permitido?: boolean;
+          pessoa_id?: string;
+          registrado_por?: string | null;
+          tipo?: string;
+          totem_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_acessos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_acessos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_acessos_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_acessos_totem_id_fkey";
+            columns: ["totem_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_totens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_alocacoes: {
+        Row: {
+          autor_id: string | null;
+          cno_id: string | null;
+          codigo_sequencia: string;
+          created_at: string;
+          data: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          minutos: number;
+          motivo: string;
+          pessoa_id: string;
+          tarefa_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          cno_id?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          data: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          minutos: number;
+          motivo?: string;
+          pessoa_id: string;
+          tarefa_id?: string | null;
+        };
+        Update: {
+          autor_id?: string | null;
+          cno_id?: string | null;
+          codigo_sequencia?: string;
+          created_at?: string;
+          data?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          minutos?: number;
+          motivo?: string;
+          pessoa_id?: string;
+          tarefa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_alocacoes_empresa_id_cno_id_fkey";
+            columns: ["empresa_id", "cno_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_cnos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_alocacoes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_alocacoes_empresa_id_empreendimento_id_tarefa_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "lp_tarefas";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_alocacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_alocacoes_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_banco_horas: {
+        Row: {
+          autor_id: string | null;
+          competencia: string;
+          created_at: string;
+          empresa_id: string;
+          fechamento_id: string | null;
+          id: string;
+          minutos: number;
+          motivo: string;
+          pessoa_id: string;
+          vencimento: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          competencia: string;
+          created_at?: string;
+          empresa_id?: string;
+          fechamento_id?: string | null;
+          id?: string;
+          minutos: number;
+          motivo?: string;
+          pessoa_id: string;
+          vencimento?: string | null;
+        };
+        Update: {
+          autor_id?: string | null;
+          competencia?: string;
+          created_at?: string;
+          empresa_id?: string;
+          fechamento_id?: string | null;
+          id?: string;
+          minutos?: number;
+          motivo?: string;
+          pessoa_id?: string;
+          vencimento?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_banco_horas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_banco_horas_fechamento_id_fkey";
+            columns: ["fechamento_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_fechamentos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_banco_horas_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_pessoas";
+            referencedColumns: ["trabalhador_id"];
+          },
+        ];
+      };
+      gp_cercas: {
+        Row: {
+          ativa: boolean;
+          cno_id: string | null;
+          created_at: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          lat: number | null;
+          lng: number | null;
+          nome: string;
+          poligono: NonNullable<Json>;
+          raio_m: number | null;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativa?: boolean;
+          cno_id?: string | null;
+          created_at?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          nome?: string;
+          poligono?: NonNullable<Json>;
+          raio_m?: number | null;
+          tipo?: string;
+        };
+        Update: {
+          ativa?: boolean;
+          cno_id?: string | null;
+          created_at?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          nome?: string;
+          poligono?: NonNullable<Json>;
+          raio_m?: number | null;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_cercas_empresa_id_cno_id_fkey";
+            columns: ["empresa_id", "cno_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_cnos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_cercas_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_cercas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_cnos: {
+        Row: {
+          ativo: boolean;
+          cno: string;
+          created_at: string;
+          descricao: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          cno: string;
+          created_at?: string;
+          descricao?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          cno?: string;
+          created_at?: string;
+          descricao?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_cnos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_cnos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_config: {
+        Row: {
+          adicional_noturno_pct: number;
+          banco_horas: boolean;
+          banco_horas_meses: number;
+          dia_fechamento: number;
+          empresa_id: string;
+          extra_pct_folga: number;
+          extra_pct_util: number;
+          fora_da_cerca: string;
+          foto: string;
+          hora_noturna_reduzida: boolean;
+          interjornada_min_h: number;
+          intervalo_minimo_min: number;
+          noturno_fim: string;
+          noturno_inicio: string;
+          offline_max_horas: number;
+          ponto_oficial_liberado: boolean;
+          retencao_meses: number;
+          termo_texto: string;
+          termo_versao: number;
+          tolerancia_diaria_min: number;
+          tolerancia_marcacao_min: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adicional_noturno_pct?: number;
+          banco_horas?: boolean;
+          banco_horas_meses?: number;
+          dia_fechamento?: number;
+          empresa_id?: string;
+          extra_pct_folga?: number;
+          extra_pct_util?: number;
+          fora_da_cerca?: string;
+          foto?: string;
+          hora_noturna_reduzida?: boolean;
+          interjornada_min_h?: number;
+          intervalo_minimo_min?: number;
+          noturno_fim?: string;
+          noturno_inicio?: string;
+          offline_max_horas?: number;
+          ponto_oficial_liberado?: boolean;
+          retencao_meses?: number;
+          termo_texto?: string;
+          termo_versao?: number;
+          tolerancia_diaria_min?: number;
+          tolerancia_marcacao_min?: number;
+          updated_at?: string;
+        };
+        Update: {
+          adicional_noturno_pct?: number;
+          banco_horas?: boolean;
+          banco_horas_meses?: number;
+          dia_fechamento?: number;
+          empresa_id?: string;
+          extra_pct_folga?: number;
+          extra_pct_util?: number;
+          fora_da_cerca?: string;
+          foto?: string;
+          hora_noturna_reduzida?: boolean;
+          interjornada_min_h?: number;
+          intervalo_minimo_min?: number;
+          noturno_fim?: string;
+          noturno_inicio?: string;
+          offline_max_horas?: number;
+          ponto_oficial_liberado?: boolean;
+          retencao_meses?: number;
+          termo_texto?: string;
+          termo_versao?: number;
+          tolerancia_diaria_min?: number;
+          tolerancia_marcacao_min?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_config_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_escalas: {
+        Row: {
+          ativa: boolean;
+          created_at: string;
+          empresa_id: string;
+          escala: NonNullable<Json>;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativa?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          escala: NonNullable<Json>;
+          id?: string;
+          nome: string;
+        };
+        Update: {
+          ativa?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          escala?: NonNullable<Json>;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_escalas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_fechamento_historico: {
+        Row: {
+          autor_id: string | null;
+          de: string;
+          em: string;
+          empresa_id: string;
+          fechamento_id: string;
+          id: string;
+          motivo: string;
+          para: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          de: string;
+          em?: string;
+          empresa_id: string;
+          fechamento_id: string;
+          id?: string;
+          motivo?: string;
+          para: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          de?: string;
+          em?: string;
+          empresa_id?: string;
+          fechamento_id?: string;
+          id?: string;
+          motivo?: string;
+          para?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_fechamento_historico_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_fechamento_historico_fechamento_id_fkey";
+            columns: ["fechamento_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_fechamentos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_fechamentos: {
+        Row: {
+          aprovado_em: string | null;
+          aprovado_por: string | null;
+          ciencia_em: string | null;
+          comentario_trabalhador: string;
+          created_at: string;
+          empresa_id: string;
+          fechado_em: string | null;
+          fechado_por: string | null;
+          fim: string;
+          id: string;
+          inicio: string;
+          pessoa_id: string;
+          status: string;
+          totais: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aprovado_em?: string | null;
+          aprovado_por?: string | null;
+          ciencia_em?: string | null;
+          comentario_trabalhador?: string;
+          created_at?: string;
+          empresa_id?: string;
+          fechado_em?: string | null;
+          fechado_por?: string | null;
+          fim: string;
+          id?: string;
+          inicio: string;
+          pessoa_id: string;
+          status?: string;
+          totais?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          aprovado_em?: string | null;
+          aprovado_por?: string | null;
+          ciencia_em?: string | null;
+          comentario_trabalhador?: string;
+          created_at?: string;
+          empresa_id?: string;
+          fechado_em?: string | null;
+          fechado_por?: string | null;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          pessoa_id?: string;
+          status?: string;
+          totais?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_fechamentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_fechamentos_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_pessoas";
+            referencedColumns: ["trabalhador_id"];
+          },
+        ];
+      };
+      gp_marcacoes: {
+        Row: {
+          cno_id: string | null;
+          data_hora: string;
+          dentro_cerca: boolean | null;
+          dispositivo: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          foto_path: string | null;
+          hash: string;
+          hash_anterior: string;
+          id: string;
+          justificativa: string;
+          lat: number | null;
+          lng: number | null;
+          nsr: number;
+          offline: boolean;
+          origem: string;
+          pessoa_id: string;
+          precisao_m: number | null;
+          recebida_em: string;
+          registrado_por: string | null;
+          tipo_sugerido: string;
+          totem_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cno_id?: string | null;
+          data_hora: string;
+          dentro_cerca?: boolean | null;
+          dispositivo?: string;
+          empreendimento_id?: string | null;
+          empresa_id: string;
+          foto_path?: string | null;
+          hash: string;
+          hash_anterior: string;
+          id?: string;
+          justificativa?: string;
+          lat?: number | null;
+          lng?: number | null;
+          nsr: number;
+          offline?: boolean;
+          origem: string;
+          pessoa_id: string;
+          precisao_m?: number | null;
+          recebida_em?: string;
+          registrado_por?: string | null;
+          tipo_sugerido?: string;
+          totem_id?: string | null;
+        };
+        Update: {
+          cno_id?: string | null;
+          data_hora?: string;
+          dentro_cerca?: boolean | null;
+          dispositivo?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          foto_path?: string | null;
+          hash?: string;
+          hash_anterior?: string;
+          id?: string;
+          justificativa?: string;
+          lat?: number | null;
+          lng?: number | null;
+          nsr?: number;
+          offline?: boolean;
+          origem?: string;
+          pessoa_id?: string;
+          precisao_m?: number | null;
+          recebida_em?: string;
+          registrado_por?: string | null;
+          tipo_sugerido?: string;
+          totem_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_marcacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_marcacoes_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_pessoas";
+            referencedColumns: ["trabalhador_id"];
+          },
+          {
+            foreignKeyName: "gp_marcacoes_totem_id_fkey";
+            columns: ["totem_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_totens";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_nsr: {
+        Row: {
+          empresa_id: string;
+          ultimo: number;
+          ultimo_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          empresa_id: string;
+          ultimo?: number;
+          ultimo_hash?: string;
+        };
+        Update: {
+          empresa_id?: string;
+          ultimo?: number;
+          ultimo_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_nsr_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: true;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_obras: {
+        Row: {
+          abertura: string;
+          cno_padrao_id: string | null;
+          empreendimento_id: string;
+          empresa_id: string;
+          fechamento: string;
+          fuso: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          abertura?: string;
+          cno_padrao_id?: string | null;
+          empreendimento_id: string;
+          empresa_id?: string;
+          fechamento?: string;
+          fuso?: string;
+        };
+        Update: {
+          abertura?: string;
+          cno_padrao_id?: string | null;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          fechamento?: string;
+          fuso?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_obras_empresa_id_cno_padrao_id_fkey";
+            columns: ["empresa_id", "cno_padrao_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_cnos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_obras_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_obras_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_pessoas: {
+        Row: {
+          admissao: string | null;
+          cbo: string;
+          cno_padrao_id: string | null;
+          created_at: string;
+          desligamento: string | null;
+          email_comprovante: boolean;
+          empresa_id: string;
+          escala_id: string | null;
+          matricula: string | null;
+          perfil_id: string | null;
+          pin_hash: string | null;
+          situacao: string;
+          trabalhador_id: string;
+          updated_at: string;
+          vinculo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          admissao?: string | null;
+          cbo?: string;
+          cno_padrao_id?: string | null;
+          created_at?: string;
+          desligamento?: string | null;
+          email_comprovante?: boolean;
+          empresa_id?: string;
+          escala_id?: string | null;
+          matricula?: string | null;
+          perfil_id?: string | null;
+          pin_hash?: string | null;
+          situacao?: string;
+          trabalhador_id: string;
+          updated_at?: string;
+          vinculo?: string;
+        };
+        Update: {
+          admissao?: string | null;
+          cbo?: string;
+          cno_padrao_id?: string | null;
+          created_at?: string;
+          desligamento?: string | null;
+          email_comprovante?: boolean;
+          empresa_id?: string;
+          escala_id?: string | null;
+          matricula?: string | null;
+          perfil_id?: string | null;
+          pin_hash?: string | null;
+          situacao?: string;
+          trabalhador_id?: string;
+          updated_at?: string;
+          vinculo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_pessoas_empresa_id_cno_padrao_id_fkey";
+            columns: ["empresa_id", "cno_padrao_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_cnos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_pessoas_empresa_id_escala_id_fkey";
+            columns: ["empresa_id", "escala_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_escalas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_pessoas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_pessoas_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: true;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_pessoas_trabalhador_id_fkey";
+            columns: ["trabalhador_id"];
+            isOneToOne: true;
+            referencedRelation: "sst_trabalhadores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_termos: {
+        Row: {
+          aceito_em: string;
+          aceito_por: string | null;
+          empresa_id: string;
+          origem: string;
+          pessoa_id: string;
+          versao: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          aceito_em?: string;
+          aceito_por?: string | null;
+          empresa_id?: string;
+          origem?: string;
+          pessoa_id: string;
+          versao: number;
+        };
+        Update: {
+          aceito_em?: string;
+          aceito_por?: string | null;
+          empresa_id?: string;
+          origem?: string;
+          pessoa_id?: string;
+          versao?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_termos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_termos_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_pessoas";
+            referencedColumns: ["trabalhador_id"];
+          },
+        ];
+      };
+      gp_totens: {
+        Row: {
+          ativo: boolean;
+          cno_id: string | null;
+          created_at: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          nome: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          cno_id?: string | null;
+          created_at?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          nome: string;
+        };
+        Update: {
+          ativo?: boolean;
+          cno_id?: string | null;
+          created_at?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          nome?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_totens_empresa_id_cno_id_fkey";
+            columns: ["empresa_id", "cno_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_cnos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_totens_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "gp_totens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_tratamentos: {
+        Row: {
+          autor_id: string | null;
+          categoria: string;
+          created_at: string;
+          data: string;
+          data_hora: string | null;
+          empresa_id: string;
+          id: string;
+          marcacao_id: string | null;
+          minutos: number | null;
+          motivo: string;
+          pessoa_id: string;
+          tipo: string;
+          tratamento_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          categoria?: string;
+          created_at?: string;
+          data: string;
+          data_hora?: string | null;
+          empresa_id?: string;
+          id?: string;
+          marcacao_id?: string | null;
+          minutos?: number | null;
+          motivo: string;
+          pessoa_id: string;
+          tipo: string;
+          tratamento_id?: string | null;
+        };
+        Update: {
+          autor_id?: string | null;
+          categoria?: string;
+          created_at?: string;
+          data?: string;
+          data_hora?: string | null;
+          empresa_id?: string;
+          id?: string;
+          marcacao_id?: string | null;
+          minutos?: number | null;
+          motivo?: string;
+          pessoa_id?: string;
+          tipo?: string;
+          tratamento_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_tratamentos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_tratamentos_marcacao_id_fkey";
+            columns: ["marcacao_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_marcacoes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_tratamentos_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_pessoas";
+            referencedColumns: ["trabalhador_id"];
+          },
+          {
+            foreignKeyName: "gp_tratamentos_tratamento_id_fkey";
+            columns: ["tratamento_id"];
+            isOneToOne: false;
+            referencedRelation: "gp_tratamentos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       gv_links: {
         Row: {
           created_at: string;
@@ -9729,6 +10738,109 @@ export type Database = {
         Returns: Json;
       };
       excluir_referencia_sinapi: { Args: { p_ref: string }; Returns: undefined };
+      gp_cerca_do_ponto: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_pessoa: string;
+          p_precisao: number;
+        };
+        Returns: {
+          cno_id: string;
+          empreendimento_id: string;
+        }[];
+      };
+      gp_definir_ponto_oficial: {
+        Args: { p_empresa: string; p_liberado: boolean };
+        Returns: undefined;
+      };
+      gp_dentro_poligono: {
+        Args: { p_lat: number; p_lng: number; p_pol: Json };
+        Returns: boolean;
+      };
+      gp_distancia_m: {
+        Args: { a_lat: number; a_lng: number; b_lat: number; b_lng: number };
+        Returns: number;
+      };
+      gp_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      gp_hash_texto: {
+        Args: {
+          p_anterior: string;
+          p_data_hora: string;
+          p_lat: number;
+          p_lng: number;
+          p_nsr: number;
+          p_offline: boolean;
+          p_origem: string;
+          p_pessoa: string;
+        };
+        Returns: string;
+      };
+      gp_inserir_marcacao: {
+        Args: {
+          p_cno: string;
+          p_data_hora: string;
+          p_dentro: boolean;
+          p_dispositivo: string;
+          p_emp: string;
+          p_empresa: string;
+          p_foto: string;
+          p_justificativa: string;
+          p_lat: number;
+          p_lng: number;
+          p_offline: boolean;
+          p_origem: string;
+          p_pessoa: string;
+          p_precisao: number;
+          p_tipo: string;
+          p_totem: string;
+        };
+        Returns: {
+          cno_id: string | null;
+          data_hora: string;
+          dentro_cerca: boolean | null;
+          dispositivo: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          foto_path: string | null;
+          hash: string;
+          hash_anterior: string;
+          id: string;
+          justificativa: string;
+          lat: number | null;
+          lng: number | null;
+          nsr: number;
+          offline: boolean;
+          origem: string;
+          pessoa_id: string;
+          precisao_m: number | null;
+          recebida_em: string;
+          registrado_por: string | null;
+          tipo_sugerido: string;
+          totem_id: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "gp_marcacoes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      gp_marcar: { Args: { p: Json }; Returns: Json };
+      gp_marcar_totem: { Args: { p: Json }; Returns: Json };
+      gp_mudar_fechamento: {
+        Args: {
+          p_id: string;
+          p_motivo?: string;
+          p_status: string;
+          p_totais?: Json;
+        };
+        Returns: undefined;
+      };
+      gp_pode_ver_pessoa: { Args: { p_pessoa: string }; Returns: boolean };
+      gp_portaria: { Args: Record<PropertyKey, never>; Returns: boolean };
+      gp_preparar: { Args: Record<PropertyKey, never>; Returns: undefined };
+      gp_rh: { Args: Record<PropertyKey, never>; Returns: boolean };
       gv_dados: { Args: { p_token: string }; Returns: Json };
       insumo_em_uso: {
         Args: { p_codigo: string; p_empresa: string };
@@ -10005,7 +11117,11 @@ export type Database = {
         | "suprimentos"
         | "almoxarife"
         | "tecnico_seguranca"
-        | "engenheiro_seguranca";
+        | "engenheiro_seguranca"
+        | "rh"
+        | "gestor_obra"
+        | "portaria"
+        | "trabalhador";
       resultado_item: "C" | "NC" | "NA";
       status_inspecao: "rascunho" | "concluida" | "cancelada";
       status_nc: "aberta" | "em_correcao" | "resolvida" | "verificada";
@@ -10143,6 +11259,10 @@ export const Constants = {
         "almoxarife",
         "tecnico_seguranca",
         "engenheiro_seguranca",
+        "rh",
+        "gestor_obra",
+        "portaria",
+        "trabalhador",
       ],
       resultado_item: ["C", "NC", "NA"],
       status_inspecao: ["rascunho", "concluida", "cancelada"],

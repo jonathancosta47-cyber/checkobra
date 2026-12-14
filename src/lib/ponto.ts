@@ -420,7 +420,8 @@ export function calcularDia(p: {
 
   // a jornada prevista também conta a hora noturna reduzida (22h–05h previstas = 8 h)
   const notPrev = j.trabalha ? minutosNoturnos(j.entrada, j.saida, r) : 0;
-  const previsto = j.minutos + (r.hora_noturna_reduzida ? Math.round((notPrev * 60) / 52.5) - notPrev : 0);
+  const previsto =
+    j.minutos + (r.hora_noturna_reduzida ? Math.round((notPrev * 60) / 52.5) - notPrev : 0);
   const jp = { ...j, minutos: previsto };
   const abono = p.abonoMin === null ? 0 : Math.min(p.abonoMin, previsto);
   const dia: Dia = {
