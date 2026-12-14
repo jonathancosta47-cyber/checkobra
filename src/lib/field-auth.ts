@@ -8,7 +8,7 @@ export const PUBLIC_PATHS = ["/login", "/redefinir-senha", "/entregas/senha"];
 // Acompanhamento do chamado de AT pelo cliente: /acompanhar/<token> (o banco só devolve o resumo).
 // TV da Gestão à Vista: /tv/<token> (só leitura, pelo link com expiração e revogação).
 // Proposta do fornecedor: /proposta/<token> (só a própria cotação, com expiração e revogação).
-const PUBLIC_PREFIXES = ["/acompanhar/", "/tv/", "/proposta/"];
+const PUBLIC_PREFIXES = ["/acompanhar/", "/tv/", "/tv-seguranca/", "/proposta/"];
 export const isPublicPath = (path: string) => {
   const p = path.replace(/\/+$/, "") || "/";
   return (

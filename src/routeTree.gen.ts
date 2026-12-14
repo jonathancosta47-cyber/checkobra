@@ -40,6 +40,7 @@ import { Route as ConfiguracoesEmpreiteirosRouteImport } from './routes/configur
 import { Route as ConfiguracoesEmpresaRouteImport } from './routes/configuracoes.empresa'
 import { Route as ConfiguracoesInsumosRouteImport } from './routes/configuracoes.insumos'
 import { Route as ConfiguracoesPadraoRouteImport } from './routes/configuracoes.padrao'
+import { Route as ConfiguracoesSegurancaRouteImport } from './routes/configuracoes.seguranca'
 import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
 import { Route as ConfiguracoesSuprimentosRouteImport } from './routes/configuracoes.suprimentos'
@@ -74,12 +75,21 @@ import { Route as ProjetosDisciplinasRouteImport } from './routes/projetos.disci
 import { Route as ProjetosRevisoesRouteImport } from './routes/projetos.revisoes'
 import { Route as PropostaTokenRouteImport } from './routes/proposta.$token'
 import { Route as QualidadeIndexRouteImport } from './routes/qualidade.index'
+import { Route as SegurancaIndexRouteImport } from './routes/seguranca.index'
+import { Route as SegurancaDdsRouteImport } from './routes/seguranca.dds'
+import { Route as SegurancaDocumentosRouteImport } from './routes/seguranca.documentos'
+import { Route as SegurancaEpiRouteImport } from './routes/seguranca.epi'
+import { Route as SegurancaInspecoesRouteImport } from './routes/seguranca.inspecoes'
+import { Route as SegurancaOcorrenciasRouteImport } from './routes/seguranca.ocorrencias'
+import { Route as SegurancaPtRouteImport } from './routes/seguranca.pt'
+import { Route as SegurancaTrabalhadoresRouteImport } from './routes/seguranca.trabalhadores'
 import { Route as SequenciamentoCodigoRouteImport } from './routes/sequenciamento.$codigo'
 import { Route as SuprimentosIndexRouteImport } from './routes/suprimentos.index'
 import { Route as SuprimentosCotacoesRouteImport } from './routes/suprimentos.cotacoes'
 import { Route as SuprimentosEstoqueRouteImport } from './routes/suprimentos.estoque'
 import { Route as SuprimentosPedidosRouteImport } from './routes/suprimentos.pedidos'
 import { Route as SuprimentosRequisicoesRouteImport } from './routes/suprimentos.requisicoes'
+import { Route as TvSegurancaTokenRouteImport } from './routes/tv-seguranca.$token'
 import { Route as TvTokenRouteImport } from './routes/tv.$token'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
 import { Route as VistoriasIdRouteImport } from './routes/vistorias.$id'
@@ -257,6 +267,11 @@ const ConfiguracoesPadraoRoute = ConfiguracoesPadraoRouteImport.update({
   path: '/configuracoes/padrao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesSegurancaRoute = ConfiguracoesSegurancaRouteImport.update({
+  id: '/configuracoes/seguranca',
+  path: '/configuracoes/seguranca',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfiguracoesSequenciamentoRoute =
   ConfiguracoesSequenciamentoRouteImport.update({
     id: '/configuracoes/sequenciamento',
@@ -429,6 +444,46 @@ const QualidadeIndexRoute = QualidadeIndexRouteImport.update({
   path: '/qualidade/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SegurancaIndexRoute = SegurancaIndexRouteImport.update({
+  id: '/seguranca/',
+  path: '/seguranca/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaDdsRoute = SegurancaDdsRouteImport.update({
+  id: '/seguranca/dds',
+  path: '/seguranca/dds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaDocumentosRoute = SegurancaDocumentosRouteImport.update({
+  id: '/seguranca/documentos',
+  path: '/seguranca/documentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaEpiRoute = SegurancaEpiRouteImport.update({
+  id: '/seguranca/epi',
+  path: '/seguranca/epi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaInspecoesRoute = SegurancaInspecoesRouteImport.update({
+  id: '/seguranca/inspecoes',
+  path: '/seguranca/inspecoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaOcorrenciasRoute = SegurancaOcorrenciasRouteImport.update({
+  id: '/seguranca/ocorrencias',
+  path: '/seguranca/ocorrencias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaPtRoute = SegurancaPtRouteImport.update({
+  id: '/seguranca/pt',
+  path: '/seguranca/pt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SegurancaTrabalhadoresRoute = SegurancaTrabalhadoresRouteImport.update({
+  id: '/seguranca/trabalhadores',
+  path: '/seguranca/trabalhadores',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SequenciamentoCodigoRoute = SequenciamentoCodigoRouteImport.update({
   id: '/sequenciamento/$codigo',
   path: '/sequenciamento/$codigo',
@@ -457,6 +512,11 @@ const SuprimentosPedidosRoute = SuprimentosPedidosRouteImport.update({
 const SuprimentosRequisicoesRoute = SuprimentosRequisicoesRouteImport.update({
   id: '/suprimentos/requisicoes',
   path: '/suprimentos/requisicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TvSegurancaTokenRoute = TvSegurancaTokenRouteImport.update({
+  id: '/tv-seguranca/$token',
+  path: '/tv-seguranca/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TvTokenRoute = TvTokenRouteImport.update({
@@ -592,6 +652,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/seguranca': typeof ConfiguracoesSegurancaRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
@@ -618,11 +679,19 @@ export interface FileRoutesByFullPath {
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
+  '/seguranca/dds': typeof SegurancaDdsRoute
+  '/seguranca/documentos': typeof SegurancaDocumentosRoute
+  '/seguranca/epi': typeof SegurancaEpiRoute
+  '/seguranca/inspecoes': typeof SegurancaInspecoesRoute
+  '/seguranca/ocorrencias': typeof SegurancaOcorrenciasRoute
+  '/seguranca/pt': typeof SegurancaPtRoute
+  '/seguranca/trabalhadores': typeof SegurancaTrabalhadoresRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -638,6 +707,7 @@ export interface FileRoutesByFullPath {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
   '/qualidade/': typeof QualidadeIndexRoute
+  '/seguranca/': typeof SegurancaIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -684,6 +754,7 @@ export interface FileRoutesByTo {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/seguranca': typeof ConfiguracoesSegurancaRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
@@ -710,11 +781,19 @@ export interface FileRoutesByTo {
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
+  '/seguranca/dds': typeof SegurancaDdsRoute
+  '/seguranca/documentos': typeof SegurancaDocumentosRoute
+  '/seguranca/epi': typeof SegurancaEpiRoute
+  '/seguranca/inspecoes': typeof SegurancaInspecoesRoute
+  '/seguranca/ocorrencias': typeof SegurancaOcorrenciasRoute
+  '/seguranca/pt': typeof SegurancaPtRoute
+  '/seguranca/trabalhadores': typeof SegurancaTrabalhadoresRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -730,6 +809,7 @@ export interface FileRoutesByTo {
   '/planejamento': typeof PlanejamentoIndexRoute
   '/projetos': typeof ProjetosIndexRoute
   '/qualidade': typeof QualidadeIndexRoute
+  '/seguranca': typeof SegurancaIndexRoute
   '/suprimentos': typeof SuprimentosIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -777,6 +857,7 @@ export interface FileRoutesById {
   '/configuracoes/empresa': typeof ConfiguracoesEmpresaRoute
   '/configuracoes/insumos': typeof ConfiguracoesInsumosRoute
   '/configuracoes/padrao': typeof ConfiguracoesPadraoRoute
+  '/configuracoes/seguranca': typeof ConfiguracoesSegurancaRoute
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
@@ -803,11 +884,19 @@ export interface FileRoutesById {
   '/projetos/disciplinas': typeof ProjetosDisciplinasRoute
   '/projetos/revisoes': typeof ProjetosRevisoesRoute
   '/proposta/$token': typeof PropostaTokenRoute
+  '/seguranca/dds': typeof SegurancaDdsRoute
+  '/seguranca/documentos': typeof SegurancaDocumentosRoute
+  '/seguranca/epi': typeof SegurancaEpiRoute
+  '/seguranca/inspecoes': typeof SegurancaInspecoesRoute
+  '/seguranca/ocorrencias': typeof SegurancaOcorrenciasRoute
+  '/seguranca/pt': typeof SegurancaPtRoute
+  '/seguranca/trabalhadores': typeof SegurancaTrabalhadoresRoute
   '/sequenciamento/$codigo': typeof SequenciamentoCodigoRoute
   '/suprimentos/cotacoes': typeof SuprimentosCotacoesRoute
   '/suprimentos/estoque': typeof SuprimentosEstoqueRoute
   '/suprimentos/pedidos': typeof SuprimentosPedidosRoute
   '/suprimentos/requisicoes': typeof SuprimentosRequisicoesRoute
+  '/tv-seguranca/$token': typeof TvSegurancaTokenRoute
   '/tv/$token': typeof TvTokenRoute
   '/vistorias/$id': typeof VistoriasIdRoute
   '/vistorias/nova': typeof VistoriasNovaRoute
@@ -823,6 +912,7 @@ export interface FileRoutesById {
   '/planejamento/': typeof PlanejamentoIndexRoute
   '/projetos/': typeof ProjetosIndexRoute
   '/qualidade/': typeof QualidadeIndexRoute
+  '/seguranca/': typeof SegurancaIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
@@ -871,6 +961,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/seguranca'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
@@ -897,11 +988,19 @@ export interface FileRouteTypes {
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/proposta/$token'
+    | '/seguranca/dds'
+    | '/seguranca/documentos'
+    | '/seguranca/epi'
+    | '/seguranca/inspecoes'
+    | '/seguranca/ocorrencias'
+    | '/seguranca/pt'
+    | '/seguranca/trabalhadores'
     | '/sequenciamento/$codigo'
     | '/suprimentos/cotacoes'
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -917,6 +1016,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/projetos/'
     | '/qualidade/'
+    | '/seguranca/'
     | '/suprimentos/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
@@ -963,6 +1063,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/seguranca'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
@@ -989,11 +1090,19 @@ export interface FileRouteTypes {
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/proposta/$token'
+    | '/seguranca/dds'
+    | '/seguranca/documentos'
+    | '/seguranca/epi'
+    | '/seguranca/inspecoes'
+    | '/seguranca/ocorrencias'
+    | '/seguranca/pt'
+    | '/seguranca/trabalhadores'
     | '/sequenciamento/$codigo'
     | '/suprimentos/cotacoes'
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1009,6 +1118,7 @@ export interface FileRouteTypes {
     | '/planejamento'
     | '/projetos'
     | '/qualidade'
+    | '/seguranca'
     | '/suprimentos'
     | '/vistorias'
     | '/admin/assinantes/$empresaId'
@@ -1055,6 +1165,7 @@ export interface FileRouteTypes {
     | '/configuracoes/empresa'
     | '/configuracoes/insumos'
     | '/configuracoes/padrao'
+    | '/configuracoes/seguranca'
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
@@ -1081,11 +1192,19 @@ export interface FileRouteTypes {
     | '/projetos/disciplinas'
     | '/projetos/revisoes'
     | '/proposta/$token'
+    | '/seguranca/dds'
+    | '/seguranca/documentos'
+    | '/seguranca/epi'
+    | '/seguranca/inspecoes'
+    | '/seguranca/ocorrencias'
+    | '/seguranca/pt'
+    | '/seguranca/trabalhadores'
     | '/sequenciamento/$codigo'
     | '/suprimentos/cotacoes'
     | '/suprimentos/estoque'
     | '/suprimentos/pedidos'
     | '/suprimentos/requisicoes'
+    | '/tv-seguranca/$token'
     | '/tv/$token'
     | '/vistorias/$id'
     | '/vistorias/nova'
@@ -1101,6 +1220,7 @@ export interface FileRouteTypes {
     | '/planejamento/'
     | '/projetos/'
     | '/qualidade/'
+    | '/seguranca/'
     | '/suprimentos/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
@@ -1148,6 +1268,7 @@ export interface RootRouteChildren {
   ConfiguracoesEmpresaRoute: typeof ConfiguracoesEmpresaRoute
   ConfiguracoesInsumosRoute: typeof ConfiguracoesInsumosRoute
   ConfiguracoesPadraoRoute: typeof ConfiguracoesPadraoRoute
+  ConfiguracoesSegurancaRoute: typeof ConfiguracoesSegurancaRoute
   ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
   ConfiguracoesSuprimentosRoute: typeof ConfiguracoesSuprimentosRoute
@@ -1174,11 +1295,19 @@ export interface RootRouteChildren {
   ProjetosDisciplinasRoute: typeof ProjetosDisciplinasRoute
   ProjetosRevisoesRoute: typeof ProjetosRevisoesRoute
   PropostaTokenRoute: typeof PropostaTokenRoute
+  SegurancaDdsRoute: typeof SegurancaDdsRoute
+  SegurancaDocumentosRoute: typeof SegurancaDocumentosRoute
+  SegurancaEpiRoute: typeof SegurancaEpiRoute
+  SegurancaInspecoesRoute: typeof SegurancaInspecoesRoute
+  SegurancaOcorrenciasRoute: typeof SegurancaOcorrenciasRoute
+  SegurancaPtRoute: typeof SegurancaPtRoute
+  SegurancaTrabalhadoresRoute: typeof SegurancaTrabalhadoresRoute
   SequenciamentoCodigoRoute: typeof SequenciamentoCodigoRoute
   SuprimentosCotacoesRoute: typeof SuprimentosCotacoesRoute
   SuprimentosEstoqueRoute: typeof SuprimentosEstoqueRoute
   SuprimentosPedidosRoute: typeof SuprimentosPedidosRoute
   SuprimentosRequisicoesRoute: typeof SuprimentosRequisicoesRoute
+  TvSegurancaTokenRoute: typeof TvSegurancaTokenRoute
   TvTokenRoute: typeof TvTokenRoute
   VistoriasIdRoute: typeof VistoriasIdRoute
   VistoriasNovaRoute: typeof VistoriasNovaRoute
@@ -1194,6 +1323,7 @@ export interface RootRouteChildren {
   PlanejamentoIndexRoute: typeof PlanejamentoIndexRoute
   ProjetosIndexRoute: typeof ProjetosIndexRoute
   QualidadeIndexRoute: typeof QualidadeIndexRoute
+  SegurancaIndexRoute: typeof SegurancaIndexRoute
   SuprimentosIndexRoute: typeof SuprimentosIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   AdminAssinantesEmpresaIdRoute: typeof AdminAssinantesEmpresaIdRoute
@@ -1430,6 +1560,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/padrao'
       fullPath: '/configuracoes/padrao'
       preLoaderRoute: typeof ConfiguracoesPadraoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes/seguranca': {
+      id: '/configuracoes/seguranca'
+      path: '/configuracoes/seguranca'
+      fullPath: '/configuracoes/seguranca'
+      preLoaderRoute: typeof ConfiguracoesSegurancaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes/sequenciamento': {
@@ -1670,6 +1807,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QualidadeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/seguranca/': {
+      id: '/seguranca/'
+      path: '/seguranca'
+      fullPath: '/seguranca/'
+      preLoaderRoute: typeof SegurancaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/dds': {
+      id: '/seguranca/dds'
+      path: '/seguranca/dds'
+      fullPath: '/seguranca/dds'
+      preLoaderRoute: typeof SegurancaDdsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/documentos': {
+      id: '/seguranca/documentos'
+      path: '/seguranca/documentos'
+      fullPath: '/seguranca/documentos'
+      preLoaderRoute: typeof SegurancaDocumentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/epi': {
+      id: '/seguranca/epi'
+      path: '/seguranca/epi'
+      fullPath: '/seguranca/epi'
+      preLoaderRoute: typeof SegurancaEpiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/inspecoes': {
+      id: '/seguranca/inspecoes'
+      path: '/seguranca/inspecoes'
+      fullPath: '/seguranca/inspecoes'
+      preLoaderRoute: typeof SegurancaInspecoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/ocorrencias': {
+      id: '/seguranca/ocorrencias'
+      path: '/seguranca/ocorrencias'
+      fullPath: '/seguranca/ocorrencias'
+      preLoaderRoute: typeof SegurancaOcorrenciasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/pt': {
+      id: '/seguranca/pt'
+      path: '/seguranca/pt'
+      fullPath: '/seguranca/pt'
+      preLoaderRoute: typeof SegurancaPtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seguranca/trabalhadores': {
+      id: '/seguranca/trabalhadores'
+      path: '/seguranca/trabalhadores'
+      fullPath: '/seguranca/trabalhadores'
+      preLoaderRoute: typeof SegurancaTrabalhadoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sequenciamento/$codigo': {
       id: '/sequenciamento/$codigo'
       path: '/sequenciamento/$codigo'
@@ -1710,6 +1903,13 @@ declare module '@tanstack/react-router' {
       path: '/suprimentos/requisicoes'
       fullPath: '/suprimentos/requisicoes'
       preLoaderRoute: typeof SuprimentosRequisicoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv-seguranca/$token': {
+      id: '/tv-seguranca/$token'
+      path: '/tv-seguranca/$token'
+      fullPath: '/tv-seguranca/$token'
+      preLoaderRoute: typeof TvSegurancaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tv/$token': {
@@ -1876,6 +2076,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesEmpresaRoute: ConfiguracoesEmpresaRoute,
   ConfiguracoesInsumosRoute: ConfiguracoesInsumosRoute,
   ConfiguracoesPadraoRoute: ConfiguracoesPadraoRoute,
+  ConfiguracoesSegurancaRoute: ConfiguracoesSegurancaRoute,
   ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
   ConfiguracoesSuprimentosRoute: ConfiguracoesSuprimentosRoute,
@@ -1902,11 +2103,19 @@ const rootRouteChildren: RootRouteChildren = {
   ProjetosDisciplinasRoute: ProjetosDisciplinasRoute,
   ProjetosRevisoesRoute: ProjetosRevisoesRoute,
   PropostaTokenRoute: PropostaTokenRoute,
+  SegurancaDdsRoute: SegurancaDdsRoute,
+  SegurancaDocumentosRoute: SegurancaDocumentosRoute,
+  SegurancaEpiRoute: SegurancaEpiRoute,
+  SegurancaInspecoesRoute: SegurancaInspecoesRoute,
+  SegurancaOcorrenciasRoute: SegurancaOcorrenciasRoute,
+  SegurancaPtRoute: SegurancaPtRoute,
+  SegurancaTrabalhadoresRoute: SegurancaTrabalhadoresRoute,
   SequenciamentoCodigoRoute: SequenciamentoCodigoRoute,
   SuprimentosCotacoesRoute: SuprimentosCotacoesRoute,
   SuprimentosEstoqueRoute: SuprimentosEstoqueRoute,
   SuprimentosPedidosRoute: SuprimentosPedidosRoute,
   SuprimentosRequisicoesRoute: SuprimentosRequisicoesRoute,
+  TvSegurancaTokenRoute: TvSegurancaTokenRoute,
   TvTokenRoute: TvTokenRoute,
   VistoriasIdRoute: VistoriasIdRoute,
   VistoriasNovaRoute: VistoriasNovaRoute,
@@ -1922,6 +2131,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanejamentoIndexRoute: PlanejamentoIndexRoute,
   ProjetosIndexRoute: ProjetosIndexRoute,
   QualidadeIndexRoute: QualidadeIndexRoute,
+  SegurancaIndexRoute: SegurancaIndexRoute,
   SuprimentosIndexRoute: SuprimentosIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   AdminAssinantesEmpresaIdRoute: AdminAssinantesEmpresaIdRoute,

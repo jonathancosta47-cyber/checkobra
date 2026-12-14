@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   X,
   type LucideIcon,
+  HardHat,
 } from "lucide-react";
 import { signOut, type FieldSession } from "@/lib/field-auth";
 import {
@@ -77,6 +78,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/projetos", "Projetos"],
   ["/qualidade", "Qualidade"],
   ["/suprimentos", "Gestão de Suprimentos"],
+  ["/seguranca", "Segurança do Trabalho"],
+  ["/configuracoes/seguranca", "Segurança"],
   ["/configuracoes/suprimentos", "Suprimentos"],
   ["/configuracoes/assinatura", "Assinatura"],
   ["/bim/", "Modelo 3D"],
@@ -483,6 +486,7 @@ const MODULO_DO_MENU: Record<string, string> = {
   rdo: "diario_obra",
   proj: "projetos",
   sup: "suprimentos",
+  sst: "sst",
   vistorias: "vistorias",
   fvs: "fvs",
   lp: "planejamento",
@@ -513,6 +517,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       | "/orcamento"
       | "/projetos"
       | "/suprimentos"
+      | "/seguranca/inspecoes"
       | "/diario/hoje";
     rotulo: string;
     desc: string;
@@ -556,6 +561,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       rotulo: SUPRIMENTOS.nome,
       desc: `${SUPRIMENTOS.descricao}${onde}`,
       Icone: ShoppingCart,
+    },
+    {
+      chave: "sst",
+      to: "/seguranca/inspecoes",
+      rotulo: "Inspeção de segurança",
+      desc: `Segurança do Trabalho: inspeções por NR, PT, DDS e EPI${onde}`,
+      Icone: HardHat,
     },
     {
       chave: "vistorias",

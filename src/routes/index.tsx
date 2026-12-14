@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   X,
   type LucideIcon,
+  HardHat,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
@@ -32,6 +33,7 @@ import { contarAtrasados } from "@/lib/projetos";
 import { demandasParaResumo } from "@/lib/suprimentos-store";
 import { alertasEstoque } from "@/lib/estoque-store";
 import { resumoInicioSup } from "@/lib/suprimentos";
+import { indicadoresSst, type IndicadoresSst } from "@/lib/sst-store";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
 
@@ -266,6 +268,7 @@ function GradeModulos({ emp }: { emp: Empreendimento }) {
       )}
       {algum("assistencia_tecnica") && <CardAt emp={emp} />}
       {algum("suprimentos") && <CardSuprimentos emp={emp} />}
+      {algum("sst") && <CardSeguranca emp={emp} />}
       <CardModulo
         to="/relatorios"
         Icone={FileBarChart}
@@ -293,6 +296,7 @@ function CardModulo({
     | "/projetos"
     | "/at"
     | "/suprimentos"
+    | "/seguranca"
     | "/relatorios";
   Icone: LucideIcon;
   titulo: string;
@@ -415,6 +419,38 @@ function CardAt({ emp }: { emp: Empreendimento }) {
       Icone={Headset}
       titulo="AT"
       resumo={n === null ? "…" : `${n} ${n === 1 ? "chamado aberto" : "chamados abertos"}`}
+    />
+  );
+}
+
+// Segurança do Trabalho: dias sem acidente, ações atrasadas e documentos vencendo (da obra atual).
+function CardSeguranca({ emp }: { emp: Empreendimento }) {
+  const [i, setI] = useState<IndicadoresSst | null | undefined>(undefined);
+  useEffect(() => {
+    setI(undefined);
+    indicadoresSst(emp.id)
+      .then(setI)
+      .catch(() => setI(null));
+  }, [emp.id]);
+  const resumo =
+    i === undefined
+      ? "…"
+      : i === null
+        ? "Inspeções, PT, DDS e EPI"
+        : [
+            `${i.dias_sem_acidente} dias sem acidente`,
+            ...(i.acoes_atrasadas ? [`${i.acoes_atrasadas} ações atrasadas`] : []),
+            ...(i.docs_vencendo_30d ? [`${i.docs_vencendo_30d} docs vencendo`] : []),
+            ...(i.bloqueados ? [`${i.bloqueados} bloqueados`] : []),
+            ...(i.paralisacoes ? [`${i.paralisacoes} frente(s) parada(s)`] : []),
+          ].join(" · ");
+  return (
+    <CardModulo
+      to="/seguranca"
+      Icone={HardHat}
+      titulo="Segurança"
+      resumo={resumo}
+      alerta={!!i && (i.acoes_atrasadas > 0 || i.paralisacoes > 0 || i.bloqueados > 0)}
     />
   );
 }
