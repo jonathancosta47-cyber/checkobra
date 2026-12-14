@@ -138,3 +138,12 @@ export function divergenciaMedicao(informado: number, registrado: number, tolera
   const pct = registrado ? Math.round((dif / registrado) * 1000) / 10 : informado ? 100 : 0;
   return { dif, pct, alerta: Math.abs(pct) > toleranciaPct };
 }
+
+// Minutos trabalhados pelos pares de marcações (entrada→saída) de um dia; marcação ímpar não conta.
+export function minutosDosPares(datas: string[]): number {
+  const o = [...datas].sort();
+  let t = 0;
+  for (let k = 0; k + 1 < o.length; k += 2)
+    t += Math.max(0, Math.round((Date.parse(o[k + 1]!) - Date.parse(o[k]!)) / 60000));
+  return t;
+}

@@ -393,3 +393,62 @@ describe("comprovante e foto da marcação", () => {
     expect(await pode(RH, `${EMPRESA_A}/ponto/${p.trab}/f.jpg`, false)).toBe(true);
   });
 });
+
+describe("efetivo para o RDO, a medição e o SST", () => {
+  it("efetivo do dia sem nomes; pessoas-dia por empresa; horas-homem do SST pelo ponto", async () => {
+    const hoje = (
+      await um<{ d: string }>(
+        db,
+        "select (now() at time zone 'America/Sao_Paulo')::date::text as d",
+      )
+    ).d;
+    const ef = (
+      await asUser(db, ENG, (tx) =>
+        um<{ e: { vinculo: string; quantidade: number }[] }>(
+          tx,
+          "select gp_efetivo_do_dia($1, $2) as e",
+          [emp, hoje],
+        ),
+      )
+    ).e;
+    const proprios = ef
+      .filter((x) => x.vinculo === "proprio")
+      .reduce((s, x) => s + x.quantidade, 0);
+    const terceiros = ef
+      .filter((x) => x.vinculo === "terceiro")
+      .reduce((s, x) => s + x.quantidade, 0);
+    expect(proprios).toBe(2); // Ana e Bia
+    expect(terceiros).toBe(1); // só o apto entrou
+    expect(JSON.stringify(ef)).not.toContain("Ana");
+    const pd = await asUser(db, ENG, (tx) =>
+      tx.query<{ pessoas_dia: string }>(
+        "select pessoas_dia::text from gp_pessoas_dia($1, $2, $2)",
+        [emp, hoje],
+      ),
+    );
+    expect(pd.rows.reduce((s, x) => s + Number(x.pessoas_dia), 0)).toBe(3);
+    await q(RH, "select sst_preparar()");
+    const ind = (
+      await asUser(db, RH, (tx) =>
+        um<{ i: { horas_fonte: string; horas_homem_12m: number } | null }>(
+          tx,
+          "select sst_indicadores($1) as i",
+          [emp],
+        ),
+      )
+    ).i;
+    // o RH não é da obra: sem indicadores; o engenheiro vê, com as horas do ponto
+    expect(ind).toBeNull();
+    const ie = (
+      await asUser(db, ENG, (tx) =>
+        um<{ i: { horas_fonte: string; horas_homem_12m: number } }>(
+          tx,
+          "select sst_indicadores($1) as i",
+          [emp],
+        ),
+      )
+    ).i;
+    expect(ie.horas_fonte).toBe("ponto");
+    expect(Number(ie.horas_homem_12m)).toBe(3 * 8);
+  });
+});

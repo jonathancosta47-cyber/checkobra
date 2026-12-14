@@ -41,6 +41,7 @@ import { lerNumero } from "@/lib/importar-cronograma";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { estoqueDoDiaDaObra } from "@/lib/estoque-store";
 import { segurancaDoDia } from "@/lib/sst-store";
+import { efetivoAgregado } from "@/lib/gp-store";
 import { TIPOS_OCORRENCIA } from "@/lib/sst";
 
 const ROTULO_OCORRENCIA_SST: Record<string, string> = Object.fromEntries(
@@ -385,6 +386,7 @@ export function SecaoEfetivo({
             : "Nenhum lançado"
       }
     >
+      <EfetivoDoPonto empreendimentoId={rdo.diario.empreendimento_id} data={rdo.diario.data} />
       {rdo.efetivo.length > 0 && (
         <ul className="divide-y divide-obra-borda rounded-2xl border border-obra-borda">
           {rdo.efetivo.map((e) => (
@@ -770,6 +772,42 @@ export function SecaoAtividades({
         </div>
       )}
     </Secao>
+  );
+}
+
+// Do módulo Gestão de Pessoas: quem esteve na obra pelo ponto (próprios) e pelo acesso (terceiros),
+// por empresa e função (automático, só leitura; substitui a digitação quando o ponto está em uso).
+function EfetivoDoPonto({ empreendimentoId, data }: { empreendimentoId: string; data: string }) {
+  const { liberado } = useAssinatura();
+  const [l, setL] = useState<Awaited<ReturnType<typeof efetivoAgregado>>>(null);
+  const ativo = liberado("gestao_pessoas");
+  useEffect(() => {
+    if (!ativo) return;
+    efetivoAgregado(empreendimentoId, data)
+      .then(setL)
+      .catch(() => setL(null));
+  }, [ativo, empreendimentoId, data]);
+  if (!l?.length) return null;
+  const total = l.reduce((s, x) => s + x.quantidade, 0);
+  return (
+    <div className="space-y-1 rounded-2xl border border-obra-borda p-3">
+      <p className="text-xs font-bold text-obra-suave">
+        Do ponto e da portaria (automático) · {total} pessoa(s)
+      </p>
+      <ul className="divide-y divide-obra-borda text-sm">
+        {l.map((x) => (
+          <li
+            key={`${x.vinculo}${x.empresa}${x.funcao}`}
+            className="flex justify-between gap-2 py-1"
+          >
+            <span className="min-w-0">
+              {x.empresa} · {x.funcao}
+            </span>
+            <span className="shrink-0 font-bold tabular-nums">{x.quantidade}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

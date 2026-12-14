@@ -610,3 +610,149 @@ export async function propriosComEscala() {
     };
   });
 }
+
+// ───────────── efetivo e alocação ─────────────
+
+// (funções novas: tipar quando a migration 20261224000400 estiver aplicada e os tipos regenerados)
+const rpcSolto = (fn: string, args: Record<string, unknown>) =>
+  (
+    supabase.rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: { message: string } | null }>
+  ).call(supabase, fn, args);
+
+export interface LinhaEfetivoGp {
+  vinculo: "proprio" | "terceiro";
+  empreiteiro_id: string | null;
+  empresa: string;
+  funcao: string;
+  quantidade: number;
+}
+// efetivo agregado do dia (sem nomes) — para o RDO e quem só acompanha
+export async function efetivoAgregado(
+  empreendimentoId: string,
+  data: string,
+): Promise<LinhaEfetivoGp[] | null> {
+  const { data: r, error } = await rpcSolto("gp_efetivo_do_dia", {
+    p_emp: empreendimentoId,
+    p_data: data,
+  });
+  falhou(error);
+  return (r as LinhaEfetivoGp[] | null) ?? null;
+}
+export async function pessoasDiaPorEmpresa(empreendimentoId: string, inicio: string, fim: string) {
+  const { data, error } = await rpcSolto("gp_pessoas_dia", {
+    p_emp: empreendimentoId,
+    p_inicio: inicio,
+    p_fim: fim,
+  });
+  falhou(error);
+  return ((data as { empreiteiro_id: string | null; pessoas_dia: number }[] | null) ?? []).map(
+    (x) => ({
+      ...x,
+      pessoas_dia: Number(x.pessoas_dia),
+    }),
+  );
+}
+export type AcessoRow = Tabelas["gp_acessos"]["Row"];
+export async function marcacoesDaObra(
+  empreendimentoId: string,
+  desde: string,
+  ate: string,
+): Promise<MarcacaoRow[]> {
+  const { data, error } = await supabase
+    .from("gp_marcacoes")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .gte("data_hora", desde)
+    .lt("data_hora", ate)
+    .order("data_hora");
+  falhou(error);
+  return data ?? [];
+}
+export async function acessosDaObra(
+  empreendimentoId: string,
+  desde: string,
+  ate: string,
+): Promise<AcessoRow[]> {
+  const { data, error } = await supabase
+    .from("gp_acessos")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .gte("data_hora", desde)
+    .lt("data_hora", ate)
+    .order("data_hora");
+  falhou(error);
+  return data ?? [];
+}
+export type AlocacaoRow = Tabelas["gp_alocacoes"]["Row"];
+export async function alocacoesDaObra(
+  empreendimentoId: string,
+  inicio: string,
+  fim: string,
+): Promise<AlocacaoRow[]> {
+  const { data, error } = await supabase
+    .from("gp_alocacoes")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .gte("data", inicio)
+    .lte("data", fim);
+  falhou(error);
+  return data ?? [];
+}
+export async function alocar(
+  d: Pick<
+    AlocacaoRow,
+    | "pessoa_id"
+    | "data"
+    | "empreendimento_id"
+    | "cno_id"
+    | "tarefa_id"
+    | "codigo_sequencia"
+    | "minutos"
+    | "motivo"
+  >,
+) {
+  const { error } = await supabase.from("gp_alocacoes").insert(d);
+  falhou(error);
+}
+export async function apagarAlocacao(id: string) {
+  const { error } = await supabase.from("gp_alocacoes").delete().eq("id", id);
+  falhou(error);
+}
+// pessoas das obras (nome, função, empresa, vínculo) para o efetivo
+export async function pessoasDaObra(empreendimentoId: string) {
+  const { data, error } = await supabase
+    .from("sst_trabalhador_obras")
+    .select("trabalhador_id, sst_trabalhadores(nome, funcao, empreiteiro_id, gp_pessoas(vinculo))")
+    .eq("empreendimento_id", empreendimentoId);
+  falhou(error);
+  return (data ?? []).map((x) => {
+    const t = x.sst_trabalhadores as unknown as {
+      nome: string;
+      funcao: string;
+      empreiteiro_id: string | null;
+      gp_pessoas: { vinculo: string } | { vinculo: string }[] | null;
+    } | null;
+    const g = Array.isArray(t?.gp_pessoas) ? t?.gp_pessoas[0] : t?.gp_pessoas;
+    return {
+      id: x.trabalhador_id,
+      nome: t?.nome ?? "",
+      funcao: t?.funcao ?? "",
+      empreiteiro_id: t?.empreiteiro_id ?? null,
+      vinculo: (g?.vinculo ?? (t?.empreiteiro_id ? "terceiro" : "proprio")) as
+        "proprio" | "terceiro",
+    };
+  });
+}
+// tarefas do Prazo da obra (para classificar horas por serviço)
+export async function tarefasDaObra(empreendimentoId: string) {
+  const { data, error } = await supabase
+    .from("lp_tarefas")
+    .select("id, nome, codigo_sequencia, inicio, termino")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("inicio");
+  falhou(error);
+  return data ?? [];
+}

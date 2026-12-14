@@ -22,7 +22,13 @@ import {
   type Cerca,
   type Escala,
 } from "@/lib/ponto";
-import { divergenciaMedicao, permanencia, presentesAgora, ratearDia } from "@/lib/efetivo";
+import {
+  divergenciaMedicao,
+  minutosDosPares,
+  permanencia,
+  presentesAgora,
+  ratearDia,
+} from "@/lib/efetivo";
 
 const ESC44 = ESCALAS_MODELO[0]!.escala;
 const SEM = new Set<string>();
@@ -334,5 +340,13 @@ describe("efetivo", () => {
     ]);
     expect(divergenciaMedicao(110, 100)).toEqual({ dif: 10, pct: 10, alerta: false });
     expect(divergenciaMedicao(130, 100).alerta).toBe(true);
+  });
+});
+
+describe("minutos pelos pares", () => {
+  it("soma os pares e ignora a marcação sem par", () => {
+    const d = "2026-12-14";
+    expect(minutosDosPares([t(d, "07:00"), t(d, "12:00"), t(d, "13:00"), t(d, "17:00")])).toBe(540);
+    expect(minutosDosPares([t(d, "07:00"), t(d, "12:00"), t(d, "13:00")])).toBe(300);
   });
 });
