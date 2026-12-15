@@ -7,8 +7,7 @@ import type { Cerca, Escala } from "./ponto";
 import { sha256Hex } from "./ponto";
 
 type Tabelas = Database["public"]["Tables"];
-// rep_inpi: migration 20261224000500 (tipar quando os tipos forem regenerados)
-export type ConfigGp = Tabelas["gp_config"]["Row"] & { rep_inpi?: string };
+export type ConfigGp = Tabelas["gp_config"]["Row"];
 export type EscalaRow = Tabelas["gp_escalas"]["Row"];
 export type CnoRow = Tabelas["gp_cnos"]["Row"];
 export type CercaRow = Tabelas["gp_cercas"]["Row"];
@@ -56,7 +55,7 @@ export async function salvarInpi(inpi: string) {
   if (!cfg) throw new Error("Abra a Gestão de Pessoas uma vez antes de configurar.");
   const { error } = await supabase
     .from("gp_config")
-    .update({ rep_inpi: inpi.replace(/\D/g, "") } as never)
+    .update({ rep_inpi: inpi.replace(/\D/g, "") })
     .eq("empresa_id", cfg.empresa_id);
   falhou(error);
 }
@@ -358,12 +357,7 @@ export interface Comprovante {
   oficial: boolean;
 }
 export async function comprovante(marcacaoId: string): Promise<Comprovante | null> {
-  // TODO: tipar quando a migration 20261224000300 estiver aplicada e os tipos regenerados
-  const rpc = supabase.rpc as unknown as (
-    f: string,
-    a: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
-  const { data, error } = await rpc.call(supabase, "gp_comprovante", { p_marcacao: marcacaoId });
+  const { data, error } = await supabase.rpc("gp_comprovante", { p_marcacao: marcacaoId });
   falhou(error);
   return (data as unknown as Comprovante | null) ?? null;
 }
@@ -625,15 +619,6 @@ export async function propriosComEscala() {
 
 // ───────────── efetivo e alocação ─────────────
 
-// (funções novas: tipar quando a migration 20261224000400 estiver aplicada e os tipos regenerados)
-const rpcSolto = (fn: string, args: Record<string, unknown>) =>
-  (
-    supabase.rpc as unknown as (
-      f: string,
-      a: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
-  ).call(supabase, fn, args);
-
 export interface LinhaEfetivoGp {
   vinculo: "proprio" | "terceiro";
   empreiteiro_id: string | null;
@@ -646,26 +631,21 @@ export async function efetivoAgregado(
   empreendimentoId: string,
   data: string,
 ): Promise<LinhaEfetivoGp[] | null> {
-  const { data: r, error } = await rpcSolto("gp_efetivo_do_dia", {
+  const { data: r, error } = await supabase.rpc("gp_efetivo_do_dia", {
     p_emp: empreendimentoId,
     p_data: data,
   });
   falhou(error);
-  return (r as LinhaEfetivoGp[] | null) ?? null;
+  return (r as unknown as LinhaEfetivoGp[] | null) ?? null;
 }
 export async function pessoasDiaPorEmpresa(empreendimentoId: string, inicio: string, fim: string) {
-  const { data, error } = await rpcSolto("gp_pessoas_dia", {
+  const { data, error } = await supabase.rpc("gp_pessoas_dia", {
     p_emp: empreendimentoId,
     p_inicio: inicio,
     p_fim: fim,
   });
   falhou(error);
-  return ((data as { empreiteiro_id: string | null; pessoas_dia: number }[] | null) ?? []).map(
-    (x) => ({
-      ...x,
-      pessoas_dia: Number(x.pessoas_dia),
-    }),
-  );
+  return (data ?? []).map((x) => ({ ...x, pessoas_dia: Number(x.pessoas_dia) }));
 }
 export type AcessoRow = Tabelas["gp_acessos"]["Row"];
 export async function marcacoesDaObra(
@@ -800,22 +780,13 @@ export interface LinhaAfdDb {
 }
 // todos os registros do REP desde o NSR 1 até `ate` (em páginas de 1000)
 export async function registrosAfd(ate: string): Promise<LinhaAfdDb[]> {
-  const rpc = supabase.rpc as unknown as (
-    f: string,
-    a: Record<string, unknown>,
-  ) => {
-    range: (
-      de: number,
-      ate: number,
-    ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-  };
   const r: LinhaAfdDb[] = [];
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await rpc
-      .call(supabase, "gp_afd_registros", { p_ate: ate })
+    const { data, error } = await supabase
+      .rpc("gp_afd_registros", { p_ate: ate })
       .range(de, de + 999);
     falhou(error);
-    const pag = (data as LinhaAfdDb[] | null) ?? [];
+    const pag = data ?? [];
     r.push(...pag.map((x) => ({ ...x, nsr: Number(x.nsr), tipo: Number(x.tipo) })));
     if (pag.length < 1000) return r;
   }

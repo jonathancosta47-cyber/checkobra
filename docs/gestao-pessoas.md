@@ -108,6 +108,5 @@ art. 1º (incisos I e XII), os arts. 2º a 23 e 140 a 184-F (art. 116). As regra
 
 ## Banco
 
-Migrations `20261224000100` a `20261224000500`. As funções novas ainda sem tipos gerados
-(`gp_comprovante`, `gp_efetivo_do_dia`, `gp_pessoas_dia`, `gp_afd_registros`, coluna `rep_inpi`)
-são chamadas sem tipo em `src/lib/gp-store.ts`; regenerar os tipos depois de aplicar.
+Migrations `20261224000100` a `20261224000500`, todas aplicadas em produção (2026-12-14), com os
+tipos regenerados em `src/integrations/supabase/types.ts`.

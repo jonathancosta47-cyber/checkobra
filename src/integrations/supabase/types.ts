@@ -3036,6 +3036,7 @@ export type Database = {
           noturno_inicio: string;
           offline_max_horas: number;
           ponto_oficial_liberado: boolean;
+          rep_inpi: string;
           retencao_meses: number;
           termo_texto: string;
           termo_versao: number;
@@ -3061,6 +3062,7 @@ export type Database = {
           noturno_inicio?: string;
           offline_max_horas?: number;
           ponto_oficial_liberado?: boolean;
+          rep_inpi?: string;
           retencao_meses?: number;
           termo_texto?: string;
           termo_versao?: number;
@@ -3085,6 +3087,7 @@ export type Database = {
           noturno_inicio?: string;
           offline_max_horas?: number;
           ponto_oficial_liberado?: boolean;
+          rep_inpi?: string;
           retencao_meses?: number;
           termo_texto?: string;
           termo_versao?: number;
@@ -3134,6 +3137,64 @@ export type Database = {
             columns: ["empresa_id"];
             isOneToOne: false;
             referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      gp_eventos_rep: {
+        Row: {
+          cpf: string;
+          data_hora: string;
+          empresa_id: string;
+          evento: string;
+          id: string;
+          nome: string;
+          nsr: number;
+          operacao: string;
+          pessoa_id: string | null;
+          responsavel: string | null;
+          tipo: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          cpf?: string;
+          data_hora?: string;
+          empresa_id: string;
+          evento?: string;
+          id?: string;
+          nome?: string;
+          nsr: number;
+          operacao?: string;
+          pessoa_id?: string | null;
+          responsavel?: string | null;
+          tipo: number;
+        };
+        Update: {
+          cpf?: string;
+          data_hora?: string;
+          empresa_id?: string;
+          evento?: string;
+          id?: string;
+          nome?: string;
+          nsr?: number;
+          operacao?: string;
+          pessoa_id?: string | null;
+          responsavel?: string | null;
+          tipo?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gp_eventos_rep_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gp_eventos_rep_pessoa_id_fkey";
+            columns: ["pessoa_id"];
+            isOneToOne: false;
+            referencedRelation: "sst_trabalhadores";
             referencedColumns: ["id"];
           },
         ];
@@ -10738,6 +10799,21 @@ export type Database = {
         Returns: Json;
       };
       excluir_referencia_sinapi: { Args: { p_ref: string }; Returns: undefined };
+      gp_afd_registros: {
+        Args: { p_ate: string };
+        Returns: {
+          cpf: string;
+          data_hora: string;
+          fuso: string;
+          gravado_em: string;
+          nome: string;
+          nsr: number;
+          offline: boolean;
+          operacao: string;
+          origem: string;
+          tipo: number;
+        }[];
+      };
       gp_cerca_do_ponto: {
         Args: {
           p_lat: number;
@@ -10750,6 +10826,7 @@ export type Database = {
           empreendimento_id: string;
         }[];
       };
+      gp_comprovante: { Args: { p_marcacao: string }; Returns: Json };
       gp_definir_ponto_oficial: {
         Args: { p_empresa: string; p_liberado: boolean };
         Returns: undefined;
@@ -10761,6 +10838,14 @@ export type Database = {
       gp_distancia_m: {
         Args: { a_lat: number; a_lng: number; b_lat: number; b_lng: number };
         Returns: number;
+      };
+      gp_efetivo_do_dia: {
+        Args: { p_data: string; p_emp: string };
+        Returns: Json;
+      };
+      gp_evento_pessoa: {
+        Args: { p_operacao: string; p_pessoa: string };
+        Returns: undefined;
       };
       gp_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
       gp_hash_texto: {
@@ -10836,6 +10921,13 @@ export type Database = {
           p_totais?: Json;
         };
         Returns: undefined;
+      };
+      gp_pessoas_dia: {
+        Args: { p_emp: string; p_fim: string; p_inicio: string };
+        Returns: {
+          empreiteiro_id: string;
+          pessoas_dia: number;
+        }[];
       };
       gp_pode_ver_pessoa: { Args: { p_pessoa: string }; Returns: boolean };
       gp_portaria: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -10981,6 +11073,7 @@ export type Database = {
       sst_hoje: { Args: Record<PropertyKey, never>; Returns: string };
       sst_indicadores: { Args: { p_emp: string }; Returns: Json };
       sst_indicadores_obra: { Args: { p_emp: string }; Returns: Json };
+      sst_indicadores_obra_rdo: { Args: { p_emp: string }; Returns: Json };
       sst_pode_arquivo: {
         Args: { p_gravar: boolean; p_nome: string };
         Returns: boolean;
