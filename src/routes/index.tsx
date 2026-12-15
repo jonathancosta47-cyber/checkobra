@@ -17,6 +17,7 @@ import {
   X,
   type LucideIcon,
   HardHat,
+  Users,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
@@ -34,6 +35,7 @@ import { demandasParaResumo } from "@/lib/suprimentos-store";
 import { alertasEstoque } from "@/lib/estoque-store";
 import { resumoInicioSup } from "@/lib/suprimentos";
 import { indicadoresSst, type IndicadoresSst } from "@/lib/sst-store";
+import { efetivoAgregado } from "@/lib/gp-store";
 import { useAssinatura } from "@/components/assinatura-contexto";
 import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
 
@@ -269,6 +271,7 @@ function GradeModulos({ emp }: { emp: Empreendimento }) {
       {algum("assistencia_tecnica") && <CardAt emp={emp} />}
       {algum("suprimentos") && <CardSuprimentos emp={emp} />}
       {algum("sst") && <CardSeguranca emp={emp} />}
+      {algum("gestao_pessoas") && <CardPessoas emp={emp} />}
       <CardModulo
         to="/relatorios"
         Icone={FileBarChart}
@@ -297,6 +300,7 @@ function CardModulo({
     | "/at"
     | "/suprimentos"
     | "/seguranca"
+    | "/pessoas"
     | "/relatorios";
   Icone: LucideIcon;
   titulo: string;
@@ -451,6 +455,34 @@ function CardSeguranca({ emp }: { emp: Empreendimento }) {
       titulo="Segurança"
       resumo={resumo}
       alerta={!!i && (i.acoes_atrasadas > 0 || i.paralisacoes > 0 || i.bloqueados > 0)}
+    />
+  );
+}
+
+// Gestão de Pessoas: efetivo do dia na obra atual (agregado, sem nomes).
+function CardPessoas({ emp }: { emp: Empreendimento }) {
+  const [n, setN] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    setN(undefined);
+    efetivoAgregado(
+      emp.id,
+      new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    )
+      .then((l) => setN(l ? l.reduce((s, x) => s + x.quantidade, 0) : null))
+      .catch(() => setN(null));
+  }, [emp.id]);
+  return (
+    <CardModulo
+      to="/pessoas"
+      Icone={Users}
+      titulo="Pessoas"
+      resumo={
+        n === undefined
+          ? "…"
+          : n === null
+            ? "Ponto, efetivo e fechamento"
+            : `${n} ${n === 1 ? "pessoa" : "pessoas"} na obra hoje`
+      }
     />
   );
 }
