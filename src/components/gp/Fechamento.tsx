@@ -19,6 +19,7 @@ import {
   type FechamentoRow,
 } from "@/lib/gp-store";
 import { calcularEspelho } from "./Espelho";
+import { ArquivosPeriodo } from "./Arquivos";
 import { ehRh } from "./comum";
 
 const somar = (d: string, n: number) => {
@@ -304,6 +305,15 @@ export function Fechamento({ cfg }: { cfg: ConfigGp }) {
             </tbody>
           </table>
         </div>
+      )}
+      {rh && (
+        <ArquivosPeriodo
+          cfg={cfg}
+          inicio={per.inicio}
+          fim={per.fim}
+          pessoas={lista}
+          escalas={escalas}
+        />
       )}
       <p className="text-xs text-obra-suave">
         Fluxo: abrir → revisar inconsistências (ajustes no Espelho) → o gestor aprova → o

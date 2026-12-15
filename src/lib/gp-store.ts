@@ -7,7 +7,8 @@ import type { Cerca, Escala } from "./ponto";
 import { sha256Hex } from "./ponto";
 
 type Tabelas = Database["public"]["Tables"];
-export type ConfigGp = Tabelas["gp_config"]["Row"];
+// rep_inpi: migration 20261224000500 (tipar quando os tipos forem regenerados)
+export type ConfigGp = Tabelas["gp_config"]["Row"] & { rep_inpi?: string };
 export type EscalaRow = Tabelas["gp_escalas"]["Row"];
 export type CnoRow = Tabelas["gp_cnos"]["Row"];
 export type CercaRow = Tabelas["gp_cercas"]["Row"];
@@ -38,13 +39,24 @@ export async function lerConfigGp(): Promise<ConfigGp | null> {
   return data;
 }
 export async function salvarConfigGp(
-  campos: Partial<Omit<ConfigGp, "empresa_id" | "updated_at" | "ponto_oficial_liberado">>,
+  campos: Partial<
+    Omit<ConfigGp, "empresa_id" | "updated_at" | "ponto_oficial_liberado" | "rep_inpi">
+  >,
 ) {
   const cfg = await lerConfigGp();
   if (!cfg) throw new Error("Abra a Gestão de Pessoas uma vez antes de configurar.");
   const { error } = await supabase
     .from("gp_config")
     .update(campos)
+    .eq("empresa_id", cfg.empresa_id);
+  falhou(error);
+}
+export async function salvarInpi(inpi: string) {
+  const cfg = await lerConfigGp();
+  if (!cfg) throw new Error("Abra a Gestão de Pessoas uma vez antes de configurar.");
+  const { error } = await supabase
+    .from("gp_config")
+    .update({ rep_inpi: inpi.replace(/\D/g, "") } as never)
     .eq("empresa_id", cfg.empresa_id);
   falhou(error);
 }
@@ -755,4 +767,56 @@ export async function tarefasDaObra(empreendimentoId: string) {
     .order("inicio");
   falhou(error);
   return data ?? [];
+}
+
+// ───────────── arquivos fiscais (AFD/AEJ) e folha ─────────────
+
+export async function dadosEmpregador(): Promise<{ nome: string; cnpj: string }> {
+  const { data, error } = await supabase.from("empresas").select("nome, cnpj").limit(1).single();
+  falhou(error);
+  return { nome: data?.nome ?? "", cnpj: data?.cnpj ?? "" };
+}
+// CPF dos próprios (só o RH lê o sigilo)
+export async function cpfsDasPessoas(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await supabase
+    .from("sst_trabalhador_sigilo")
+    .select("trabalhador_id, cpf")
+    .in("trabalhador_id", ids);
+  falhou(error);
+  return new Map((data ?? []).map((x) => [x.trabalhador_id, x.cpf ?? ""]));
+}
+export interface LinhaAfdDb {
+  nsr: number;
+  tipo: number;
+  data_hora: string;
+  gravado_em: string;
+  cpf: string;
+  nome: string;
+  operacao: string;
+  origem: string;
+  offline: boolean;
+  fuso: string;
+}
+// todos os registros do REP desde o NSR 1 até `ate` (em páginas de 1000)
+export async function registrosAfd(ate: string): Promise<LinhaAfdDb[]> {
+  const rpc = supabase.rpc as unknown as (
+    f: string,
+    a: Record<string, unknown>,
+  ) => {
+    range: (
+      de: number,
+      ate: number,
+    ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  };
+  const r: LinhaAfdDb[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await rpc
+      .call(supabase, "gp_afd_registros", { p_ate: ate })
+      .range(de, de + 999);
+    falhou(error);
+    const pag = (data as LinhaAfdDb[] | null) ?? [];
+    r.push(...pag.map((x) => ({ ...x, nsr: Number(x.nsr), tipo: Number(x.tipo) })));
+    if (pag.length < 1000) return r;
+  }
 }

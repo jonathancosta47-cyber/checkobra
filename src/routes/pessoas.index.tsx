@@ -1,6 +1,8 @@
-// Gestão de Pessoas › Painel.
-import { createFileRoute } from "@tanstack/react-router";
-import { TelaGp } from "@/components/gp/comum";
+// Gestão de Pessoas › Painel (quem só bate ponto vai direto para a aba Ponto).
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { usePerfil } from "@/components/PerfilContext";
+import { ehPortaria, TelaGp } from "@/components/gp/comum";
+import { Painel } from "@/components/gp/Painel";
 
 export const Route = createFileRoute("/pessoas/")({
   head: () => ({
@@ -12,9 +14,11 @@ export const Route = createFileRoute("/pessoas/")({
       },
     ],
   }),
-  component: () => (
-    <TelaGp titulo="Gestão de Pessoas">
-      {() => <p className="obra-card p-4 text-sm text-obra-suave">Em construção.</p>}
-    </TelaGp>
-  ),
+  component: PainelGp,
 });
+
+function PainelGp() {
+  const perfil = usePerfil();
+  if (!ehPortaria(perfil.papel)) return <Navigate to="/pessoas/ponto" replace />;
+  return <TelaGp titulo="Gestão de Pessoas">{(cfg) => <Painel cfg={cfg} />}</TelaGp>;
+}

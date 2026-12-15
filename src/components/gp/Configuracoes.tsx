@@ -27,6 +27,7 @@ import {
   salvarCerca,
   salvarCno,
   salvarConfigGp,
+  salvarInpi,
   salvarEscala,
   salvarObraGp,
   salvarTotem,
@@ -215,6 +216,28 @@ function Regras({ cfg: inicial }: { cfg: ConfigGp }) {
             "Mínimo 60; confirme o prazo com o jurídico",
           )}
         </div>
+      </section>
+      <section className="obra-card space-y-2 p-4">
+        <h3 className="font-extrabold text-obra-grafite">Registro do programa (REP-P)</h3>
+        <p className="text-xs text-obra-suave">
+          Número de registro do programa no INPI (só números). Vai no cabeçalho e no nome do AFD e
+          no registro de REPs do AEJ. Sem ele, os arquivos saem só como prévia.
+        </p>
+        <input
+          className="obra-input w-60"
+          inputMode="numeric"
+          aria-label="Registro no INPI"
+          maxLength={17}
+          value={c.rep_inpi ?? ""}
+          onChange={(e) => setC({ ...c, rep_inpi: e.target.value.replace(/\D/g, "").slice(0, 17) })}
+          onBlur={() =>
+            void salvarInpi(c.rep_inpi ?? "")
+              .then(() => setOk("Salvo."))
+              .catch((e: unknown) =>
+                setErro(e instanceof Error ? e.message : "Não foi possível salvar."),
+              )
+          }
+        />
       </section>
       <section className="obra-card space-y-2 p-4">
         <h3 className="font-extrabold text-obra-grafite">Termo de ciência (LGPD)</h3>

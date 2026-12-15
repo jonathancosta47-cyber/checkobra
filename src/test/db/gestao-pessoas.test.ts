@@ -144,12 +144,13 @@ describe("marcação pelo celular", () => {
     });
     expect(r["dentro_cerca"]).toBe(true);
     expect(r["cno_id"]).toBe(cno);
-    expect(r["nsr"]).toBe(1);
+    // NSR 1 e 2 são as inclusões (registro tipo 5) da Ana e da Bia: o NSR é um só para o AFD
+    expect(r["nsr"]).toBe(3);
     expect(Math.abs(Date.parse(String(r["data_hora"])) - Date.now())).toBeLessThan(60_000);
     const h = await sha256Hex(
       textoHash({
         hash_anterior: "",
-        nsr: 1,
+        nsr: 3,
         pessoa_id: p.trab,
         data_hora: String(r["data_hora"]),
         lat: DENTRO.lat,
@@ -174,7 +175,7 @@ describe("marcação pelo celular", () => {
       ),
     ).toBe("22023");
   });
-  it("NSR não repete com marcações ao mesmo tempo e a cadeia de hash segue o NSR", async () => {
+  it("NSR não repete com marcações ao mesmo tempo, é um só com os eventos do REP e a cadeia de hash segue o NSR", async () => {
     await Promise.all([
       marcar(TRAB, { ...DENTRO }),
       marcar(TRAB2, { ...DENTRO }),
@@ -184,10 +185,52 @@ describe("marcação pelo celular", () => {
       "select nsr::text, hash, hash_anterior from gp_marcacoes where empresa_id = $1 order by nsr",
       [EMPRESA_A],
     );
-    const nsrs = r.rows.map((x) => Number(x.nsr));
+    const ev = await db.query<{ nsr: string }>(
+      "select nsr::text from gp_eventos_rep where empresa_id = $1",
+      [EMPRESA_A],
+    );
+    const nsrs = [...r.rows, ...ev.rows].map((x) => Number(x.nsr)).sort((a, b) => a - b);
     expect(nsrs).toEqual(nsrs.map((_, k) => k + 1));
     for (let k = 1; k < r.rows.length; k++)
       expect(r.rows[k]!.hash_anterior).toBe(r.rows[k - 1]!.hash);
+  });
+});
+
+describe("eventos do REP (registro tipo 5 do AFD)", () => {
+  it("inclusão, alteração de nome e desligamento geram eventos só para próprios; ninguém altera; só o RH vê", async () => {
+    const antes = Number(
+      (await um<{ n: string }>(db, "select max(ultimo)::text as n from gp_nsr")).n ?? 0,
+    );
+    const id = await pessoa("Edu", "proprio", null);
+    await pessoa("Fábio", "terceiro", null);
+    await db.query("update sst_trabalhadores set nome = 'Eduardo' where id = $1", [id]);
+    await db.query("update sst_trabalhadores set funcao = 'Pedreiro' where id = $1", [id]);
+    await db.query("update gp_pessoas set situacao = 'desligado' where trabalhador_id = $1", [id]);
+    const ev = await db.query<{ nsr: string; operacao: string; nome: string }>(
+      "select nsr::text, operacao, nome from gp_eventos_rep where pessoa_id = $1 order by gp_eventos_rep.nsr",
+      [id],
+    );
+    expect(ev.rows.map((e) => [e.operacao, e.nome])).toEqual([
+      ["I", "Edu"],
+      ["A", "Eduardo"],
+      ["E", "Eduardo"],
+    ]);
+    expect(Number(ev.rows[0]!.nsr)).toBeGreaterThan(antes);
+    expect(
+      await erro(q(RH, "update gp_eventos_rep set nome = 'x' where pessoa_id = $1", [id])),
+    ).not.toBe("ok");
+    expect(await erro(db.query("delete from gp_eventos_rep"))).toBe("42501");
+    expect(
+      (await q(RH, "select 1 from gp_eventos_rep where pessoa_id = $1", [id])).rows,
+    ).toHaveLength(3);
+    expect((await q(TRAB, "select 1 from gp_eventos_rep")).rows).toHaveLength(0);
+    const afd = await q<{ tipo: number; nsr: string }>(
+      RH,
+      "select tipo, nsr::text from gp_afd_registros(now() + interval '1 day')",
+    );
+    expect(afd.rows.length).toBeGreaterThan(3);
+    expect(afd.rows.map((x) => Number(x.nsr))).toEqual(afd.rows.map((_, k) => k + 1));
+    expect((await q(TRAB, "select 1 from gp_afd_registros(now())")).rows).toHaveLength(0);
   });
 });
 
@@ -365,7 +408,7 @@ describe("comprovante e foto da marcação", () => {
         um<{ c: Record<string, unknown> }>(tx, "select gp_comprovante($1) as c", [m.id]),
       )
     ).c;
-    expect(meu).toMatchObject({ trabalhador: "Ana", cpf: "52998224725", nsr: 1, oficial: false });
+    expect(meu).toMatchObject({ trabalhador: "Ana", cpf: "52998224725", nsr: 3, oficial: false });
     expect(
       (
         await asUser(db, TRAB2, (tx) =>
