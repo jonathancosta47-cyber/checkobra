@@ -242,6 +242,7 @@ export default function TelaDocumentoPdf({
         <VisualizadorPdf
           key={r.id}
           url={doc.url}
+          chaveEscala={r.id}
           titulo={`${r.codigo} · ${r.revisao}`}
           subtitulo={[doc.disciplina?.nome, r.titulo, rotuloStatusRevisao(r.status)]
             .filter(Boolean)

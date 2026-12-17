@@ -12,6 +12,10 @@ import {
   type MarcacaoBase,
   type Pagina,
   type Ponto,
+  formatarMetros,
+  medir,
+  type Ferramenta,
+  type Medida,
   type TipoMarcacao,
   type Vista,
 } from "@/lib/pdf-projetos";
@@ -34,6 +38,8 @@ export function CamadaMarcacoes({
   onDesenhado,
   destaques,
   destaqueAtual,
+  medidas = [],
+  metrosPorPonto = null,
 }: {
   info: Pagina;
   vista: Vista;
@@ -41,11 +47,13 @@ export function CamadaMarcacoes({
   numeros: Record<string, number>;
   selecionada: string | null;
   onSelecionar: (id: string | null) => void;
-  ferramenta: TipoMarcacao | null;
+  ferramenta: Ferramenta | null;
   cor: string;
-  onDesenhado: (tipo: TipoMarcacao, pontos: Ponto[]) => void;
+  onDesenhado: (tipo: Ferramenta, pontos: Ponto[]) => void;
   destaques: Destaque[];
   destaqueAtual: Destaque | null;
+  medidas?: Medida[];
+  metrosPorPonto?: number | null;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [traco, setTraco] = useState<Ponto[] | null>(null); // em pontos de TELA durante o gesto
@@ -136,10 +144,89 @@ export function CamadaMarcacoes({
           }
         />
       ))}
-      {traco && ferramenta && (
+      {medidas.map((m) => (
+        <Regua
+          key={m.id}
+          a={tela(m.a)}
+          b={tela(m.b)}
+          rotulo={metrosPorPonto ? formatarMetros(medir(m.a, m.b, metrosPorPonto)) : "sem escala"}
+        />
+      ))}
+      {traco && (ferramenta === "medir" || ferramenta === "calibrar") && (
+        <Regua
+          a={traco[0]!}
+          b={traco.at(-1)!}
+          rotulo={
+            ferramenta === "calibrar"
+              ? "cota conhecida"
+              : metrosPorPonto
+                ? formatarMetros(
+                    medir(
+                      telaParaPdf(traco[0]!, info, vista),
+                      telaParaPdf(traco.at(-1)!, info, vista),
+                      metrosPorPonto,
+                    ),
+                  )
+                : "sem escala"
+          }
+        />
+      )}
+      {traco && ferramenta && ferramenta !== "medir" && ferramenta !== "calibrar" && (
         <Previa tipo={ferramenta} pts={traco} cor={cor} esp={esp} escala={vista.escala} />
       )}
     </svg>
+  );
+}
+
+// Linha de medida: traço com marcas nas pontas e o valor no meio (fundo branco para ler sobre a
+// prancha). Não é gravada: some ao fechar o documento.
+function Regua({ a, b, rotulo }: { a: Ponto; b: Ponto; rotulo: string }) {
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const [nx, ny] = [-Math.sin(ang) * 7, Math.cos(ang) * 7];
+  const meio: Ponto = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const largura = rotulo.length * 7 + 12;
+  return (
+    <g pointerEvents="none">
+      <line
+        x1={a[0]}
+        y1={a[1]}
+        x2={b[0]}
+        y2={b[1]}
+        stroke="var(--obra-info)"
+        strokeWidth={2}
+        strokeDasharray="6 3"
+      />
+      {[a, b].map((p, i) => (
+        <line
+          key={i}
+          x1={p[0] - nx}
+          y1={p[1] - ny}
+          x2={p[0] + nx}
+          y2={p[1] + ny}
+          stroke="var(--obra-info)"
+          strokeWidth={2}
+        />
+      ))}
+      <rect
+        x={meio[0] - largura / 2}
+        y={meio[1] - 11}
+        width={largura}
+        height={20}
+        rx={6}
+        fill="white"
+        stroke="var(--obra-info)"
+      />
+      <text
+        x={meio[0]}
+        y={meio[1] + 4}
+        textAnchor="middle"
+        fontSize={12}
+        fontWeight={800}
+        fill="var(--obra-info)"
+      >
+        {rotulo}
+      </text>
+    </g>
   );
 }
 

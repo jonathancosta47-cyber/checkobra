@@ -6,6 +6,9 @@ import {
   compararRevisoes,
   diferencaDePixels,
   escalaDaPrancha,
+  formatarMetros,
+  lerEscala,
+  lerMetros,
   escalaDoCanvas,
   lerNomeArquivo,
   listaDoDocumento,
@@ -141,6 +144,26 @@ describe("escala e medição", () => {
     expect(medir([0, 0], [30, 40], f)).toBeCloseTo(2.5, 9);
     expect(calibrar([0, 0], [0, 0], 5)).toBeNull();
     expect(calibrar([0, 0], [1, 0], 0)).toBeNull();
+  });
+
+  it("formata metros e centímetros; lê o que foi digitado", () => {
+    expect(formatarMetros(3.456)).toBe("3,46 m");
+    expect(formatarMetros(12)).toBe("12,00 m");
+    expect(formatarMetros(0.455)).toBe("45,5 cm");
+    expect(lerMetros("5,20")).toBe(5.2);
+    expect(lerMetros(" 5.2 m ")).toBe(5.2);
+    expect(lerMetros("0")).toBeNull();
+    expect(lerMetros("abc")).toBeNull();
+  });
+
+  it("escala guardada: só aceita valor válido", () => {
+    expect(lerEscala('{"metrosPorPonto":0.01,"origem":"1:50"}')).toEqual({
+      metrosPorPonto: 0.01,
+      origem: "1:50",
+    });
+    expect(lerEscala('{"metrosPorPonto":-1,"origem":"x"}')).toBeNull();
+    expect(lerEscala("{quebrado")).toBeNull();
+    expect(lerEscala(null)).toBeNull();
   });
 
   it("escala da prancha 1:50 → 1 pt no papel = 1/72 pol × 50", () => {

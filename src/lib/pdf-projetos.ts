@@ -199,6 +199,46 @@ export function escalaDaPrancha(texto: string) {
   return (0.0254 / 72) * Number(m[1]!.replace(",", "."));
 }
 
+// Escala guardada no aparelho para cada documento (não altera o PDF nem o banco).
+export interface EscalaPdf {
+  metrosPorPonto: number;
+  origem: string; // "1:50" ou "cota de 5,00 m"
+}
+export function lerEscala(texto: string | null): EscalaPdf | null {
+  if (!texto) return null;
+  try {
+    const e = JSON.parse(texto) as Partial<EscalaPdf>;
+    return typeof e.metrosPorPonto === "number" &&
+      Number.isFinite(e.metrosPorPonto) &&
+      e.metrosPorPonto > 0 &&
+      typeof e.origem === "string"
+      ? { metrosPorPonto: e.metrosPorPonto, origem: e.origem }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// Número de metros digitado ("5", "5,20", "5.2 m") → metros.
+export function lerMetros(texto: string) {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(m)?\s*$/i.exec(texto);
+  const n = m ? Number(m[1]!.replace(",", ".")) : NaN;
+  return n > 0 ? n : null;
+}
+
+// 3,456 → "3,46 m"; abaixo de 1 m em centímetros ("45,5 cm").
+export function formatarMetros(m: number) {
+  if (m < 1) return `${(m * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} cm`;
+  return `${m.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
+}
+
+export interface Medida {
+  id: string;
+  pagina: number;
+  a: Ponto; // PDF
+  b: Ponto;
+}
+
 // ───────────── desenho ─────────────
 
 // Nuvem de revisão: arcos ao longo do retângulo (pontos de tela), voltados para fora.
@@ -309,6 +349,8 @@ export const rolagemProporcional = (
 // ───────────── marcações e apontamentos ─────────────
 
 export type TipoMarcacao = "nuvem" | "retangulo" | "seta" | "texto" | "caneta";
+// ferramentas da camada: as marcações e as de medida (que não são gravadas no banco)
+export type Ferramenta = TipoMarcacao | "medir" | "calibrar";
 export const TIPOS_MARCACAO: { v: TipoMarcacao; l: string }[] = [
   { v: "nuvem", l: "Nuvem de revisão" },
   { v: "retangulo", l: "Retângulo" },
