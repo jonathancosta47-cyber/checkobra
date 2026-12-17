@@ -448,3 +448,68 @@ export function limitePdfMb(valor: unknown) {
   const n = Number(valor);
   return Number.isFinite(n) && n > 0 ? n : 200;
 }
+
+// ───────────── carregamento e cache no aparelho ─────────────
+
+// Até este tamanho o PDF é baixado inteiro (com % e guardado no aparelho); acima, o pdf.js lê
+// por partes (Range) para não estourar a memória do celular.
+export const LIMITE_BAIXAR_INTEIRO_MB = 150;
+// Espaço máximo dos PDFs guardados no aparelho; os usados há mais tempo saem primeiro.
+export const LIMITE_CACHE_MB = 500;
+
+export type IndiceCache = Record<string, { tam: number; uso: number }>;
+
+// Quais arquivos tirar do cache para caber no limite (os de uso mais antigo primeiro).
+export function sobrasDoCache(indice: IndiceCache, limiteBytes: number): string[] {
+  let total = Object.values(indice).reduce((s, x) => s + x.tam, 0);
+  const sair: string[] = [];
+  for (const [chave, x] of Object.entries(indice).sort((a, b) => a[1].uso - b[1].uso)) {
+    if (total <= limiteBytes) break;
+    sair.push(chave);
+    total -= x.tam;
+  }
+  return sair;
+}
+
+export function lerIndiceCache(texto: string | null): IndiceCache {
+  if (!texto) return {};
+  try {
+    const v = JSON.parse(texto) as unknown;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const ok: IndiceCache = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      const e = x as { tam?: unknown; uso?: unknown } | null;
+      if (e && typeof e.tam === "number" && typeof e.uso === "number")
+        ok[k] = { tam: e.tam, uso: e.uso };
+    }
+    return ok;
+  } catch {
+    return {};
+  }
+}
+
+// 12_345_678 → "11,8 MB"; abaixo de 1 MB em kB.
+export function formatarBytes(n: number) {
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} kB`;
+  return `${(n / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
+}
+
+export type EtapaCarregamento = "baixando" | "aparelho" | "paginas";
+// Texto do carregamento: "Baixando o PDF… 45% (9 de 20 MB)".
+export function textoCarregamento(
+  etapa: EtapaCarregamento,
+  progresso: number,
+  recebido?: number,
+  total?: number,
+) {
+  const pct = `${Math.min(100, Math.max(0, Math.round(progresso * 100)))}%`;
+  if (etapa === "aparelho") return `Abrindo do aparelho… ${pct}`;
+  if (etapa === "paginas") return `Preparando as páginas… ${pct}`;
+  const tamanho =
+    recebido !== undefined && total
+      ? ` (${formatarBytes(recebido)} de ${formatarBytes(total)})`
+      : recebido
+        ? ` (${formatarBytes(recebido)})`
+        : "";
+  return `Baixando o PDF… ${pct}${tamanho}`;
+}

@@ -18,7 +18,7 @@ import {
   STATUS_REVISAO,
   type StatusRevisao,
 } from "@/lib/projetos";
-import { compararRevisoes, ehPdf, lerNomeArquivo } from "@/lib/pdf-projetos";
+import { compararRevisoes, ehPdf, formatarBytes, lerNomeArquivo } from "@/lib/pdf-projetos";
 import { listarDisciplinas, type DisciplinaRow, type RevisaoRow } from "@/lib/projetos-store";
 import {
   enviarPdf,
@@ -255,6 +255,7 @@ interface ItemEnvio {
   disciplina: string;
   status: StatusRevisao;
   progresso: number;
+  atual?: boolean; // é o que está subindo agora
   erro: string;
   feito: boolean;
 }
@@ -337,7 +338,7 @@ function EnvioPdfs({
     for (let i = 0; i < itens.length; i++) {
       const it = itens[i]!;
       if (it.feito) continue;
-      mudar(i, { erro: "", progresso: 0 });
+      mudar(i, { erro: "", progresso: 0, atual: true });
       try {
         await enviarPdf(
           empresaId,
@@ -355,9 +356,9 @@ function EnvioPdfs({
           usuario,
           (f) => mudar(i, { progresso: f }),
         );
-        mudar(i, { feito: true, progresso: 1 });
+        mudar(i, { feito: true, progresso: 1, atual: false });
       } catch (e) {
-        mudar(i, { erro: e instanceof Error ? e.message : "Falhou o envio." });
+        mudar(i, { erro: e instanceof Error ? e.message : "Falhou o envio.", atual: false });
       }
     }
     setEnviando(false);
@@ -528,6 +529,15 @@ function EnvioPdfs({
                     />
                   </label>
                 </div>
+              )}
+              {enviando && !it.feito && !it.erro && (
+                <p className="text-xs font-bold text-obra-texto-suave" aria-live="polite">
+                  {!it.atual
+                    ? "Na fila"
+                    : it.progresso < 0.01
+                      ? "Conferindo o PDF…"
+                      : `Enviando… ${Math.round(it.progresso * 100)}% de ${formatarBytes(it.arquivo.size)}`}
+                </p>
               )}
               {(enviando || it.progresso > 0) && (
                 <div

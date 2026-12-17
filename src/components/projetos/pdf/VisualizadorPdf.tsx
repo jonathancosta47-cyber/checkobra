@@ -44,6 +44,7 @@ import { CamadaMarcacoes, type Destaque } from "./CamadaMarcacoes";
 import { ColunaPdf, PT_PARA_CSS, type ControleColuna } from "./ColunaPdf";
 import { Miniaturas } from "./Miniaturas";
 import { usePdf } from "./usePdf";
+import { ProgressoPdf } from "./ProgressoPdf";
 
 export interface ControleVisualizador {
   irPara: (pagina: number, ponto?: Ponto) => void;
@@ -75,6 +76,7 @@ const botao =
 
 export function VisualizadorPdf({
   url,
+  arquivo,
   titulo,
   subtitulo,
   voltar,
@@ -93,6 +95,7 @@ export function VisualizadorPdf({
   chaveEscala,
 }: {
   url: string;
+  arquivo?: string | null; // caminho no Storage: guarda o PDF no aparelho
   titulo: string;
   subtitulo?: string;
   voltar?: ReactNode;
@@ -116,7 +119,7 @@ export function VisualizadorPdf({
   paginaInicial?: { pagina: number; ponto?: Ponto } | null;
   chaveEscala?: string; // onde guardar a escala no aparelho (id da revisão/anexo)
 }) {
-  const estado = usePdf(url);
+  const estado = usePdf(url, arquivo);
   const celular = useCelular();
   const marca = podeMarcar && !celular && !!onCriar;
   const caixa = useRef<HTMLDivElement>(null);
@@ -830,9 +833,10 @@ export function VisualizadorPdf({
         )}
         <div ref={area} className="relative min-w-0 flex-1">
           {estado.fase === "carregando" && (
-            <p role="status" className="absolute inset-x-0 top-6 text-center text-obra-texto-suave">
-              Abrindo o PDF… {estado.progresso ? `${Math.round(estado.progresso * 100)}%` : ""}
-            </p>
+            <ProgressoPdf
+              estado={estado}
+              className="absolute inset-x-0 top-6 mx-auto max-w-xs px-4"
+            />
           )}
           {estado.fase === "erro" && (
             <p role="alert" className="obra-alerta-erro m-4">

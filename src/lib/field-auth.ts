@@ -156,6 +156,8 @@ export function onSessionChange(cb: (s: FieldSession | null) => void): () => voi
 
 export async function signOut() {
   await supabase.auth.signOut();
+  // PDFs de projetos guardados no aparelho não ficam para a próxima pessoa
+  await import("./pdf-cache").then((c) => c.limparPdfsDoAparelho()).catch(() => {});
 }
 
 export async function requestPasswordReset(email: string): Promise<boolean> {

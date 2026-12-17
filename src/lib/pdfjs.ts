@@ -20,7 +20,11 @@ export function carregarPdfJs(): Promise<typeof PdfJs> {
 }
 
 // Abre um PDF por URL (com leitura por partes quando o servidor aceita Range) ou por bytes.
-export async function abrirPdf(fonte: { url: string } | { dados: ArrayBuffer }): Promise<PdfDoc> {
+// Os bytes passados são transferidos ao worker (o ArrayBuffer fica vazio depois).
+export async function abrirPdf(
+  fonte: { url: string } | { dados: ArrayBuffer },
+  onProgresso?: (recebido: number, total: number) => void,
+): Promise<PdfDoc> {
   const pdfjs = await carregarPdfJs();
   const tarefa = pdfjs.getDocument({
     ...("url" in fonte ? { url: fonte.url } : { data: new Uint8Array(fonte.dados) }),
@@ -28,6 +32,8 @@ export async function abrirPdf(fonte: { url: string } | { dados: ArrayBuffer }):
     rangeChunkSize: 1 << 20,
     disableAutoFetch: true,
   });
+  if (onProgresso)
+    tarefa.onProgress = (p: { loaded: number; total: number }) => onProgresso(p.loaded, p.total);
   return tarefa.promise;
 }
 

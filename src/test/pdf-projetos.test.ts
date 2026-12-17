@@ -6,7 +6,11 @@ import {
   compararRevisoes,
   diferencaDePixels,
   escalaDaPrancha,
+  formatarBytes,
   formatarMetros,
+  lerIndiceCache,
+  sobrasDoCache,
+  textoCarregamento,
   lerEscala,
   lerMetros,
   escalaDoCanvas,
@@ -302,5 +306,39 @@ describe("lista do documento", () => {
       "ARQ-001 R02 · p. 3 · Conflito viga",
     );
     expect(tituloApontamento("ARQ-001", "R02", 3, "")).toBe("ARQ-001 R02 · p. 3");
+  });
+});
+
+describe("carregamento e cache de PDF no aparelho", () => {
+  it("tira do cache os usados há mais tempo até caber no limite", () => {
+    const indice = {
+      a: { tam: 100, uso: 3 },
+      b: { tam: 100, uso: 1 },
+      c: { tam: 100, uso: 2 },
+    };
+    expect(sobrasDoCache(indice, 300)).toEqual([]);
+    expect(sobrasDoCache(indice, 250)).toEqual(["b"]);
+    expect(sobrasDoCache(indice, 100)).toEqual(["b", "c"]);
+    expect(sobrasDoCache({}, 0)).toEqual([]);
+  });
+
+  it("lê o índice do cache e ignora lixo", () => {
+    expect(lerIndiceCache(null)).toEqual({});
+    expect(lerIndiceCache("{x")).toEqual({});
+    expect(lerIndiceCache("[]")).toEqual({});
+    expect(lerIndiceCache('{"a":{"tam":5,"uso":1},"b":{"tam":"x"}}')).toEqual({
+      a: { tam: 5, uso: 1 },
+    });
+  });
+
+  it("formata bytes e o texto do carregamento", () => {
+    expect(formatarBytes(2048)).toBe("2 kB");
+    expect(formatarBytes(12_345_678)).toBe("11,8 MB");
+    expect(textoCarregamento("baixando", 0.454, 9 * 1048576, 20 * 1048576)).toBe(
+      "Baixando o PDF… 45% (9 MB de 20 MB)",
+    );
+    expect(textoCarregamento("baixando", 0)).toBe("Baixando o PDF… 0%");
+    expect(textoCarregamento("aparelho", 1)).toBe("Abrindo do aparelho… 100%");
+    expect(textoCarregamento("paginas", 0.5)).toBe("Preparando as páginas… 50%");
   });
 });
