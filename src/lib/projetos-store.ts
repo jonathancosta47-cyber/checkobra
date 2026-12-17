@@ -3,6 +3,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { compressImage } from "./imagens";
+import { arquivoRepetido, mesmaRevisao, type ArquivoConhecido } from "./pdf-projetos";
 import { caminhoProjeto, type ModeloQuadro, type Movimento } from "./projetos";
 
 type Tabelas = Database["public"]["Tables"];
@@ -455,6 +456,55 @@ export type CamposRevisao = Pick<
   "disciplina_id" | "codigo" | "titulo" | "revisao" | "data" | "status" | "observacao"
 >;
 
+// Impressão digital (SHA-256, hex) do conteúdo. null onde o navegador não calcula (página sem
+// HTTPS): aí a conferência fica só pelo nome e tamanho.
+export async function impressaoDigital(arquivo: Blob): Promise<string | null> {
+  if (typeof crypto === "undefined" || !crypto.subtle) return null;
+  try {
+    const h = await crypto.subtle.digest("SHA-256", await arquivo.arrayBuffer());
+    return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
+// Revisões do empreendimento (com ou sem arquivo), para conferir repetidos antes de subir.
+export async function arquivosDoEmpreendimento(
+  empreendimentoId: string,
+): Promise<ArquivoConhecido[]> {
+  const { data, error } = await supabase
+    .from("proj_revisoes")
+    .select("codigo, revisao, arquivo_nome, tamanho, arquivo_sha256")
+    .eq("empreendimento_id", empreendimentoId);
+  falhou(error);
+  return data ?? [];
+}
+
+// Recusa antes do envio: mesmo arquivo já enviado, ou código + revisão que já existe.
+export async function conferirAntesDeEnviar(
+  empreendimentoId: string,
+  r: { codigo: string; revisao: string },
+  arquivo: File,
+  hash: string | null,
+) {
+  const conhecidos = await arquivosDoEmpreendimento(empreendimentoId);
+  const igual = arquivoRepetido({ nome: arquivo.name, tamanho: arquivo.size, hash }, conhecidos);
+  if (igual)
+    throw new Error(
+      `${arquivo.name}: este arquivo já foi enviado como ${igual.codigo} ${igual.revisao}.`,
+    );
+  if (conhecidos.some((c) => mesmaRevisao(c, r)))
+    throw new Error(`${r.codigo} ${r.revisao}: essa revisão já existe.`);
+}
+
+// Erro do insert traduzido (os dois índices únicos de proj_revisoes).
+export function erroDeRevisao(mensagem: string, r: { codigo: string; revisao: string }) {
+  if (/proj_revisoes_mesmo_arquivo/.test(mensagem)) return "Este arquivo já foi enviado.";
+  if (/duplicate|unique/i.test(mensagem))
+    return `${r.codigo} ${r.revisao}: essa revisão já existe.`;
+  return mensagem;
+}
+
 export async function criarRevisao(
   empresaId: string,
   empreendimentoId: string,
@@ -463,6 +513,8 @@ export async function criarRevisao(
   enviadoPor: string,
 ) {
   let arquivo_path: string | null = null;
+  const arquivo_sha256 = arquivo ? await impressaoDigital(arquivo) : null;
+  if (arquivo) await conferirAntesDeEnviar(empreendimentoId, r, arquivo, arquivo_sha256);
   if (arquivo) {
     arquivo_path = caminhoProjeto(empresaId, empreendimentoId, "revisoes", arquivo.name);
     const up = await supabase.storage.from(BUCKET).upload(arquivo_path, arquivo, {
@@ -481,17 +533,14 @@ export async function criarRevisao(
       arquivo_path,
       arquivo_nome: arquivo?.name ?? "",
       tamanho: arquivo?.size ?? 0,
+      arquivo_sha256,
       enviado_por: enviadoPor,
     })
     .select("*")
     .single();
   if (error) {
     if (arquivo_path) await supabase.storage.from(BUCKET).remove([arquivo_path]);
-    throw new Error(
-      /duplicate|unique/i.test(error.message)
-        ? "Já existe essa revisão para este documento."
-        : error.message,
-    );
+    throw new Error(erroDeRevisao(error.message, r));
   }
   return data!;
 }
@@ -504,10 +553,32 @@ export async function atualizarRevisao(id: string, campos: Partial<CamposRevisao
 export async function apagarRevisao(
   r: Pick<RevisaoRow, "id" | "arquivo_path"> & { miniatura_path?: string | null },
 ) {
-  const { error } = await supabase.from("proj_revisoes").delete().eq("id", r.id);
+  await apagarRevisoes([r]);
+}
+
+// Apaga várias revisões de uma vez: registros (as marcações vão junto; os apontamentos ficam,
+// só perdem o vínculo com o PDF), arquivos, miniaturas e a cópia no aparelho.
+export async function apagarRevisoes(
+  rs: (Pick<RevisaoRow, "id" | "arquivo_path"> & { miniatura_path?: string | null })[],
+) {
+  if (!rs.length) return;
+  const { data, error } = await supabase
+    .from("proj_revisoes")
+    .delete()
+    .in(
+      "id",
+      rs.map((r) => r.id),
+    )
+    .select("id");
   falhou(error);
-  const arquivos = [r.arquivo_path, r.miniatura_path].filter((x): x is string => !!x);
+  if ((data?.length ?? 0) < rs.length)
+    throw new Error("Algumas revisões não foram apagadas (sem permissão ou já apagadas).");
+  const arquivos = rs
+    .flatMap((r) => [r.arquivo_path, r.miniatura_path])
+    .filter((x): x is string => !!x);
   if (arquivos.length) await supabase.storage.from(BUCKET).remove(arquivos);
+  const cache = await import("./pdf-cache");
+  for (const r of rs) if (r.arquivo_path) await cache.tirarDoAparelho(r.arquivo_path);
 }
 
 // ───────────── opções dos vínculos do cartão ─────────────

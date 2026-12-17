@@ -72,6 +72,17 @@ export async function guardarNoAparelho(chave: string, dados: Blob | ArrayBuffer
   }
 }
 
+export async function tirarDoAparelho(chave: string) {
+  try {
+    const i = lerIndice();
+    delete i[chave];
+    gravarIndice(i);
+    if (disponivel()) await (await caches.open(NOME)).delete(pedido(chave));
+  } catch {
+    /* nada a tirar */
+  }
+}
+
 export async function limparPdfsDoAparelho() {
   try {
     localStorage.removeItem(INDICE);

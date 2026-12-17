@@ -38,6 +38,7 @@ import {
 import { MARCA, STATUS } from "@/lib/cores";
 import { VisualizadorPdf, type ControleVisualizador } from "./VisualizadorPdf";
 import { CompararRevisoes } from "./CompararRevisoes";
+import { ExcluirDocumentos } from "../ExcluirDocumentos";
 
 type Apontamento = Awaited<ReturnType<typeof apontamentosDoDocumento>>[number];
 type Lista = ReturnType<typeof listaDoDocumento<Marcacao, Apontamento>>;
@@ -58,6 +59,7 @@ export default function TelaDocumentoPdf({
 }) {
   const perfil = usePerfil();
   const pode = gerencia(perfil.papel);
+  const [excluindo, setExcluindo] = useState(false);
   const { lista: emps } = useEmpreendimentos();
   const navigate = useNavigate();
   const [doc, setDoc] = useState<DocumentoAberto | null | undefined>(undefined);
@@ -311,10 +313,36 @@ export default function TelaDocumentoPdf({
                   {exportando === "lista" ? "Gerando…" : "Lista"}
                 </span>
               </button>
+              {pode && (
+                <button
+                  type="button"
+                  className={botaoExtra}
+                  title="Excluir este arquivo"
+                  aria-label={`Excluir ${r.codigo} ${r.revisao}`}
+                  onClick={() => setExcluindo(true)}
+                >
+                  <Trash2 className="h-5 w-5" aria-hidden />
+                  <span className="hidden xl:inline">Excluir</span>
+                </button>
+              )}
             </>
           }
         />
       </div>
+      {excluindo && (
+        <ExcluirDocumentos
+          titulo={`Excluir ${r.codigo} ${r.revisao}?`}
+          opcoes={[
+            {
+              rotulo: "Excluir",
+              detalhe: [r.titulo, r.arquivo_nome].filter(Boolean).join(" · "),
+              revisoes: [r],
+            },
+          ]}
+          onCancelar={() => setExcluindo(false)}
+          onFeito={() => void navigate({ to: "/projetos", search: { aba: "documentos" } })}
+        />
+      )}
       {erro && (
         <p role="alert" className="obra-alerta-erro">
           {erro}
@@ -430,7 +458,11 @@ function Painel({
                   <span className="block font-bold text-obra-texto">
                     p. {l.pagina} · {l.tipo}
                   </span>
-                  {l.texto && <span className="block truncate text-obra-texto">{l.texto}</span>}
+                  {l.texto && (
+                    <span className="block whitespace-pre-line break-words text-obra-texto [overflow-wrap:anywhere]">
+                      {l.texto}
+                    </span>
+                  )}
                   <span className="block text-xs text-obra-texto-suave">
                     {l.autor || "—"} · {dataBr(l.data)} · {situacaoApontamento(l.cartao)}
                   </span>

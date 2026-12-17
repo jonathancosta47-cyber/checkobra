@@ -513,3 +513,38 @@ export function textoCarregamento(
         : "";
   return `Baixando o PDF… ${pct}${tamanho}`;
 }
+
+// ───────────── arquivos repetidos ─────────────
+
+export interface ArquivoConhecido {
+  codigo: string;
+  revisao: string;
+  arquivo_nome: string;
+  tamanho: number;
+  arquivo_sha256: string | null;
+}
+export interface ArquivoNovo {
+  nome: string;
+  tamanho: number;
+  hash: string | null; // SHA-256 do conteúdo (null se o navegador não calcula)
+}
+
+const mesmoNome = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// O arquivo já está entre os conhecidos? Pelo conteúdo (SHA-256) quando os dois têm; senão
+// (envios antigos, sem a impressão) pelo mesmo nome e tamanho.
+export function arquivoRepetido<T extends ArquivoConhecido>(f: ArquivoNovo, conhecidos: T[]) {
+  return (
+    conhecidos.find((c) =>
+      f.hash && c.arquivo_sha256
+        ? f.hash === c.arquivo_sha256
+        : c.tamanho === f.tamanho && mesmoNome(c.arquivo_nome, f.nome),
+    ) ?? null
+  );
+}
+
+// Mesmo código e revisão (como o índice único do banco: sem diferença de maiúsculas e espaços).
+export const mesmaRevisao = (
+  a: { codigo: string; revisao: string },
+  b: { codigo: string; revisao: string },
+) => mesmoNome(a.codigo, b.codigo) && mesmoNome(a.revisao, b.revisao);

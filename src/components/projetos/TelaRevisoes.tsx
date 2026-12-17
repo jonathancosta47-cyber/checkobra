@@ -10,6 +10,7 @@ import type { Empreendimento } from "@/lib/empreendimentos";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { formatarTamanho } from "@/lib/bim";
 import { ehPdf } from "@/lib/pdf-projetos";
+import { ExcluirDocumentos } from "./ExcluirDocumentos";
 import {
   proximaRevisaoDoc,
   revisoesPorDocumento,
@@ -18,7 +19,6 @@ import {
   type StatusRevisao,
 } from "@/lib/projetos";
 import {
-  apagarRevisao,
   atualizarRevisao,
   criarRevisao,
   listarDisciplinas,
@@ -49,6 +49,7 @@ export function TelaRevisoes({
   const [filtroDisc, setFiltroDisc] = useState("");
   const [nova, setNova] = useState<{ codigo?: string; disciplina?: string } | null>(null);
   const [erro, setErro] = useState("");
+  const [apagando, setApagando] = useState<RevisaoRow | null>(null);
   const carregar = () =>
     Promise.all([listarRevisoes(emp.id), listarDisciplinas(emp.id)])
       .then(([r, d]) => {
@@ -182,7 +183,9 @@ export function TelaRevisoes({
                               {d.codigo}
                             </span>
                             {d.titulo && (
-                              <span className="block text-xs text-obra-suave">{d.titulo}</span>
+                              <span className="block break-words text-xs text-obra-suave [overflow-wrap:anywhere]">
+                                {d.titulo}
+                              </span>
                             )}
                             <span className="text-[11px] font-bold uppercase text-obra-laranja-texto">
                               Vigente
@@ -223,7 +226,9 @@ export function TelaRevisoes({
                               className="flex min-h-11 items-center gap-1 text-xs font-bold text-obra-acao underline"
                             >
                               <FileText className="h-4 w-4" aria-hidden />
-                              <span className="max-w-32 truncate">Abrir {r.arquivo_nome}</span>
+                              <span className="max-w-48 break-words [overflow-wrap:anywhere]">
+                                Abrir {r.arquivo_nome}
+                              </span>
                             </Link>
                             <button
                               type="button"
@@ -249,7 +254,9 @@ export function TelaRevisoes({
                             }
                           >
                             <Download className="h-4 w-4" aria-hidden />
-                            <span className="max-w-32 truncate">{r.arquivo_nome}</span>
+                            <span className="max-w-48 break-words [overflow-wrap:anywhere]">
+                              {r.arquivo_nome}
+                            </span>
                             <span className="text-obra-suave">{formatarTamanho(r.tamanho)}</span>
                           </button>
                         ) : (
@@ -274,11 +281,7 @@ export function TelaRevisoes({
                               type="button"
                               className="obra-icone-btn"
                               aria-label={`Apagar ${d.codigo} ${r.revisao}`}
-                              onClick={() =>
-                                void apagarRevisao(r)
-                                  .then(carregar)
-                                  .catch(() => setErro("Não foi possível apagar."))
-                              }
+                              onClick={() => setApagando(r)}
                             >
                               <Trash2 className="h-4 w-4 text-obra-nc" aria-hidden />
                             </button>
@@ -293,6 +296,23 @@ export function TelaRevisoes({
           </div>
         </section>
       ))}
+      {apagando && (
+        <ExcluirDocumentos
+          titulo={`Excluir ${apagando.codigo} ${apagando.revisao}?`}
+          opcoes={[
+            {
+              rotulo: "Excluir",
+              detalhe: [apagando.titulo, apagando.arquivo_nome].filter(Boolean).join(" · "),
+              revisoes: [apagando],
+            },
+          ]}
+          onCancelar={() => setApagando(null)}
+          onFeito={() => {
+            setApagando(null);
+            void carregar();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -368,17 +368,26 @@ export function VisualizadorPdf({
       ref={caixa}
       className="flex h-full min-h-0 flex-col overflow-hidden rounded-obra bg-obra-superficie shadow-obra"
     >
+      {/* título inteiro (quebra linha), acima das ferramentas */}
+      <div className="flex shrink-0 items-start gap-1 bg-obra-marca px-2 pt-1.5 text-obra-sobre-verde">
+        {voltar}
+        <div className="min-w-0 flex-1 py-1">
+          <h2 className="break-words text-sm font-extrabold leading-tight [overflow-wrap:anywhere]">
+            {titulo}
+          </h2>
+          {subtitulo && (
+            <p className="break-words text-xs leading-snug text-obra-dourado-claro [overflow-wrap:anywhere]">
+              {subtitulo}
+            </p>
+          )}
+        </div>
+      </div>
       {/* barra verde */}
       <div
         className="flex shrink-0 items-center gap-1 overflow-x-auto border-b-4 border-obra-destaque bg-obra-marca px-2 py-1.5 text-obra-sobre-verde"
         role="toolbar"
         aria-label="Visualizador de PDF"
       >
-        {voltar}
-        <div className="mr-1 w-[7.5rem] shrink-0 sm:w-auto sm:max-w-[14rem]">
-          <p className="truncate text-sm font-extrabold leading-tight">{titulo}</p>
-          {subtitulo && <p className="truncate text-xs text-obra-dourado-claro">{subtitulo}</p>}
-        </div>
         <span className="hidden shrink-0 lg:inline-flex">
           <button
             type="button"
