@@ -86,6 +86,14 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
   tela pede para conferir com as cotas do projeto. A escala vale para o documento inteiro (pranchas
   com escalas diferentes por página precisam ser recalibradas).
 
+- **Carregamento**: o PDF é baixado inteiro com a % na tela ("Baixando o PDF… 45% (9 MB de
+  20 MB)", depois "Preparando as páginas…") e guardado no aparelho (Cache Storage, chave = caminho
+  no Storage, que nunca muda). Reabrir, comparar e exportar usam a cópia do aparelho sem baixar; o
+  arquivo recém-enviado já entra nela. Limites em `src/lib/pdf-projetos.ts`: acima de
+  `LIMITE_BAIXAR_INTEIRO_MB` (150) o pdf.js lê por partes (Range); o cache guarda até
+  `LIMITE_CACHE_MB` (500) e tira os usados há mais tempo. Sair da conta apaga a cópia
+  (`src/lib/pdf-cache.ts`). O envio mostra "Conferindo o PDF…", depois "Enviando… 45% de 20 MB".
+
 Pendente / depois:
 
 - **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.

@@ -17,6 +17,7 @@ import { urlAssinada } from "@/lib/pdf-projetos-store";
 import type { RevisaoRow } from "@/lib/projetos-store";
 import { ColunaPdf, PT_PARA_CSS, type ControleColuna } from "./ColunaPdf";
 import { usePdf, type EstadoPdf } from "./usePdf";
+import { ProgressoPdf } from "./ProgressoPdf";
 
 const ALTURA = "calc(100dvh - var(--obra-nav-altura) - env(safe-area-inset-bottom) - 7.5rem)";
 const botao =
@@ -45,8 +46,8 @@ export function CompararRevisoes({
       .then(([x, y]) => setUrls({ antiga: x, nova: y }))
       .catch(() => setErro("Não foi possível abrir os arquivos."));
   }, [antiga?.arquivo_path, nova.arquivo_path]);
-  const docA = usePdf(urls?.antiga ?? null);
-  const docB = usePdf(urls?.nova ?? null);
+  const docA = usePdf(urls?.antiga ?? null, antiga?.arquivo_path);
+  const docB = usePdf(urls?.nova ?? null, nova.arquivo_path);
 
   return (
     <div className="relative z-10 -mt-7 space-y-3">
@@ -205,13 +206,12 @@ function LadoALado({
         onRolar={sincronizar(lado)}
         className="absolute inset-0"
       />
-    ) : (
-      <p
-        role={d.fase === "erro" ? "alert" : "status"}
-        className="p-4 text-sm text-obra-texto-suave"
-      >
-        {d.fase === "erro" ? d.mensagem : "Abrindo…"}
+    ) : d.fase === "erro" ? (
+      <p role="alert" className="p-4 text-sm text-obra-texto-suave">
+        {d.mensagem}
       </p>
+    ) : (
+      <ProgressoPdf estado={d} className="p-4" />
     );
   return (
     <div ref={grade} className="grid min-h-0 flex-1 grid-cols-2 divide-x-4 divide-obra-destaque">

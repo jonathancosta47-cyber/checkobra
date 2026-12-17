@@ -100,6 +100,9 @@ export async function baixarOriginal(caminho: string, nome: string) {
 }
 
 export async function bytesDoArquivo(caminho: string) {
+  const { lerDoAparelho } = await import("./pdf-cache");
+  const guardado = await lerDoAparelho(caminho);
+  if (guardado) return guardado;
   const { data, error } = await supabase.storage.from(BUCKET).download(caminho);
   falhou(error);
   return data!.arrayBuffer();
@@ -172,7 +175,8 @@ export async function enviarPdf(
     );
   }
   const caminho = caminhoProjeto(empresaId, empreendimentoId, "documentos", arquivo.name);
-  await enviarTus(caminho, arquivo, (f) => onProgresso(f * 0.95));
+  onProgresso(0.01); // conferido e com miniatura: começa a subir
+  await enviarTus(caminho, arquivo, (f) => onProgresso(0.01 + f * 0.94));
   let miniatura_path: string | null = null;
   if (mini.miniatura) {
     miniatura_path = caminhoProjeto(empresaId, empreendimentoId, "miniaturas", "pagina1.jpg");
@@ -207,6 +211,8 @@ export async function enviarPdf(
         : error.message,
     );
   }
+  // já fica no aparelho: abrir logo depois do envio não baixa de novo
+  void import("./pdf-cache").then((c) => c.guardarNoAparelho(caminho, arquivo));
   onProgresso(1);
   return data!;
 }
