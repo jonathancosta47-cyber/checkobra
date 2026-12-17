@@ -130,6 +130,41 @@ describe("pastas na aba Documentos", () => {
     await waitFor(() => expect(mover).toHaveBeenCalledWith(expect.any(Array), ARQ));
   });
 
+  it("vários de uma vez: marcar a pasta e arrastar um marcado leva todos", async () => {
+    const EST = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a23";
+    revs = [...revs, { ...rev(EST, "R00", "2026-12-05"), codigo: "EST-001", titulo: "" }];
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Selecionar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todos de Sem disciplina" }));
+    expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+    // arrasta o cartão do ARQ-001 (marcado): o pacote leva os dois documentos
+    const dados: Record<string, string> = {};
+    const inicio = {
+      setData: (t: string, v: string) => (dados[t] = v),
+      setDragImage: vi.fn(),
+      effectAllowed: "",
+    };
+    const cartao = screen.getByRole("button", { name: /Selecionar ARQ-001/ }).closest("li")!;
+    fireEvent.dragStart(cartao, { dataTransfer: inicio });
+    expect(inicio.setDragImage).toHaveBeenCalled();
+    const pasta = screen.getByRole("region", { name: "Pasta Arquitetura" });
+    fireEvent.drop(pasta, { dataTransfer: transferencia(dados) });
+    await waitFor(() => expect(mover).toHaveBeenCalledTimes(1));
+    expect(new Set(mover.mock.calls[0]![0])).toEqual(new Set([REV1, REV2, EST]));
+    expect(await screen.findByText("2 documentos movidos para Arquitetura.")).toBeInTheDocument();
+  });
+
+  it("vários de uma vez pelo botão Mover para pasta (celular)", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Selecionar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Selecionar ARQ-001/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Mover para pasta" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /Arquitetura/ }),
+    );
+    await waitFor(() => expect(mover).toHaveBeenCalledWith(expect.any(Array), ARQ));
+  });
+
   it("quem não gerencia não arrasta nem move", async () => {
     abrir("inspetor");
     const pasta = await screen.findByRole("region", { name: "Pasta Arquitetura" });

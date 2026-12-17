@@ -241,9 +241,13 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
         docs.filter((d) => ids.includes(d.vigente.id)),
         disciplinaId,
         nomePasta,
-      ).catch((err: unknown) =>
-        setErro(err instanceof Error ? err.message : "Não foi possível mover."),
-      );
+      )
+        .then(() => {
+          if (selecionando) sairDaSelecao();
+        })
+        .catch((err: unknown) =>
+          setErro(err instanceof Error ? err.message : "Não foi possível mover."),
+        );
       return;
     }
     const arquivos = [...e.dataTransfer.files];
@@ -354,7 +358,7 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
             <span className="flex-1 px-1 text-sm font-bold text-obra-texto" aria-live="polite">
               {selecionados.size
                 ? `${selecionados.size} selecionado${selecionados.size === 1 ? "" : "s"}`
-                : "Toque nos documentos para selecionar"}
+                : "Toque nos documentos (ou em “Marcar pasta”) para selecionar"}
             </span>
             <button
               type="button"
@@ -365,11 +369,11 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
             </button>
             <button
               type="button"
-              className="obra-btn-claro min-h-11 px-3 text-sm"
+              className="obra-btn min-h-11 px-3 text-sm"
               disabled={!selecionados.size}
               onClick={() => setMover([...selecionados])}
             >
-              <FolderInput className="h-4 w-4" aria-hidden /> Mover
+              <FolderInput className="h-4 w-4" aria-hidden /> Mover para pasta
             </button>
             <button
               type="button"
@@ -420,8 +424,9 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
         </div>
         {pode && !!revs?.length && (
           <p className="hidden text-xs text-obra-texto-suave md:block">
-            Arraste um documento para outra pasta para mudar a disciplina, ou arraste PDFs do
-            computador para dentro de uma pasta para enviar.
+            {selecionando
+              ? "Arraste um dos documentos marcados para uma pasta: todos os marcados vão juntos."
+              : "Arraste um documento para outra pasta para mudar a disciplina, ou arraste PDFs do computador para dentro de uma pasta para enviar. Para mover vários, use “Selecionar”."}
           </p>
         )}
       </div>
@@ -495,35 +500,69 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
             }}
             onDrop={(e) => soltarNaPasta(e, g.disciplina?.id ?? null, nomePasta)}
           >
-            <button
-              type="button"
-              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left font-extrabold text-obra-texto hover:bg-obra-fundo"
-              aria-expanded={!fechada}
-              onClick={() =>
-                setFechadas((s) => {
-                  const n = new Set(s);
-                  if (n.has(chave)) n.delete(chave);
-                  else n.add(chave);
-                  return n;
-                })
-              }
-            >
-              {fechada ? (
-                <ChevronRight className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
-              ) : (
-                <ChevronDown className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
-              )}
-              {fechada ? (
-                <Folder className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
-              ) : (
-                <FolderOpen className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
-              )}
-              <span className="min-w-0 break-words">{nomePasta}</span>
-              <span className="text-sm font-semibold text-obra-texto-suave">({g.docs.length})</span>
-              {alvo === chave && (
-                <span className="ml-auto text-sm font-bold text-obra-acao">Solte aqui</span>
-              )}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left font-extrabold text-obra-texto hover:bg-obra-fundo"
+                aria-expanded={!fechada}
+                onClick={() =>
+                  setFechadas((s) => {
+                    const n = new Set(s);
+                    if (n.has(chave)) n.delete(chave);
+                    else n.add(chave);
+                    return n;
+                  })
+                }
+              >
+                {fechada ? (
+                  <ChevronRight className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+                ) : (
+                  <ChevronDown className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+                )}
+                {fechada ? (
+                  <Folder className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+                ) : (
+                  <FolderOpen className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+                )}
+                <span className="min-w-0 break-words">{nomePasta}</span>
+                <span className="text-sm font-semibold text-obra-texto-suave">
+                  ({g.docs.length})
+                </span>
+                {alvo === chave && (
+                  <span className="ml-auto text-sm font-bold text-obra-acao">Solte aqui</span>
+                )}
+              </button>
+              {selecionando &&
+                g.docs.length > 0 &&
+                (() => {
+                  const ids = g.docs.map((d) => d.vigente.id);
+                  const tudo = ids.every((id) => selecionados.has(id));
+                  return (
+                    <button
+                      type="button"
+                      className="obra-btn-claro min-h-11 shrink-0 px-3 text-sm"
+                      aria-label={`${tudo ? "Desmarcar" : "Marcar"} todos de ${nomePasta}`}
+                      onClick={() =>
+                        setSelecionados((s) => {
+                          const n = new Set(s);
+                          for (const id of ids) {
+                            if (tudo) n.delete(id);
+                            else n.add(id);
+                          }
+                          return n;
+                        })
+                      }
+                    >
+                      {tudo ? (
+                        <Square className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <CheckSquare className="h-4 w-4" aria-hidden />
+                      )}
+                      {tudo ? "Desmarcar pasta" : "Marcar pasta"}
+                    </button>
+                  );
+                })()}
+            </div>
             {!fechada && !g.docs.length && (
               <p className="rounded-2xl border-2 border-dashed border-obra-borda p-4 text-center text-sm text-obra-texto-suave">
                 {pode
@@ -578,12 +617,23 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
                       key={d.vigente.id}
                       className={`obra-card relative overflow-hidden ${
                         marcado ? "ring-4 ring-obra-nc" : ""
-                      } ${pode && !selecionando ? "cursor-grab active:cursor-grabbing" : ""}`}
-                      draggable={pode && !selecionando}
+                      } ${pode ? "cursor-grab active:cursor-grabbing" : ""}`}
+                      draggable={pode}
                       onDragStart={(e) => {
-                        e.dataTransfer.setData(TIPO_ARRASTO_DOCS, JSON.stringify([d.vigente.id]));
+                        // no modo seleção, arrastar um marcado leva todos os marcados
+                        const ids = selecionando && marcado ? [...selecionados] : [d.vigente.id];
+                        e.dataTransfer.setData(TIPO_ARRASTO_DOCS, JSON.stringify(ids));
                         e.dataTransfer.setData("text/plain", d.codigo);
                         e.dataTransfer.effectAllowed = "move";
+                        if (ids.length > 1) {
+                          const selo = document.createElement("div");
+                          selo.textContent = `${ids.length} documentos`;
+                          selo.className =
+                            "fixed -left-[999px] top-0 rounded-full bg-obra-marca px-4 py-2 text-sm font-extrabold text-obra-dourado-claro";
+                          document.body.appendChild(selo);
+                          e.dataTransfer.setDragImage(selo, 20, 20);
+                          setTimeout(() => selo.remove(), 0);
+                        }
                         setArrastandoDoc(true);
                       }}
                       onDragEnd={() => {
