@@ -43,7 +43,7 @@ const rev = (id: string, revisao: string, data: string): RevisaoRow =>
 const disc = (id: string, nome: string): DisciplinaRow =>
   ({ id, nome, cor: "#2563eb", ordem: 0 }) as DisciplinaRow;
 
-const mover = vi.fn(async (ids: string[]) => ids.length);
+const mover = vi.fn(async (ids: string[], _disciplina: string | null) => ids.length);
 let revs: RevisaoRow[] = [];
 vi.mock("@/lib/pdf-projetos-store", () => ({
   enviarPdf: vi.fn(),
