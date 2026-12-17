@@ -107,6 +107,13 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
 - Títulos, códigos e nomes de arquivo longos quebram linha (cartões, envio, visualizador) em vez
   de serem cortados com reticências.
 
+- **Pastas na aba Documentos**: cada disciplina é uma pasta (abre e fecha; as vazias aparecem
+  quando não há busca nem filtro). "Nova pasta" cria a disciplina (cor livre da paleta; o resto
+  se completa na aba Disciplinas). No computador, arrastar o cartão para outra pasta muda a
+  disciplina de todas as revisões do documento (`moverParaDisciplina`); arrastar PDFs do
+  computador para uma pasta abre o envio com essa disciplina. No celular (e no teclado), o botão
+  "Mover" do cartão e o "Mover" da seleção abrem a lista de pastas, com "Criar e mover".
+
 Pendente / depois:
 
 - **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.

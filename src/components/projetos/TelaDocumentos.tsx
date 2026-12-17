@@ -3,7 +3,21 @@
 // vários PDFs de uma vez (retomável), cada um com disciplina, código, revisão e status.
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import { CheckSquare, FileText, FileUp, Search, Square, Trash2, X } from "lucide-react";
+import {
+  CheckSquare,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  FileUp,
+  Folder,
+  FolderInput,
+  FolderOpen,
+  FolderPlus,
+  Search,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Etiqueta } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
@@ -11,8 +25,12 @@ import type { Empreendimento } from "@/lib/empreendimentos";
 import { formatarTamanho } from "@/lib/bim";
 import { hojeLocal } from "@/lib/last-planner";
 import {
+  corNovaPasta,
+  lerArrastoDocs,
   proximaRevisaoDoc,
   revisoesPorDocumento,
+  TIPO_ARRASTO_DOCS,
+  validarNomePasta,
   rotuloStatusRevisao,
   semAcento,
   STATUS_REVISAO,
@@ -27,12 +45,15 @@ import {
   mesmaRevisao,
 } from "@/lib/pdf-projetos";
 import {
+  criarDisciplina,
   impressaoDigital,
   listarDisciplinas,
+  moverParaDisciplina,
   type DisciplinaRow,
   type RevisaoRow,
 } from "@/lib/projetos-store";
 import { ExcluirDocumentos, type OpcaoExclusao } from "./ExcluirDocumentos";
+import { MoverParaPasta } from "./MoverParaPasta";
 import {
   enviarPdf,
   LIMITE_PDF_MB,
@@ -61,6 +82,19 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
   const [selecionando, setSelecionando] = useState(false);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [excluir, setExcluir] = useState<{ titulo: string; opcoes: OpcaoExclusao[] } | null>(null);
+  // pastas (disciplinas): mover, criar, abrir/fechar e arrastar
+  const [mover, setMover] = useState<string[] | null>(null); // ids das vigentes
+  const [aviso, setAviso] = useState("");
+  const [novaPasta, setNovaPasta] = useState<string | null>(null);
+  const [erroPasta, setErroPasta] = useState("");
+  const [fechadas, setFechadas] = useState<Set<string>>(new Set());
+  const [alvo, setAlvo] = useState<string | null>(null); // pasta sob o arrasto
+  const [arrastandoDoc, setArrastandoDoc] = useState(false);
+  const [envioInicial, setEnvioInicial] = useState<{
+    arquivos: File[];
+    disciplina: string;
+    chave: number;
+  } | null>(null);
 
   const carregar = () =>
     Promise.all([listarDocumentosPdf(emp.id), listarDisciplinas(emp.id)])
@@ -125,6 +159,9 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
     setSelecionados(new Set());
   };
 
+  // Cada disciplina é uma pasta. Sem busca/filtro, as pastas vazias aparecem (para receber
+  // arquivos); "Sem disciplina" aparece quando tem documentos ou durante o arrasto.
+  const filtrando = !!busca.trim() || !!filtroStatus;
   const grupos = useMemo(() => {
     const ordem = [...disciplinas.map((d) => d.id), null];
     return ordem
@@ -132,8 +169,89 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
         disciplina: disciplinas.find((d) => d.id === id) ?? null,
         docs: docs.filter((d) => (d.disciplina_id ?? null) === id),
       }))
-      .filter((g) => g.docs.length && (!filtroDisc || (g.disciplina?.id ?? "sem") === filtroDisc));
-  }, [docs, disciplinas, filtroDisc]);
+      .filter(
+        (g) =>
+          (!filtroDisc || (g.disciplina?.id ?? "sem") === filtroDisc) &&
+          (g.docs.length > 0 || (g.disciplina ? !filtrando : arrastandoDoc)),
+      );
+  }, [docs, disciplinas, filtroDisc, filtrando, arrastandoDoc]);
+
+  const criarPasta = async (nome: string) => {
+    try {
+      const d = await criarDisciplina(emp.id, {
+        nome,
+        empresa_projetista: "",
+        responsavel: "",
+        email: "",
+        cor: corNovaPasta(disciplinas.map((x) => x.cor)),
+        ordem: disciplinas.reduce((m, x) => Math.max(m, x.ordem + 1), 0),
+      });
+      setDisciplinas((ds) => [...ds, d]);
+      return d;
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      throw new Error(
+        /duplicate|unique/i.test(m) ? `Já existe a pasta “${nome.trim()}”.` : m || "Falhou.",
+      );
+    }
+  };
+  const moverDocs = async (lista: Doc[], disciplinaId: string | null, nomePasta?: string) => {
+    const ids = lista.filter((d) => (d.disciplina_id ?? null) !== disciplinaId).flatMap(todas);
+    if (!ids.length) return;
+    const n = await moverParaDisciplina(
+      ids.map((r) => r.id),
+      disciplinaId,
+    );
+    if (n < ids.length) throw new Error("Alguns arquivos não foram movidos (sem permissão).");
+    const destino = disciplinaId
+      ? (nomePasta ?? disciplinas.find((x) => x.id === disciplinaId)?.nome ?? "a pasta")
+      : "Sem disciplina";
+    setAviso(
+      `${lista.length === 1 ? lista[0]!.codigo : `${lista.length} documentos`} movido${
+        lista.length === 1 ? "" : "s"
+      } para ${destino}.`,
+    );
+    await carregar();
+  };
+  const salvarNovaPasta = async () => {
+    const nome = novaPasta ?? "";
+    const problema = validarNomePasta(nome, disciplinas);
+    if (problema) return setErroPasta(problema);
+    try {
+      const d = await criarPasta(nome);
+      setNovaPasta(null);
+      setErroPasta("");
+      setAviso(`Pasta “${d.nome}” criada. Arraste documentos ou PDFs para ela.`);
+    } catch (e) {
+      setErroPasta(e instanceof Error ? e.message : "Não foi possível criar a pasta.");
+    }
+  };
+  // arrastar: documento de outra pasta (move) ou PDF do computador (abre o envio na pasta)
+  const aceitaArrasto = (e: DragEvent) =>
+    pode &&
+    (e.dataTransfer.types.includes(TIPO_ARRASTO_DOCS) || e.dataTransfer.types.includes("Files"));
+  const soltarNaPasta = (e: DragEvent, disciplinaId: string | null, nomePasta: string) => {
+    e.preventDefault();
+    setAlvo(null);
+    setArrastandoDoc(false);
+    if (!pode) return;
+    const ids = lerArrastoDocs(e.dataTransfer.getData(TIPO_ARRASTO_DOCS));
+    if (ids.length) {
+      void moverDocs(
+        docs.filter((d) => ids.includes(d.vigente.id)),
+        disciplinaId,
+        nomePasta,
+      ).catch((err: unknown) =>
+        setErro(err instanceof Error ? err.message : "Não foi possível mover."),
+      );
+      return;
+    }
+    const arquivos = [...e.dataTransfer.files];
+    if (arquivos.length) {
+      setEnvioInicial({ arquivos, disciplina: disciplinaId ?? "", chave: Date.now() });
+      setEnviando(true);
+    }
+  };
 
   const visiveis = grupos.flatMap((g) => g.docs.map((d) => d.vigente.id));
   const todosMarcados = visiveis.length > 0 && visiveis.every((id) => selecionados.has(id));
@@ -171,7 +289,66 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
               <CheckSquare className="h-5 w-5" aria-hidden /> Selecionar
             </button>
           )}
+          {pode && !selecionando && novaPasta === null && (
+            <button
+              type="button"
+              className="obra-btn-claro min-h-12 px-4"
+              onClick={() => {
+                setNovaPasta("");
+                setErroPasta("");
+              }}
+            >
+              <FolderPlus className="h-5 w-5" aria-hidden /> Nova pasta
+            </button>
+          )}
         </div>
+        {novaPasta !== null && (
+          <div className="space-y-2 rounded-2xl bg-obra-fundo p-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="min-w-[12rem] flex-1">
+                <span className="sr-only">Nome da pasta (disciplina)</span>
+                <input
+                  className="obra-input"
+                  value={novaPasta}
+                  maxLength={80}
+                  placeholder="Nome da pasta (ex.: Arquitetura)"
+                  autoFocus
+                  onChange={(e) => {
+                    setNovaPasta(e.target.value);
+                    setErroPasta("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void salvarNovaPasta();
+                    if (e.key === "Escape") setNovaPasta(null);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="obra-btn min-h-11 px-3 text-sm"
+                disabled={!novaPasta.trim()}
+                onClick={() => void salvarNovaPasta()}
+              >
+                Criar pasta
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro min-h-11 px-3 text-sm"
+                onClick={() => setNovaPasta(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+            {erroPasta && (
+              <p role="alert" className="text-sm font-bold text-obra-nc">
+                {erroPasta}
+              </p>
+            )}
+            <p className="text-xs text-obra-texto-suave">
+              Cada pasta é uma disciplina. Responsável, projetista e cor ficam na aba Disciplinas.
+            </p>
+          </div>
+        )}
         {selecionando && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-obra-destaque-fundo p-2">
             <span className="flex-1 px-1 text-sm font-bold text-obra-texto" aria-live="polite">
@@ -185,6 +362,14 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
               onClick={() => setSelecionados(todosMarcados ? new Set() : new Set(visiveis))}
             >
               {todosMarcados ? "Limpar" : "Todos"}
+            </button>
+            <button
+              type="button"
+              className="obra-btn-claro min-h-11 px-3 text-sm"
+              disabled={!selecionados.size}
+              onClick={() => setMover([...selecionados])}
+            >
+              <FolderInput className="h-4 w-4" aria-hidden /> Mover
             </button>
             <button
               type="button"
@@ -233,6 +418,12 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
             ))}
           </select>
         </div>
+        {pode && !!revs?.length && (
+          <p className="hidden text-xs text-obra-texto-suave md:block">
+            Arraste um documento para outra pasta para mudar a disciplina, ou arraste PDFs do
+            computador para dentro de uma pasta para enviar.
+          </p>
+        )}
       </div>
 
       {enviando && (
@@ -242,8 +433,10 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
           revs={revs ?? []}
           usuario={perfil.id}
           empresaId={perfil.empresaId}
+          inicial={envioInicial}
           onFim={() => {
             setEnviando(false);
+            setEnvioInicial(null);
             void carregar();
           }}
         />
@@ -251,6 +444,11 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
       {erro && (
         <p role="alert" className="obra-alerta-erro">
           {erro}
+        </p>
+      )}
+      {aviso && (
+        <p role="status" className="obra-aviso">
+          {aviso}
         </p>
       )}
       {revs === null && !erro && (
@@ -267,132 +465,231 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
           </p>
         </div>
       )}
-      {revs && revs.length > 0 && !grupos.length && (
+      {revs && revs.length > 0 && !grupos.some((g) => g.docs.length) && filtrando && (
         <p className="obra-card p-5 text-center text-obra-suave">
           Nada encontrado com esses filtros.
         </p>
       )}
-      {grupos.map((g) => (
-        <section key={g.disciplina?.id ?? "sem"} className="space-y-2">
-          <h3 className="flex items-center gap-2 px-1 font-extrabold text-obra-texto">
-            <span
-              className="h-3 w-3 rounded-full"
-              style={{ backgroundColor: g.disciplina?.cor ?? "var(--obra-neutro)" }}
-              aria-hidden
-            />
-            {g.disciplina?.nome ?? "Sem disciplina"}
-            <span className="text-sm font-semibold text-obra-texto-suave">({g.docs.length})</span>
-          </h3>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {g.docs.map((d) => {
-              const marcado = selecionados.has(d.vigente.id);
-              const conteudo = (
-                <>
-                  <div className="flex h-36 items-center justify-center overflow-hidden border-b border-obra-borda bg-obra-coluna">
-                    {d.vigente.miniatura_path && miniaturas[d.vigente.miniatura_path] ? (
-                      <img
-                        src={miniaturas[d.vigente.miniatura_path]}
-                        alt=""
-                        className="h-full w-full object-contain"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <FileText className="h-10 w-10 text-obra-dourado-texto" aria-hidden />
-                    )}
-                  </div>
-                  <div className="space-y-1 p-3">
-                    <p className="flex items-start gap-2">
-                      <span className="min-w-0 flex-1 break-words font-extrabold text-obra-texto [overflow-wrap:anywhere]">
-                        {d.codigo}
-                      </span>
-                      <span className="shrink-0 rounded-full bg-obra-marca px-2.5 py-0.5 text-xs font-extrabold text-obra-dourado-claro">
-                        {d.vigente.revisao} · vigente
-                      </span>
-                    </p>
-                    {d.titulo && (
-                      <p className="whitespace-pre-line break-words text-sm leading-snug text-obra-texto [overflow-wrap:anywhere]">
-                        {d.titulo}
-                      </p>
-                    )}
-                    <p className="flex flex-wrap items-center gap-2 text-xs text-obra-texto-suave">
-                      <Etiqueta tom={TOM[d.vigente.status as StatusRevisao] ?? "aberta"}>
-                        {rotuloStatusRevisao(d.vigente.status)}
-                      </Etiqueta>
-                      {d.vigente.paginas ? `${d.vigente.paginas} p.` : ""}
-                      <span>{formatarTamanho(d.vigente.tamanho)}</span>
-                    </p>
-                  </div>
-                </>
-              );
-              return (
-                <li
-                  key={d.vigente.id}
-                  className={`obra-card relative overflow-hidden ${
-                    marcado ? "ring-4 ring-obra-nc" : ""
-                  }`}
-                >
-                  {selecionando ? (
-                    <button
-                      type="button"
-                      className="block w-full text-left transition hover:bg-obra-fundo"
-                      aria-pressed={marcado}
-                      aria-label={`Selecionar ${d.codigo}${d.titulo ? ` · ${d.titulo}` : ""}`}
-                      onClick={() => alternar(d.vigente.id)}
-                    >
-                      <span className="absolute left-2 top-2 z-10 rounded-lg bg-obra-card p-1 shadow-obra">
-                        {marcado ? (
-                          <CheckSquare className="h-6 w-6 text-obra-nc" aria-hidden />
+      {grupos.map((g) => {
+        const chave = g.disciplina?.id ?? "sem";
+        const nomePasta = g.disciplina?.nome ?? "Sem disciplina";
+        const cor = g.disciplina?.cor ?? "var(--obra-neutro)";
+        const fechada = fechadas.has(chave);
+        return (
+          <section
+            key={chave}
+            aria-label={`Pasta ${nomePasta}`}
+            className={`space-y-2 rounded-2xl p-1 transition ${
+              alvo === chave ? "bg-obra-destaque-fundo ring-4 ring-obra-acao" : ""
+            }`}
+            onDragOver={(e) => {
+              if (!aceitaArrasto(e)) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = e.dataTransfer.types.includes(TIPO_ARRASTO_DOCS)
+                ? "move"
+                : "copy";
+              if (alvo !== chave) setAlvo(chave);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAlvo(null);
+            }}
+            onDrop={(e) => soltarNaPasta(e, g.disciplina?.id ?? null, nomePasta)}
+          >
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-left font-extrabold text-obra-texto hover:bg-obra-fundo"
+              aria-expanded={!fechada}
+              onClick={() =>
+                setFechadas((s) => {
+                  const n = new Set(s);
+                  if (n.has(chave)) n.delete(chave);
+                  else n.add(chave);
+                  return n;
+                })
+              }
+            >
+              {fechada ? (
+                <ChevronRight className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+              ) : (
+                <ChevronDown className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+              )}
+              {fechada ? (
+                <Folder className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+              ) : (
+                <FolderOpen className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+              )}
+              <span className="min-w-0 break-words">{nomePasta}</span>
+              <span className="text-sm font-semibold text-obra-texto-suave">({g.docs.length})</span>
+              {alvo === chave && (
+                <span className="ml-auto text-sm font-bold text-obra-acao">Solte aqui</span>
+              )}
+            </button>
+            {!fechada && !g.docs.length && (
+              <p className="rounded-2xl border-2 border-dashed border-obra-borda p-4 text-center text-sm text-obra-texto-suave">
+                {pode
+                  ? "Pasta vazia. Arraste documentos ou PDFs para cá, ou use “Mover” no documento."
+                  : "Pasta vazia."}
+              </p>
+            )}
+            {!fechada && g.docs.length > 0 && (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {g.docs.map((d) => {
+                  const marcado = selecionados.has(d.vigente.id);
+                  const conteudo = (
+                    <>
+                      <div className="flex h-36 items-center justify-center overflow-hidden border-b border-obra-borda bg-obra-coluna">
+                        {d.vigente.miniatura_path && miniaturas[d.vigente.miniatura_path] ? (
+                          <img
+                            src={miniaturas[d.vigente.miniatura_path]}
+                            alt=""
+                            className="h-full w-full object-contain"
+                            loading="lazy"
+                          />
                         ) : (
-                          <Square className="h-6 w-6 text-obra-texto-suave" aria-hidden />
+                          <FileText className="h-10 w-10 text-obra-dourado-texto" aria-hidden />
                         )}
-                      </span>
-                      {conteudo}
-                    </button>
-                  ) : (
-                    <Link
-                      to="/projetos/documentos/$id"
-                      params={{ id: d.vigente.id }}
-                      className="block transition hover:bg-obra-fundo"
-                      title={d.titulo ? `${d.codigo} · ${d.titulo}` : d.codigo}
+                      </div>
+                      <div className="space-y-1 p-3">
+                        <p className="flex items-start gap-2">
+                          <span className="min-w-0 flex-1 break-words font-extrabold text-obra-texto [overflow-wrap:anywhere]">
+                            {d.codigo}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-obra-marca px-2.5 py-0.5 text-xs font-extrabold text-obra-dourado-claro">
+                            {d.vigente.revisao} · vigente
+                          </span>
+                        </p>
+                        {d.titulo && (
+                          <p className="whitespace-pre-line break-words text-sm leading-snug text-obra-texto [overflow-wrap:anywhere]">
+                            {d.titulo}
+                          </p>
+                        )}
+                        <p className="flex flex-wrap items-center gap-2 text-xs text-obra-texto-suave">
+                          <Etiqueta tom={TOM[d.vigente.status as StatusRevisao] ?? "aberta"}>
+                            {rotuloStatusRevisao(d.vigente.status)}
+                          </Etiqueta>
+                          {d.vigente.paginas ? `${d.vigente.paginas} p.` : ""}
+                          <span>{formatarTamanho(d.vigente.tamanho)}</span>
+                        </p>
+                      </div>
+                    </>
+                  );
+                  return (
+                    <li
+                      key={d.vigente.id}
+                      className={`obra-card relative overflow-hidden ${
+                        marcado ? "ring-4 ring-obra-nc" : ""
+                      } ${pode && !selecionando ? "cursor-grab active:cursor-grabbing" : ""}`}
+                      draggable={pode && !selecionando}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(TIPO_ARRASTO_DOCS, JSON.stringify([d.vigente.id]));
+                        e.dataTransfer.setData("text/plain", d.codigo);
+                        e.dataTransfer.effectAllowed = "move";
+                        setArrastandoDoc(true);
+                      }}
+                      onDragEnd={() => {
+                        setArrastandoDoc(false);
+                        setAlvo(null);
+                      }}
                     >
-                      {conteudo}
-                    </Link>
-                  )}
-                  {pode && !selecionando && (
-                    <button
-                      type="button"
-                      className="obra-icone-btn absolute right-2 top-2 z-10 bg-obra-card shadow-obra"
-                      aria-label={`Excluir ${d.codigo}`}
-                      title="Excluir"
-                      onClick={() => pedirExclusao([d])}
-                    >
-                      <Trash2 className="h-5 w-5 text-obra-nc" aria-hidden />
-                    </button>
-                  )}
-                  {d.anteriores.length > 0 && !selecionando && (
-                    <div className="flex flex-wrap gap-1 border-t border-obra-borda px-3 py-2">
-                      <span className="text-xs text-obra-texto-suave">Anteriores:</span>
-                      {[...d.anteriores]
-                        .sort((x, y) => compararRevisoes(y.revisao, x.revisao))
-                        .map((r) => (
-                          <Link
-                            key={r.id}
-                            to="/projetos/documentos/$id"
-                            params={{ id: r.id }}
-                            className="rounded-full border border-obra-borda px-2 text-xs font-bold text-obra-texto-suave opacity-70 hover:opacity-100"
-                            title={`${r.revisao} · ${rotuloStatusRevisao(r.status)}`}
-                          >
-                            {r.revisao}
-                          </Link>
-                        ))}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+                      {selecionando ? (
+                        <button
+                          type="button"
+                          className="block w-full text-left transition hover:bg-obra-fundo"
+                          aria-pressed={marcado}
+                          aria-label={`Selecionar ${d.codigo}${d.titulo ? ` · ${d.titulo}` : ""}`}
+                          onClick={() => alternar(d.vigente.id)}
+                        >
+                          <span className="absolute left-2 top-2 z-10 rounded-lg bg-obra-card p-1 shadow-obra">
+                            {marcado ? (
+                              <CheckSquare className="h-6 w-6 text-obra-nc" aria-hidden />
+                            ) : (
+                              <Square className="h-6 w-6 text-obra-texto-suave" aria-hidden />
+                            )}
+                          </span>
+                          {conteudo}
+                        </button>
+                      ) : (
+                        <Link
+                          to="/projetos/documentos/$id"
+                          params={{ id: d.vigente.id }}
+                          className="block transition hover:bg-obra-fundo"
+                          title={d.titulo ? `${d.codigo} · ${d.titulo}` : d.codigo}
+                        >
+                          {conteudo}
+                        </Link>
+                      )}
+                      {pode && !selecionando && (
+                        <button
+                          type="button"
+                          className="obra-icone-btn absolute right-14 top-2 z-10 bg-obra-card shadow-obra"
+                          aria-label={`Mover ${d.codigo} para outra pasta`}
+                          title="Mover para pasta"
+                          onClick={() => setMover([d.vigente.id])}
+                        >
+                          <FolderInput className="h-5 w-5 text-obra-acao" aria-hidden />
+                        </button>
+                      )}
+                      {pode && !selecionando && (
+                        <button
+                          type="button"
+                          className="obra-icone-btn absolute right-2 top-2 z-10 bg-obra-card shadow-obra"
+                          aria-label={`Excluir ${d.codigo}`}
+                          title="Excluir"
+                          onClick={() => pedirExclusao([d])}
+                        >
+                          <Trash2 className="h-5 w-5 text-obra-nc" aria-hidden />
+                        </button>
+                      )}
+                      {d.anteriores.length > 0 && !selecionando && (
+                        <div className="flex flex-wrap gap-1 border-t border-obra-borda px-3 py-2">
+                          <span className="text-xs text-obra-texto-suave">Anteriores:</span>
+                          {[...d.anteriores]
+                            .sort((x, y) => compararRevisoes(y.revisao, x.revisao))
+                            .map((r) => (
+                              <Link
+                                key={r.id}
+                                to="/projetos/documentos/$id"
+                                params={{ id: r.id }}
+                                className="rounded-full border border-obra-borda px-2 text-xs font-bold text-obra-texto-suave opacity-70 hover:opacity-100"
+                                title={`${r.revisao} · ${rotuloStatusRevisao(r.status)}`}
+                              >
+                                {r.revisao}
+                              </Link>
+                            ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+      {mover &&
+        (() => {
+          const lista = docs.filter((d) => mover.includes(d.vigente.id));
+          return (
+            <MoverParaPasta
+              titulo={
+                lista.length === 1
+                  ? `Mover ${lista[0]!.codigo} para…`
+                  : `Mover ${lista.length} documentos para…`
+              }
+              disciplinas={disciplinas}
+              atual={lista.length === 1 ? (lista[0]!.disciplina_id ?? null) : undefined}
+              onCriarPasta={criarPasta}
+              onMover={async (id, nomeNovo) => {
+                const nome =
+                  nomeNovo ?? (id ? disciplinas.find((x) => x.id === id)?.nome : undefined);
+                await moverDocs(lista, id, nome);
+                setMover(null);
+                sairDaSelecao();
+              }}
+              onCancelar={() => setMover(null)}
+            />
+          );
+        })()}
       {excluir && (
         <ExcluirDocumentos
           titulo={excluir.titulo}
@@ -429,6 +726,7 @@ function EnvioPdfs({
   revs,
   usuario,
   empresaId,
+  inicial,
   onFim,
 }: {
   emp: Empreendimento;
@@ -436,6 +734,8 @@ function EnvioPdfs({
   revs: RevisaoRow[];
   usuario: string;
   empresaId: string;
+  // PDFs soltos numa pasta: entram na lista já com a disciplina dela
+  inicial?: { arquivos: File[]; disciplina: string; chave: number } | null;
   onFim: () => void;
 }) {
   const [itens, setItens] = useState<ItemEnvio[]>([]);
@@ -462,7 +762,7 @@ function EnvioPdfs({
     arquivo_sha256: x.hash,
   });
 
-  const adicionar = async (lista: FileList | File[] | null) => {
+  const adicionar = async (lista: FileList | File[] | null, disciplina = discPadrao) => {
     if (!lista || conferindo) return;
     const arquivos = [...lista];
     const limite = LIMITE_PDF_MB * 1024 * 1024;
@@ -496,7 +796,7 @@ function EnvioPdfs({
         codigo: lido.codigo.slice(0, 80),
         revisao: lido.revisao ?? proxima(lido.codigo, naFila),
         titulo: "",
-        disciplina: discPadrao,
+        disciplina,
         status: "em_elaboracao",
         hash: novo.hash,
         progresso: 0,
@@ -517,6 +817,13 @@ function EnvioPdfs({
         .join(" "),
     );
   };
+  useEffect(() => {
+    if (!inicial) return;
+    setDiscPadrao(inicial.disciplina);
+    void adicionar(inicial.arquivos, inicial.disciplina);
+    // só quando chegam arquivos novos soltos numa pasta
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inicial?.chave]);
   // código + revisão que já existe no empreendimento ou em outro arquivo da lista
   const conflito = (i: number) => {
     const it = itens[i]!;

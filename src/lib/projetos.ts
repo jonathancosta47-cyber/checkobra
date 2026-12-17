@@ -475,3 +475,38 @@ export function caminhoProjeto(
       .slice(-80) || "arquivo";
   return `${empresa}/${empreendimento}/${pasta}/${Date.now()}-${limpo}`;
 }
+
+// ───────────── pastas (disciplinas) na aba Documentos ─────────────
+
+// Nome de pasta nova: obrigatório, até 80 letras e sem repetir outra (como o índice do banco,
+// sem diferença de maiúsculas e espaços). Devolve a mensagem de erro ou "".
+export function validarNomePasta(nome: string, existentes: { nome: string }[]) {
+  const n = nome.trim();
+  if (!n) return "Dê um nome à pasta.";
+  if (n.length > 80) return "Nome muito longo (até 80 letras).";
+  if (existentes.some((e) => e.nome.trim().toLowerCase() === n.toLowerCase()))
+    return `Já existe a pasta “${n}”.`;
+  return "";
+}
+
+// Cor da pasta nova: a primeira da paleta ainda não usada; com todas usadas, recomeça.
+export function corNovaPasta(usadas: string[]) {
+  const ja = new Set(usadas.map((c) => c.toLowerCase()));
+  return (
+    CORES_ETIQUETA.find((c) => !ja.has(c)) ?? CORES_ETIQUETA[usadas.length % CORES_ETIQUETA.length]!
+  );
+}
+
+// Arrastar documento entre pastas: o que vai no dataTransfer (ids das revisões do documento).
+export const TIPO_ARRASTO_DOCS = "application/x-checkobra-documentos";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function lerArrastoDocs(texto: string): string[] {
+  try {
+    const v = JSON.parse(texto) as unknown;
+    return Array.isArray(v)
+      ? v.filter((x): x is string => typeof x === "string" && UUID.test(x))
+      : [];
+  } catch {
+    return [];
+  }
+}

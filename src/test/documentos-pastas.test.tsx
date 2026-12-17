@@ -1,0 +1,142 @@
+// Aba Documentos de Projetos: pastas por disciplina, arrastar documento entre pastas, PDFs soltos
+// numa pasta e "Mover" (celular). As consultas ao banco são simuladas.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { PerfilValor } from "@/components/PerfilContext";
+import { TIPO_ARRASTO_DOCS } from "@/lib/projetos";
+import type { DisciplinaRow, RevisaoRow } from "@/lib/projetos-store";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <a href="#" className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+const ARQ = "11111111-1111-4111-8111-111111111111";
+const REV1 = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a21";
+const REV2 = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a22";
+const rev = (id: string, revisao: string, data: string): RevisaoRow =>
+  ({
+    id,
+    empresa_id: "e",
+    empreendimento_id: "emp",
+    disciplina_id: null,
+    codigo: "ARQ-001",
+    titulo: "Planta baixa",
+    revisao,
+    data,
+    status: "em_elaboracao",
+    observacao: "",
+    arquivo_path: `e/emp/documentos/${id}.pdf`,
+    arquivo_nome: "planta.pdf",
+    arquivo_sha256: null,
+    tamanho: 1000,
+    paginas: 1,
+    miniatura_path: null,
+    enviado_por: null,
+    created_at: `${data}T10:00:00Z`,
+    updated_at: `${data}T10:00:00Z`,
+  }) as RevisaoRow;
+const disc = (id: string, nome: string): DisciplinaRow =>
+  ({ id, nome, cor: "#2563eb", ordem: 0 }) as DisciplinaRow;
+
+const mover = vi.fn(async (ids: string[]) => ids.length);
+let revs: RevisaoRow[] = [];
+vi.mock("@/lib/pdf-projetos-store", () => ({
+  enviarPdf: vi.fn(),
+  LIMITE_PDF_MB: 200,
+  listarDocumentosPdf: vi.fn(async () => revs),
+  urlsDasMiniaturas: vi.fn(async () => ({})),
+}));
+vi.mock("@/lib/projetos-store", () => ({
+  criarDisciplina: vi.fn(async (_e: string, d: { nome: string }) => disc(ARQ + "x", d.nome)),
+  impressaoDigital: vi.fn(async () => null),
+  listarDisciplinas: vi.fn(async () => [disc(ARQ, "Arquitetura")]),
+  moverParaDisciplina: (ids: string[], d: string | null) => mover(ids, d),
+  apagarRevisoes: vi.fn(),
+}));
+
+const { TelaDocumentos } = await import("@/components/projetos/TelaDocumentos");
+
+function abrir(papel = "engenheiro") {
+  return render(
+    <PerfilValor
+      perfil={
+        { id: "u", empresaId: "e", papel, nome: "Eng" } as Parameters<
+          typeof PerfilValor
+        >[0]["perfil"]
+      }
+    >
+      <TelaDocumentos
+        emp={{ id: "emp", nome: "Obra" } as Parameters<typeof TelaDocumentos>[0]["emp"]}
+      />
+    </PerfilValor>,
+  );
+}
+const transferencia = (dados: Record<string, string>, files: File[] = []) => ({
+  types: [...Object.keys(dados), ...(files.length ? ["Files"] : [])],
+  getData: (t: string) => dados[t] ?? "",
+  setData: vi.fn(),
+  files,
+  dropEffect: "",
+  effectAllowed: "",
+});
+
+describe("pastas na aba Documentos", () => {
+  beforeEach(() => {
+    revs = [rev(REV1, "R00", "2026-12-01"), rev(REV2, "R01", "2026-12-10")];
+    mover.mockClear();
+  });
+
+  it("mostra a pasta vazia da disciplina e o documento sem disciplina", async () => {
+    abrir();
+    const pasta = await screen.findByRole("region", { name: "Pasta Arquitetura" });
+    expect(within(pasta).getByText(/Pasta vazia/)).toBeInTheDocument();
+    const sem = screen.getByRole("region", { name: "Pasta Sem disciplina" });
+    expect(within(sem).getByText("ARQ-001")).toBeInTheDocument();
+  });
+
+  it("arrastar o documento para a pasta muda a disciplina de todas as revisões", async () => {
+    abrir();
+    const pasta = await screen.findByRole("region", { name: "Pasta Arquitetura" });
+    const dt = transferencia({ [TIPO_ARRASTO_DOCS]: JSON.stringify([REV2]) });
+    fireEvent.dragOver(pasta, { dataTransfer: dt });
+    expect(within(pasta).getByText("Solte aqui")).toBeInTheDocument();
+    fireEvent.drop(pasta, { dataTransfer: dt });
+    await waitFor(() => expect(mover).toHaveBeenCalledTimes(1));
+    expect(new Set(mover.mock.calls[0]![0])).toEqual(new Set([REV1, REV2]));
+    expect(mover.mock.calls[0]![1]).toBe(ARQ);
+    expect(await screen.findByText("ARQ-001 movido para Arquitetura.")).toBeInTheDocument();
+  });
+
+  it("PDF do computador solto na pasta abre o envio com a disciplina dela", async () => {
+    abrir();
+    const pasta = await screen.findByRole("region", { name: "Pasta Arquitetura" });
+    const pdf = new File(["%PDF"], "EST-001_R00.pdf", { type: "application/pdf" });
+    fireEvent.drop(pasta, { dataTransfer: transferencia({}, [pdf]) });
+    const envio = await screen.findByRole("region", { name: "Enviar PDFs" });
+    expect(await within(envio).findByText("EST-001_R00.pdf")).toBeInTheDocument();
+    expect(within(envio).getByLabelText("Disciplina para os próximos arquivos")).toHaveValue(ARQ);
+  });
+
+  it("botão Mover (celular) leva para a pasta escolhida", async () => {
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Mover ARQ-001 para outra pasta" }));
+    const dialogo = screen.getByRole("dialog");
+    fireEvent.click(within(dialogo).getByRole("button", { name: /Arquitetura/ }));
+    await waitFor(() => expect(mover).toHaveBeenCalledWith(expect.any(Array), ARQ));
+  });
+
+  it("quem não gerencia não arrasta nem move", async () => {
+    abrir("inspetor");
+    const pasta = await screen.findByRole("region", { name: "Pasta Arquitetura" });
+    fireEvent.drop(pasta, {
+      dataTransfer: transferencia({ [TIPO_ARRASTO_DOCS]: JSON.stringify([REV2]) }),
+    });
+    expect(screen.queryByRole("button", { name: /Mover ARQ-001/ })).toBeNull();
+    expect(mover).not.toHaveBeenCalled();
+  });
+});
