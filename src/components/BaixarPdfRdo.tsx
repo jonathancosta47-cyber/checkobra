@@ -13,17 +13,13 @@ import {
 } from "@/lib/diario-store";
 import { fimDoMes, hojeLocal, rotuloMes } from "@/lib/last-planner";
 import type { ContextoPdfRdo, RdoParaPdf } from "@/lib/diario-pdf";
+import { quadradoJpeg } from "@/lib/imagens";
 
-// Foto do Storage (link temporário) em data URL para o PDF; sem internet, segue sem a foto.
+// Foto do Storage (link temporário) em JPEG quadrado (recorte central, sem esticar) para o PDF;
+// sem internet ou imagem ilegível, segue sem a foto.
 async function paraDataUrl(url: string): Promise<string | null> {
   try {
-    const b = await (await fetch(url)).blob();
-    return await new Promise((ok) => {
-      const r = new FileReader();
-      r.onload = () => ok(String(r.result));
-      r.onerror = () => ok(null);
-      r.readAsDataURL(b);
-    });
+    return await quadradoJpeg(await (await fetch(url)).blob());
   } catch {
     return null;
   }
