@@ -5981,6 +5981,20 @@ export type Database = {
             referencedColumns: ["empresa_id", "empreendimento_id", "id"];
           },
           {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_pdf_marcacao_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "pdf_marcacao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_pdf_marcacoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_pdf_revisao_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "pdf_revisao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_revisoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
             foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_quadro_id_fkey";
             columns: ["empresa_id", "empreendimento_id", "quadro_id"];
             isOneToOne: false;
@@ -6296,7 +6310,7 @@ export type Database = {
           empresa_id: string;
           id: string;
           pagina: number;
-          pontos: Json;
+          pontos: NonNullable<Json>;
           revisao_id: string;
           texto: string;
           tipo: string;
@@ -6311,7 +6325,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           pagina: number;
-          pontos: Json;
+          pontos: NonNullable<Json>;
           revisao_id: string;
           texto?: string;
           tipo: string;
@@ -6325,7 +6339,7 @@ export type Database = {
           empresa_id?: string;
           id?: string;
           pagina?: number;
-          pontos?: Json;
+          pontos?: NonNullable<Json>;
           revisao_id?: string;
           texto?: string;
           tipo?: string;
@@ -6338,6 +6352,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "proj_revisoes";
             referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_pdf_marcacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
           },
         ];
       };

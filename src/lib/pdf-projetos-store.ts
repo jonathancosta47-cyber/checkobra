@@ -240,7 +240,7 @@ export async function criarMarcacao(
     .from("proj_pdf_marcacoes")
     .insert({
       ...m,
-      pontos: m.pontos.map(([x, y]) => [round(x), round(y)]) as unknown as Json,
+      pontos: m.pontos.map(([x, y]) => [round(x), round(y)]) as unknown as NonNullable<Json>,
       autor_id: autorId,
     })
     .select("*")
