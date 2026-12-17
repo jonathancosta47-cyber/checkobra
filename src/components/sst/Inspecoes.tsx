@@ -5,6 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertOctagon, Plus, Trash2 } from "lucide-react";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
+import {
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+  ItemSelecionavel,
+} from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { CampoFotos } from "@/components/CampoFotos";
 import { listarEmpreiteiros } from "@/lib/configuracoes-store";
@@ -31,6 +38,7 @@ import {
   enviarArquivoSst,
   liberarParalisacao,
   listarAcoes,
+  apagarInspecoes,
   listarInspecoes,
   listarModelos,
   listarParalisacoes,
@@ -104,6 +112,8 @@ function ListaInspecoes({
   onAbrir: (id: string | null) => void;
 }) {
   const perfil = usePerfil();
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
   const [lista, setLista] = useState<InspecaoResumo[] | null>(null);
   const [nova, setNova] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -119,17 +129,32 @@ function ListaInspecoes({
     void carregar();
   }, [carregar]);
   const nomeEmp = (id: string | null) => emps.find((e) => e.id === id)?.nome ?? "";
+  // só em andamento; Segurança do Trabalho ou quem inspecionou (regra do banco)
+  const pode = (i: InspecaoResumo) =>
+    i.status === "rascunho" && (gestorSst(perfil.papel) || i.inspetor_id === perfil.id);
+  const selecionaveis = (lista ?? []).filter(pode).map((i) => i.id);
   return (
     <div className="space-y-2">
-      {trataSst(perfil.papel) && !nova && (
-        <button
-          type="button"
-          className="obra-btn min-h-12 w-full sm:w-auto"
-          onClick={() => setNova(true)}
-        >
-          <Plus className="h-5 w-5" aria-hidden /> Nova inspeção
-        </button>
+      {!nova && (trataSst(perfil.papel) || selecionaveis.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {trataSst(perfil.papel) && (
+            <button
+              type="button"
+              className="obra-btn min-h-12 w-full sm:w-auto"
+              onClick={() => setNova(true)}
+            >
+              <Plus className="h-5 w-5" aria-hidden /> Nova inspeção
+            </button>
+          )}
+          {selecionaveis.length > 0 && <BotaoSelecionar selecao={selecao} className="min-h-12" />}
+        </div>
       )}
+      <BarraSelecao
+        selecao={selecao}
+        selecionaveis={selecionaveis}
+        onExcluir={() => setExcluir([...selecao.ids])}
+        aviso="Só inspeções em andamento podem ser excluídas."
+      />
       {nova && (
         <NovaInspecao
           obra={obra}
@@ -159,13 +184,22 @@ function ListaInspecoes({
       ) : (
         <ul className="space-y-2">
           {lista.map((i) => (
-            <li key={i.id}>
+            <ItemSelecionavel
+              key={i.id}
+              selecao={selecao}
+              id={i.id}
+              rotulo={`INS-${String(i.numero).padStart(4, "0")} · ${i.modelo_nome}`}
+              podeExcluir={pode(i)}
+              onExcluir={() => setExcluir([i.id])}
+            >
               <button
                 type="button"
                 className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
                 onClick={() => onAbrir(i.id)}
               >
-                <span className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave">
+                <span
+                  className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode(i) && !selecao.ativo ? "pr-12" : ""}`}
+                >
                   <span>INS-{String(i.numero).padStart(4, "0")}</span>
                   <span>· {dataBr(i.data)}</span>
                   <span className="ml-auto flex gap-1">
@@ -194,9 +228,26 @@ function ListaInspecoes({
                   {i.nc ? ` · ${i.nc} não conforme(s)` : ""}
                 </span>
               </button>
-            </li>
+            </ItemSelecionavel>
           ))}
         </ul>
+      )}
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={
+            excluir.length === 1 ? "Excluir esta inspeção?" : `Excluir ${excluir.length} inspeções?`
+          }
+          texto="Respostas, fotos e as ações abertas a partir dela são apagadas junto."
+          quantidade={excluir.length}
+          excluir={() => apagarInspecoes(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setAviso(m);
+            selecao.sair();
+            void carregar();
+          }}
+        />
       )}
       {abrir && (
         <Inspecao

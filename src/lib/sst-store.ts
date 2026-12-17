@@ -542,6 +542,30 @@ export async function apagarInspecao(id: string) {
   falhou(error);
 }
 
+// Fotos de registros apagados: tenta tirar do Storage (só a Segurança do Trabalho pode; se a
+// regra recusar, o arquivo fica, sem atrapalhar a exclusão).
+async function tirarArquivosSst(caminhos: string[]) {
+  const validos = [...new Set(caminhos.filter(Boolean))];
+  if (validos.length) await supabase.storage.from(BUCKET).remove(validos);
+}
+
+// Exclui várias inspeções (só em andamento, pela regra do banco). Devolve quantas apagou.
+export async function apagarInspecoes(ids: string[]) {
+  if (!ids.length) return 0;
+  const fotos = await supabase
+    .from("sst_respostas")
+    .select("inspecao_id, fotos")
+    .in("inspecao_id", ids);
+  falhou(fotos.error);
+  const { data, error } = await supabase.from("sst_inspecoes").delete().in("id", ids).select("id");
+  falhou(error);
+  const apagadas = new Set((data ?? []).map((d) => d.id));
+  await tirarArquivosSst(
+    (fotos.data ?? []).filter((r) => apagadas.has(r.inspecao_id)).flatMap((r) => r.fotos),
+  );
+  return data?.length ?? 0;
+}
+
 // ───────────── ações ─────────────
 
 export type AcaoRow = Tabelas["sst_acoes"]["Row"];
@@ -947,6 +971,19 @@ export async function apagarDds(id: string) {
   falhou(error);
 }
 
+// Exclui vários DDS (as presenças vão junto). Devolve quantos apagou.
+export async function apagarVariosDds(ids: string[]) {
+  if (!ids.length) return 0;
+  const { data, error } = await supabase
+    .from("sst_dds")
+    .delete()
+    .in("id", ids)
+    .select("id, foto_path");
+  falhou(error);
+  await tirarArquivosSst((data ?? []).map((d) => d.foto_path ?? ""));
+  return data?.length ?? 0;
+}
+
 // ───────────── RDO: segurança do dia (automático) ─────────────
 
 export async function segurancaDoDia(empreendimentoId: string, data: string) {
@@ -977,6 +1014,19 @@ export async function segurancaDoDia(empreendimentoId: string, data: string) {
 // ───────────── ocorrências ─────────────
 
 export type OcorrenciaRow = Tabelas["sst_ocorrencias"]["Row"];
+// Exclui várias ocorrências (as ações ligadas vão junto). Devolve quantas apagou.
+export async function apagarOcorrencias(ids: string[]) {
+  if (!ids.length) return 0;
+  const { data, error } = await supabase
+    .from("sst_ocorrencias")
+    .delete()
+    .in("id", ids)
+    .select("id, fotos");
+  falhou(error);
+  await tirarArquivosSst((data ?? []).flatMap((o) => o.fotos));
+  return data?.length ?? 0;
+}
+
 export async function listarOcorrencias(empreendimentoId: string | null): Promise<OcorrenciaRow[]> {
   let q = supabase.from("sst_ocorrencias").select("*").order("data", { ascending: false });
   if (empreendimentoId) q = q.eq("empreendimento_id", empreendimentoId);

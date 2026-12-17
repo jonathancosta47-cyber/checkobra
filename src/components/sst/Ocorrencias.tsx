@@ -7,6 +7,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, FileText, Plus, Trash2, X } from "lucide-react";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
+import {
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+  ItemSelecionavel,
+} from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { CampoFotos } from "@/components/CampoFotos";
 import { listarEmpreiteiros } from "@/lib/configuracoes-store";
@@ -27,6 +34,7 @@ import {
 } from "@/lib/sst";
 import {
   acoesDaOcorrencia,
+  apagarOcorrencias,
   criarAcao,
   enviarArquivoSst,
   investigarOcorrencia,
@@ -62,6 +70,9 @@ export function Ocorrencias({
   onAbrir: (id: string | null) => void;
 }) {
   const { atual } = useEmpreendimentos();
+  const perfil = usePerfil();
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
   const [lista, setLista] = useState<OcorrenciaRow[] | null>(null);
   const [trabs, setTrabs] = useState<Trabalhador[]>([]);
   const [emps, setEmps] = useState<{ id: string; nome: string; ativo: boolean }[]>([]);
@@ -112,6 +123,9 @@ export function Ocorrencias({
     );
   };
   const aberta = abrir ? (lista ?? []).find((o) => o.id === abrir) : null;
+  // só a Segurança do Trabalho exclui ocorrências (regra do banco)
+  const pode = gestorSst(perfil.papel);
+  const selecionaveis = pode ? visiveis.map((o) => o.id) : [];
   return (
     <div className="space-y-2">
       <div className="obra-card flex flex-wrap items-center gap-2 p-3">
@@ -139,7 +153,13 @@ export function Ocorrencias({
         >
           <Download className="h-5 w-5" aria-hidden /> CSV
         </button>
+        {selecionaveis.length > 0 && <BotaoSelecionar selecao={selecao} className="min-h-12" />}
       </div>
+      <BarraSelecao
+        selecao={selecao}
+        selecionaveis={selecionaveis}
+        onExcluir={() => setExcluir([...selecao.ids])}
+      />
       {aviso && (
         <p role="status" className="obra-aviso">
           {aviso}
@@ -157,13 +177,22 @@ export function Ocorrencias({
       ) : (
         <ul className="space-y-2">
           {visiveis.map((o) => (
-            <li key={o.id}>
+            <ItemSelecionavel
+              key={o.id}
+              selecao={selecao}
+              id={o.id}
+              rotulo={`OC-${String(o.numero).padStart(4, "0")} · ${dataBr(o.data)}`}
+              podeExcluir={pode}
+              onExcluir={() => setExcluir([o.id])}
+            >
               <button
                 type="button"
                 className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
                 onClick={() => onAbrir(o.id)}
               >
-                <span className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave">
+                <span
+                  className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode && !selecao.ativo ? "pr-12" : ""}`}
+                >
                   <span>OC-{String(o.numero).padStart(4, "0")}</span>
                   <span>· {dataBr(o.data)}</span>
                   <span className="ml-auto flex gap-1">
@@ -175,7 +204,9 @@ export function Ocorrencias({
                     </Etiqueta>
                   </span>
                 </span>
-                <span className="block text-sm font-bold text-obra-grafite">{o.descricao}</span>
+                <span className="block break-words text-sm font-bold text-obra-grafite [overflow-wrap:anywhere]">
+                  {o.descricao}
+                </span>
                 <span className="block text-xs text-obra-suave">
                   {[
                     o.trabalhador_id && nomeTrab.get(o.trabalhador_id),
@@ -186,9 +217,28 @@ export function Ocorrencias({
                     .join(" · ")}
                 </span>
               </button>
-            </li>
+            </ItemSelecionavel>
           ))}
         </ul>
+      )}
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={
+            excluir.length === 1
+              ? "Excluir esta ocorrência?"
+              : `Excluir ${excluir.length} ocorrências?`
+          }
+          texto="Investigação, fotos e as ações ligadas a ela são apagadas junto. Acidentes informados na CAT/eSocial devem continuar registrados."
+          quantidade={excluir.length}
+          excluir={() => apagarOcorrencias(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setAviso(m);
+            selecao.sair();
+            void carregar();
+          }}
+        />
       )}
       {(novo || aberta) && (
         <FichaOcorrencia
