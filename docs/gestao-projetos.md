@@ -119,6 +119,11 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
   Shift + clique (intervalo), Ctrl+A (todos os visíveis), Esc (sai); no celular, segurar o dedo
   num cartão abre a seleção com ele marcado.
 
+- **Ver a prancha inteira**: na barra verde, "Ocultar marcações" (olho) esconde nuvens, setas,
+  textos e a faixa de ferramentas (um selo "N marcações ocultas · mostrar" fica no canto) e
+  "Recolher o painel" (tablet/computador) esconde a coluna de marcações e revisões; a prancha
+  se ajusta de novo à largura. As duas escolhas ficam no aparelho para os próximos documentos.
+
 Pendente / depois:
 
 - **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.
