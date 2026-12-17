@@ -5894,6 +5894,9 @@ export type Database = {
           local_id: string | null;
           modelo_bim_id: string | null;
           ordem: number;
+          pdf_marcacao_id: string | null;
+          pdf_pagina: number | null;
+          pdf_revisao_id: string | null;
           prazo: string | null;
           prioridade: string;
           quadro_id: string;
@@ -5921,6 +5924,9 @@ export type Database = {
           local_id?: string | null;
           modelo_bim_id?: string | null;
           ordem?: number;
+          pdf_marcacao_id?: string | null;
+          pdf_pagina?: number | null;
+          pdf_revisao_id?: string | null;
           prazo?: string | null;
           prioridade?: string;
           quadro_id: string;
@@ -5947,6 +5953,9 @@ export type Database = {
           local_id?: string | null;
           modelo_bim_id?: string | null;
           ordem?: number;
+          pdf_marcacao_id?: string | null;
+          pdf_pagina?: number | null;
+          pdf_revisao_id?: string | null;
           prazo?: string | null;
           prioridade?: string;
           quadro_id?: string;
@@ -5969,6 +5978,20 @@ export type Database = {
             columns: ["empresa_id", "empreendimento_id", "local_id"];
             isOneToOne: false;
             referencedRelation: "locais";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_pdf_marcacao_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "pdf_marcacao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_pdf_marcacoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_cartoes_empresa_id_empreendimento_id_pdf_revisao_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "pdf_revisao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_revisoes";
             referencedColumns: ["empresa_id", "empreendimento_id", "id"];
           },
           {
@@ -6278,6 +6301,67 @@ export type Database = {
           },
         ];
       };
+      proj_pdf_marcacoes: {
+        Row: {
+          autor_id: string | null;
+          cor: string;
+          created_at: string;
+          empreendimento_id: string;
+          empresa_id: string;
+          id: string;
+          pagina: number;
+          pontos: NonNullable<Json>;
+          revisao_id: string;
+          texto: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          cor?: string;
+          created_at?: string;
+          empreendimento_id: string;
+          empresa_id?: string;
+          id?: string;
+          pagina: number;
+          pontos: NonNullable<Json>;
+          revisao_id: string;
+          texto?: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          cor?: string;
+          created_at?: string;
+          empreendimento_id?: string;
+          empresa_id?: string;
+          id?: string;
+          pagina?: number;
+          pontos?: NonNullable<Json>;
+          revisao_id?: string;
+          texto?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "proj_pdf_marcacoes_empresa_id_empreendimento_id_revisao_id_fkey";
+            columns: ["empresa_id", "empreendimento_id", "revisao_id"];
+            isOneToOne: false;
+            referencedRelation: "proj_revisoes";
+            referencedColumns: ["empresa_id", "empreendimento_id", "id"];
+          },
+          {
+            foreignKeyName: "proj_pdf_marcacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       proj_quadros: {
         Row: {
           arquivado: boolean;
@@ -6345,7 +6429,9 @@ export type Database = {
           empresa_id: string;
           enviado_por: string | null;
           id: string;
+          miniatura_path: string | null;
           observacao: string;
+          paginas: number | null;
           revisao: string;
           status: string;
           tamanho: number;
@@ -6364,7 +6450,9 @@ export type Database = {
           empresa_id?: string;
           enviado_por?: string | null;
           id?: string;
+          miniatura_path?: string | null;
           observacao?: string;
+          paginas?: number | null;
           revisao?: string;
           status?: string;
           tamanho?: number;
@@ -6382,7 +6470,9 @@ export type Database = {
           empresa_id?: string;
           enviado_por?: string | null;
           id?: string;
+          miniatura_path?: string | null;
           observacao?: string;
+          paginas?: number | null;
           revisao?: string;
           status?: string;
           tamanho?: number;

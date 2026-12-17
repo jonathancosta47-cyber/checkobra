@@ -72,7 +72,7 @@ export async function gerarPdfBoletim(p: {
   const w = (d.larguraUtil - 4 * 4) / cards.length;
   cards.forEach((c, i) => {
     const x = m + i * (w + 4);
-    pdf.setFillColor(...COR.bege);
+    pdf.setFillColor(...COR.destaqueFundo);
     pdf.setDrawColor(...COR.borda);
     pdf.roundedRect(x, d.y, w, 16, 2, 2, "FD");
     d.fonte(7.5, "bold", COR.suave);

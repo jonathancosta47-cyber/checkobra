@@ -95,7 +95,7 @@ function Inicio() {
         ) : lista.length === 0 ? (
           <div className="obra-card px-6 py-10 text-center">
             <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-              <Building2 className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+              <Building2 className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
             </span>
             <p className="text-lg font-extrabold text-obra-grafite">Nenhum empreendimento ainda</p>
             <p className="mt-1 text-sm text-obra-suave">
@@ -147,7 +147,7 @@ function CardEmpreendimento({ emp, varios }: { emp: Empreendimento; varios: bool
           <img src={foto} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
         ) : (
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-obra-bege">
-            <Building2 className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+            <Building2 className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
           </span>
         )}
         <Link to="/empreendimentos/$id" params={{ id: emp.id }} className="min-w-0 flex-1">
@@ -313,7 +313,7 @@ function CardModulo({
         to={to}
         className="obra-card flex h-full min-h-[76px] min-w-0 items-center gap-2.5 p-3 transition active:scale-[0.99]"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
           <Icone className="h-5 w-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">

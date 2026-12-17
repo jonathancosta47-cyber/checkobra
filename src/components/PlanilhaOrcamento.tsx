@@ -179,7 +179,7 @@ export function PlanilhaOrcamento({
             <label key={c.v} className="flex min-h-11 cursor-pointer items-center gap-1.5">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-[var(--obra-laranja-forte)]"
+                className="h-4 w-4 accent-[var(--obra-bordo)]"
                 checked={colunas.has(c.v)}
                 onChange={() => alternarColuna(c.v)}
               />

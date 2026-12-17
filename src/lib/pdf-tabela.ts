@@ -4,19 +4,32 @@
 import type { jsPDF as JsPdf } from "jspdf";
 import { companyLogos } from "@/components/CompanyHeader";
 import { loadCompany } from "./orders";
+import { MARCA, rgb, STATUS } from "./cores";
 
+// Cores dos PDFs (paleta da marca em src/lib/cores.ts): faixa do cabeçalho verde com texto branco,
+// títulos em bordô, detalhes dourados, zebra creme. Em preto e branco: verde e bordô viram cinza
+// escuro (texto branco continua legível) e o dourado vira cinza médio.
 export type Cor = [number, number, number];
 export const COR = {
-  laranja: [232, 160, 64] as Cor,
-  laranjaTexto: [140, 84, 10] as Cor,
-  grafite: [30, 30, 30] as Cor,
-  suave: [107, 101, 96] as Cor,
-  bege: [252, 241, 223] as Cor,
-  borda: [210, 200, 186] as Cor,
-  ok: [23, 107, 58] as Cor,
-  nc: [169, 46, 37] as Cor,
-  ncFundo: [251, 229, 227] as Cor,
-  zebra: [250, 248, 245] as Cor,
+  marca: rgb(MARCA.verde),
+  acao: rgb(MARCA.bordo),
+  destaque: rgb(MARCA.dourado),
+  destaqueFundo: rgb("#F4EEE1"),
+  sobreVerde: [255, 255, 255] as Cor,
+  sobreVerdeSuave: rgb(MARCA.douradoClaro),
+  grafite: rgb(MARCA.texto),
+  suave: rgb(MARCA.textoSuave),
+  borda: [210, 200, 186] as Cor, // um pouco mais escura que a da tela, para aparecer na impressão
+  ok: rgb(STATUS.ok),
+  alerta: rgb(STATUS.alerta),
+  info: rgb(STATUS.info),
+  nc: rgb(STATUS.erro),
+  ncFundo: rgb("#F9E5E5"),
+  zebra: rgb(MARCA.fundo),
+  // apelidos dos nomes antigos
+  laranja: rgb(MARCA.dourado),
+  laranjaTexto: rgb(STATUS.alerta),
+  bege: rgb("#F4EEE1"),
 };
 export const PT = 0.3528; // mm por ponto
 
@@ -94,14 +107,14 @@ export class Desenho {
   titulo(texto: string, sub = "", espacoMinimo = 32) {
     const m = this.layout.margem;
     this.garantir(espacoMinimo);
-    this.fonte(11, "bold");
+    this.fonte(11, "bold", COR.acao);
     this.pdf.text(textoPdf(texto), m, this.y + 4);
     if (sub) {
       const w = this.pdf.getTextWidth(textoPdf(texto));
       this.fonte(8, "normal", COR.suave);
       this.pdf.text(textoPdf(sub), m + w + 3, this.y + 4);
     }
-    this.pdf.setDrawColor(...COR.laranja);
+    this.pdf.setDrawColor(...COR.destaque);
     this.pdf.setLineWidth(0.6);
     this.pdf.line(m, this.y + 6, m + this.larguraUtil, this.y + 6);
     this.y += 9;
@@ -136,12 +149,12 @@ export class Desenho {
           ? x + c.largura - pad
           : x + pad;
     const cabecalho = () => {
-      this.fonte(tam, "bold");
+      this.fonte(tam, "bold", COR.sobreVerde);
       const alturas = colunas.map((c) => this.linhas(c.titulo, c.largura - pad * 2).length);
       const h = Math.max(...alturas) * alturaLinha + pad * 2;
       let x = m;
-      this.pdf.setFillColor(...COR.bege);
-      this.pdf.setDrawColor(...COR.borda);
+      this.pdf.setFillColor(...COR.marca);
+      this.pdf.setDrawColor(...COR.marca);
       this.pdf.setLineWidth(0.2);
       this.pdf.rect(m, this.y, larg, h, "FD");
       for (const c of colunas) {
@@ -235,38 +248,43 @@ export async function cabecalhoDaEmpresa(pdf: JsPdf, layout: Layout, d: DadosCab
   const infoEmpresa = empresa.info?.split("\n")[0] ?? "";
   const m = layout.margem;
   return () => {
+    // faixa verde da marca no topo, com filete dourado embaixo
+    pdf.setFillColor(...COR.marca);
+    pdf.rect(0, 0, layout.largura, m + 17.5, "F");
+    pdf.setFillColor(...COR.destaque);
+    pdf.rect(0, m + 17.5, layout.largura, 1, "F");
     let x = m;
     for (const l of logos) {
       const h = Math.min(16, (l.h / l.w) * 34);
       const w = (l.w / l.h) * h;
       try {
+        // logo sobre um fundo branco (as cores da empresa continuam visíveis na faixa verde)
+        pdf.setFillColor(255, 255, 255);
+        pdf.roundedRect(x - 1, m - 1, w + 2, h + 2, 1, 1, "F");
         pdf.addImage(l.data, l.formato, x, m, w, h);
-        x += w + 4;
+        x += w + 5;
       } catch {
         /* logo ilegível: segue sem ele */
       }
     }
-    pdf.setTextColor(...COR.grafite);
+    pdf.setTextColor(...COR.sobreVerde);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(11);
     if (nomeEmpresa) pdf.text(textoPdf(nomeEmpresa), x, m + 5);
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
-    pdf.setTextColor(...COR.suave);
+    pdf.setTextColor(...COR.sobreVerdeSuave);
     if (infoEmpresa) pdf.text(textoPdf(infoEmpresa).slice(0, 90), x, m + 9.5);
     pdf.text(textoPdf(d.linhaEsquerda), x, m + 14);
     const dir = layout.largura - m;
-    pdf.setTextColor(...COR.grafite);
+    pdf.setTextColor(...COR.sobreVerde);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(13);
     pdf.text(textoPdf(d.titulo), dir, m + 5, { align: "right" });
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
-    pdf.setTextColor(...COR.suave);
+    pdf.setTextColor(...COR.sobreVerdeSuave);
     pdf.text(textoPdf(d.subtitulo), dir, m + 10, { align: "right" });
-    pdf.setDrawColor(...COR.laranja);
-    pdf.setLineWidth(1);
-    pdf.line(m, m + 18.5, layout.largura - m, m + 18.5);
   };
 }
 

@@ -37,7 +37,7 @@ import {
 const COR_STATUS: Record<StatusTarefa, string> = {
   em_dia: "bg-obra-fundo text-obra-grafite",
   concluido: "bg-obra-ok-fundo text-obra-ok",
-  alerta: "bg-obra-bege text-obra-laranja-texto",
+  alerta: "bg-obra-alerta-fundo text-obra-alerta",
   atrasado: "bg-obra-nc-fundo text-obra-nc",
 };
 const pct = (v: number | null) => (v === null ? "—" : pct0(v));
@@ -258,7 +258,7 @@ export function ReuniaoSemanal({
                   {r.tarefa} · {r.responsavel} · prazo {dataBr(r.prazo)}
                 </span>
                 <span
-                  className={`block text-xs font-bold ${r.status === "atrasada" ? "text-obra-nc" : "text-obra-laranja-texto"}`}
+                  className={`block text-xs font-bold ${r.status === "atrasada" ? "text-obra-nc" : "text-obra-alerta"}`}
                 >
                   {r.status === "atrasada" ? "Atrasada" : "Aberta"}
                 </span>

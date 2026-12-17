@@ -319,7 +319,7 @@ export function ColorirPor({
                       type="button"
                       aria-pressed={modo4d === k}
                       onClick={() => setModo4d(k)}
-                      className={`min-h-10 rounded-xl border text-xs font-bold ${modo4d === k ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda text-obra-suave"}`}
+                      className={`min-h-10 rounded-xl border text-xs font-bold ${modo4d === k ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda text-obra-suave"}`}
                     >
                       {l}
                     </button>

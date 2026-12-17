@@ -76,7 +76,7 @@ export function ResumoOrcamento({
                   aria-label={`${e.descricao}: ${percentual(e.percentual, 1)} do total`}
                 >
                   <div
-                    className="h-full rounded-full bg-obra-laranja"
+                    className="h-full rounded-full bg-obra-destaque-forte"
                     style={{ width: `${e.percentual}%` }}
                   />
                 </div>
@@ -142,7 +142,7 @@ export function ResumoOrcamento({
                       <span className="w-36 shrink-0">{ROTULO_CATEGORIA[p.categoria]}</span>
                       <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-obra-bege">
                         <div
-                          className="h-full bg-obra-laranja"
+                          className="h-full bg-obra-destaque-forte"
                           style={{ width: `${p.percentual}%` }}
                         />
                       </div>

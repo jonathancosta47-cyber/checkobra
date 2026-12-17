@@ -1,30 +1,31 @@
-// "Criar apontamento" a partir do elemento selecionado no visualizador BIM: cria um cartão do tipo
-// apontamento na 1ª lista do quadro escolhido (de preferência um quadro de Compatibilização), com o
-// modelo, o GlobalId, o pavimento e a atividade do elemento.
+// "Criar apontamento" a partir do elemento selecionado no visualizador BIM ou de uma marcação no
+// visualizador de PDF: cria um cartão do tipo apontamento na 1ª lista do quadro escolhido (de
+// preferência um quadro de Compatibilização), com os vínculos recebidos (modelo e GlobalId, ou
+// revisão, página e marcação do PDF).
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { usePerfil } from "@/components/PerfilContext";
 import { PRIORIDADES, porOrdem, PASSO_ORDEM, type Prioridade } from "@/lib/projetos";
-import { carregarQuadro, criarCartao, listarQuadros, type Quadro } from "@/lib/projetos-store";
+import {
+  carregarQuadro,
+  criarCartao,
+  listarQuadros,
+  type CamposCartao,
+  type Quadro,
+} from "@/lib/projetos-store";
 
 export function CriarApontamento({
   empreendimentoId,
-  modeloId,
-  globalId,
   tituloSugerido,
   descricao,
-  localId,
-  tarefaId,
-  atividade,
+  vinculo,
+  onCriado,
 }: {
   empreendimentoId: string;
-  modeloId: string;
-  globalId: string;
   tituloSugerido: string;
   descricao: string;
-  localId: string | null;
-  tarefaId: string | null;
-  atividade: string | null;
+  vinculo: CamposCartao;
+  onCriado?: (cartao: { id: string; quadro_id: string }) => void;
 }) {
   const perfil = usePerfil();
   const [quadros, setQuadros] = useState<Quadro[] | null>(null);
@@ -63,16 +64,13 @@ export function CriarApontamento({
         ordem: naLista.length
           ? Math.min(...naLista.map((x) => x.ordem)) - PASSO_ORDEM
           : PASSO_ORDEM,
+        ...vinculo,
         tipo: "apontamento",
         prioridade,
-        modelo_bim_id: modeloId,
-        ifc_guid: globalId,
-        local_id: localId,
-        tarefa_id: tarefaId,
-        codigo_sequencia: atividade ?? "",
         criado_por: perfil.id,
       });
       setCriado({ quadro: quadroId, cartao: c.id });
+      onCriado?.({ id: c.id, quadro_id: quadroId });
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível criar o apontamento.");
     } finally {
@@ -100,7 +98,7 @@ export function CriarApontamento({
     return (
       <p className="rounded-xl bg-obra-fundo p-3 text-xs text-obra-suave">
         Nenhum quadro de projetos neste empreendimento.{" "}
-        <Link to="/projetos" className="font-bold text-obra-laranja-texto underline">
+        <Link to="/projetos" className="font-bold text-obra-acao underline">
           Criar um quadro
         </Link>
       </p>

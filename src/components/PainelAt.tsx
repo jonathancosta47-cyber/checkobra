@@ -153,7 +153,7 @@ export function PainelAt({
           <ul className="space-y-2">
             {licoes.map((l) => (
               <li key={l.codigo} className="flex items-center gap-3 rounded-2xl bg-obra-fundo p-3">
-                <Lightbulb className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+                <Lightbulb className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold text-obra-grafite">
                     {rotuloAtividade(l.codigo)}
@@ -241,7 +241,7 @@ function Pareto({
               </span>
               <div className="h-3 overflow-hidden rounded-full bg-obra-fundo">
                 <div
-                  className="h-full rounded-full bg-obra-laranja-forte"
+                  className="h-full rounded-full bg-obra-destaque-forte"
                   style={{ width: `${(b.qtd / max) * 100}%` }}
                 />
               </div>

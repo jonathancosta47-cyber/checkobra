@@ -714,7 +714,7 @@ export function SecaoAtividades({
                         }
                         className={`min-h-11 rounded-xl border text-sm font-bold ${
                           a.executou === v
-                            ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+                            ? "border-obra-laranja bg-obra-acao text-white"
                             : "border-obra-borda bg-obra-card text-obra-suave"
                         }`}
                       >

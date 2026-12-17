@@ -122,7 +122,7 @@ function AbaDoOrcamento({ emp }: { emp: Empreendimento }) {
     return (
       <div className="obra-card space-y-3 px-6 py-10 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-          <Calculator className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+          <Calculator className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
         </span>
         <p className="text-lg font-extrabold text-obra-grafite">Nenhum orçamento em {emp.nome}</p>
         <p className="text-sm text-obra-suave">
@@ -371,7 +371,7 @@ function Resumo({
                   <span className="flex items-center gap-2">
                     <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-obra-fundo">
                       <span
-                        className="block h-full rounded-full bg-obra-laranja-forte"
+                        className="block h-full rounded-full bg-obra-destaque-forte"
                         style={{ width: `${Math.max(0, Math.min(100, e.percentual))}%` }}
                       />
                     </span>

@@ -8,7 +8,7 @@ export function SeloSla({ selo }: { selo: Selo }) {
     selo === "vencido"
       ? "bg-obra-nc-fundo text-obra-nc"
       : selo === "vence_hoje"
-        ? "bg-obra-bege text-obra-laranja-texto"
+        ? "bg-obra-alerta-fundo text-obra-alerta"
         : "bg-obra-ok-fundo text-obra-ok";
   return (
     <span

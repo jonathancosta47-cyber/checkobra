@@ -19,8 +19,8 @@ export const ESTILO_STATUS: Record<StatusGV, { classe: string; barra: string; Ic
     },
     em_dia: { classe: "bg-obra-info-fundo text-obra-info", barra: "bg-obra-info", Icone: Clock },
     alerta: {
-      classe: "bg-obra-bege text-obra-laranja-texto",
-      barra: "bg-obra-laranja-forte",
+      classe: "bg-obra-alerta-fundo text-obra-alerta",
+      barra: "bg-obra-alerta",
       Icone: AlertTriangle,
     },
     atrasado: { classe: "bg-obra-nc-fundo text-obra-nc", barra: "bg-obra-nc", Icone: XCircle },

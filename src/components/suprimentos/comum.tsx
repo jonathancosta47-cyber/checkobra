@@ -32,12 +32,12 @@ const CLASSE_PRIORIDADE: Record<string, string> = {
 
 const COR_LINHA = {
   verde: "bg-obra-ok",
-  ambar: "bg-obra-laranja",
+  ambar: "bg-obra-alerta",
   vermelho: "bg-obra-nc",
 } as const;
 const TEXTO_LINHA = {
   verde: "text-obra-ok",
-  ambar: "text-obra-laranja-texto",
+  ambar: "text-obra-alerta",
   vermelho: "text-obra-nc",
 } as const;
 

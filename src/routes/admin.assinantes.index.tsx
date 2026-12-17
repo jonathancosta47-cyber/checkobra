@@ -119,7 +119,7 @@ function Assinantes() {
                     <Link
                       to="/admin/assinantes/$empresaId"
                       params={{ empresaId: a.id }}
-                      className="block min-h-11 p-3 font-bold text-obra-grafite hover:text-obra-laranja-texto"
+                      className="block min-h-11 p-3 font-bold text-obra-grafite hover:text-obra-acao"
                     >
                       {a.nome}
                       {a.cnpj && (

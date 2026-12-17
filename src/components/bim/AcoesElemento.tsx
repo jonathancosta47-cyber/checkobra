@@ -213,13 +213,15 @@ export function AcoesElemento({ el }: { el: ElementoSelecionado }) {
       {painel === "apontamento" && (
         <CriarApontamento
           empreendimentoId={el.empreendimentoId}
-          modeloId={el.modeloId}
-          globalId={el.globalId}
           tituloSugerido={`${rotuloCategoria(el.categoria)}${el.nome.trim() ? ` "${el.nome.trim()}"` : ""}${el.pavimentoNome ? ` · ${el.pavimentoNome}` : ""}`}
           descricao={elemento}
-          localId={ctx.pavimento}
-          tarefaId={tarefas.length === 1 ? tarefas[0]!.id : null}
-          atividade={ctx.atividade}
+          vinculo={{
+            modelo_bim_id: el.modeloId,
+            ifc_guid: el.globalId,
+            local_id: ctx.pavimento,
+            tarefa_id: tarefas.length === 1 ? tarefas[0]!.id : null,
+            codigo_sequencia: ctx.atividade ?? "",
+          }}
         />
       )}
 
@@ -277,7 +279,7 @@ function Botao({
       type="button"
       aria-pressed={ativo}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border px-2 text-xs font-bold ${ativo ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-grafite"}`}
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border px-2 text-xs font-bold ${ativo ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-grafite"}`}
     >
       {children}
     </button>

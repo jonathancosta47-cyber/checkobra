@@ -731,7 +731,7 @@ function BancoHoras({ pessoaId }: { pessoaId: string }) {
     <p className="obra-card p-3 text-sm">
       Banco de horas: <b className="tabular-nums">{fmtMin(s.saldo)}</b>
       {s.vencendo30 > 0 && (
-        <span className="text-obra-laranja-texto"> · {fmtMin(s.vencendo30)} vencem em 30 dias</span>
+        <span className="text-obra-alerta"> · {fmtMin(s.vencendo30)} vencem em 30 dias</span>
       )}
       {s.vencido > 0 && (
         <span className="text-obra-nc"> · {fmtMin(s.vencido)} vencidas sem compensar</span>

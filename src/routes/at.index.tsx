@@ -264,7 +264,7 @@ function Lista({
               type="button"
               aria-pressed={v}
               onClick={() => set(!v)}
-              className={`min-h-11 rounded-full border px-4 text-sm font-bold ${v ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+              className={`min-h-11 rounded-full border px-4 text-sm font-bold ${v ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
             >
               {l}
             </button>
@@ -305,7 +305,7 @@ function Lista({
                     <Etiqueta tom={TOM_STATUS_AT[c.status]}>{ROTULO_STATUS_AT[c.status]}</Etiqueta>
                   </div>
                   <p className="flex items-center gap-1.5 font-extrabold text-obra-grafite">
-                    <MapPin className="h-4 w-4 shrink-0 text-obra-laranja-texto" aria-hidden />{" "}
+                    <MapPin className="h-4 w-4 shrink-0 text-obra-dourado-texto" aria-hidden />{" "}
                     {c.local_nome}
                   </p>
                   <p className="text-sm text-obra-grafite">
@@ -428,7 +428,7 @@ function Agenda({ chamados, pessoas }: { chamados: ChamadoComLocal[]; pessoas: P
       </div>
       {grupos.every((g) => !g.visitas.length) ? (
         <div className="obra-card space-y-2 p-6 text-center">
-          <CalendarClock className="mx-auto h-8 w-8 text-obra-laranja-texto" aria-hidden />
+          <CalendarClock className="mx-auto h-8 w-8 text-obra-dourado-texto" aria-hidden />
           <p className="font-extrabold text-obra-grafite">
             Nenhuma visita agendada {visao === "semana" ? "nesta semana" : "neste dia"}
           </p>

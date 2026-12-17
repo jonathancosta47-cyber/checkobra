@@ -83,7 +83,7 @@ function Diario({ emp }: { emp: Empreendimento }) {
           params={{ data: hoje }}
           className="obra-card flex min-h-16 items-center gap-3 p-4"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
             <NotebookPen className="h-6 w-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">

@@ -129,7 +129,7 @@ export function TelaQuadros({
         )}
         {quadros && ativos.length === 0 && (
           <div className="obra-card px-6 py-8 text-center">
-            <SquareKanban className="mx-auto mb-2 h-8 w-8 text-obra-laranja-texto" aria-hidden />
+            <SquareKanban className="mx-auto mb-2 h-8 w-8 text-obra-dourado-texto" aria-hidden />
             <p className="font-extrabold text-obra-grafite">Nenhum quadro ainda</p>
             <p className="mt-1 text-sm text-obra-suave">
               {podeGerenciar
@@ -220,7 +220,7 @@ function CardQuadro({
         params={{ quadroId: q.id }}
         className="flex min-h-20 items-center gap-3 p-4"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
           <SquareKanban className="h-6 w-6" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
@@ -411,10 +411,10 @@ function GraficoSemanas({ semanas }: { semanas: ReturnType<typeof apontamentosPo
       <figcaption className="flex flex-wrap items-center gap-3 text-sm font-bold text-obra-grafite">
         Apontamentos por semana
         <span className="flex items-center gap-1 text-xs font-semibold text-obra-suave">
-          <span className="h-2.5 w-2.5 rounded-sm bg-obra-laranja" aria-hidden /> Abertos
+          <span className="h-2.5 w-2.5 rounded-sm bg-obra-destaque-forte" aria-hidden /> Abertos
         </span>
         <span className="flex items-center gap-1 text-xs font-semibold text-obra-suave">
-          <span className="h-2.5 w-2.5 rounded-sm bg-obra-grafite" aria-hidden /> Resolvidos
+          <span className="h-2.5 w-2.5 rounded-sm bg-obra-marca" aria-hidden /> Resolvidos
         </span>
       </figcaption>
       <div
@@ -430,11 +430,11 @@ function GraficoSemanas({ semanas }: { semanas: ReturnType<typeof apontamentosPo
           >
             <div className="flex flex-1 items-end justify-center gap-0.5">
               <span
-                className="w-1/2 max-w-3 rounded-t bg-obra-laranja"
+                className="w-1/2 max-w-3 rounded-t bg-obra-destaque-forte"
                 style={{ height: `${(s.abertos / max) * 100}%` }}
               />
               <span
-                className="w-1/2 max-w-3 rounded-t bg-obra-grafite"
+                className="w-1/2 max-w-3 rounded-t bg-obra-marca"
                 style={{ height: `${(s.resolvidos / max) * 100}%` }}
               />
             </div>

@@ -201,7 +201,7 @@ function BaixarPdfSalvo({ caminho, nome }: { caminho: string; nome: string }) {
   return (
     <button
       type="button"
-      className="mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-obra-laranja text-obra-grafite disabled:opacity-60"
+      className="mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-obra-acao text-white disabled:opacity-60"
       disabled={busy}
       aria-label="Baixar PDF salvo"
       title="Baixar PDF salvo"

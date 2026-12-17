@@ -182,7 +182,7 @@ function TelaAssinatura() {
             {u.pct != null && (
               <div className="h-2 overflow-hidden rounded-full bg-obra-fundo" aria-hidden>
                 <div
-                  className={`h-full rounded-full ${u.excedido ? "bg-obra-nc" : u.perto ? "bg-obra-laranja" : "bg-obra-ok"}`}
+                  className={`h-full rounded-full ${u.excedido ? "bg-obra-nc" : u.perto ? "bg-obra-alerta" : "bg-obra-ok"}`}
                   style={{ width: `${Math.min(100, u.pct)}%` }}
                 />
               </div>

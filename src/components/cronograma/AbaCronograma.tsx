@@ -41,6 +41,7 @@ import {
   type DadosCronograma,
 } from "@/lib/cronograma-store";
 import type { Escala, GestosGantt } from "./GanttSvar";
+import { STATUS } from "@/lib/cores";
 
 const GanttSvar = lazy(() => import("./GanttSvar"));
 
@@ -748,7 +749,7 @@ function Botao({
       aria-pressed={ativo}
       onClick={onClick}
       className={`min-h-11 rounded-lg border px-3 text-sm font-semibold ${
-        ativo ? "border-obra-laranja bg-obra-laranja text-white" : "border-obra-borda bg-white"
+        ativo ? "border-obra-acao bg-obra-acao text-white" : "border-obra-borda bg-white"
       }`}
     >
       {children}
@@ -773,10 +774,10 @@ function Dialogo({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 const COR_STATUS: Record<string, string> = {
-  em_dia: "#3b82c4",
-  alerta: "#d4881e",
-  atrasado: "#8a5a5a",
-  concluido: "#2f8a57",
+  em_dia: STATUS.info,
+  alerta: STATUS.alerta,
+  atrasado: STATUS.erro,
+  concluido: STATUS.ok,
 };
 
 function Legenda({ criticas, base }: { criticas: boolean; base: boolean }) {
@@ -792,14 +793,14 @@ function Legenda({ criticas, base }: { criticas: boolean; base: boolean }) {
         <span className="inline-flex items-center gap-1">
           <i
             className="inline-block h-3 w-5 rounded-sm border-2"
-            style={{ borderColor: "#c62828" }}
+            style={{ borderColor: STATUS.erro }}
           />
           Caminho crítico
         </span>
       )}
       {base && (
         <span className="inline-flex items-center gap-1">
-          <i className="inline-block h-1.5 w-5 rounded-sm" style={{ background: "#9aa0a6" }} />
+          <i className="inline-block h-1.5 w-5 rounded-sm" style={{ background: STATUS.neutro }} />
           Linha de base
         </span>
       )}
@@ -872,7 +873,7 @@ function GradeCompacta({
                         className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{
                           background: COR_STATUS[l.status],
-                          outline: criticas && l.critica ? "2px solid #c62828" : undefined,
+                          outline: criticas && l.critica ? `2px solid ${STATUS.erro}` : undefined,
                           outlineOffset: 1,
                         }}
                         title={ROTULO_STATUS[l.status]}

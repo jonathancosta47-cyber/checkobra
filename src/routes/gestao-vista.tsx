@@ -178,12 +178,12 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
   return (
     <div ref={tela} className={tv ? "h-dvh overflow-hidden bg-obra-fundo p-4" : "space-y-4"}>
       {tv ? (
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-extrabold text-obra-grafite">
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border-b-4 border-obra-destaque bg-obra-marca px-4 py-2 text-obra-sobre-verde">
+          <h1 className="text-2xl font-extrabold">
             Gestão à Vista · {emp.nome}
             {nomeTorre ? ` · ${nomeTorre}` : ""}
           </h1>
-          <span className="text-sm text-obra-suave">
+          <span className="text-sm text-obra-dourado-claro">
             Atualizado às {atualizadoEm} · atualiza a cada 5 min
           </span>
           <button
@@ -260,7 +260,7 @@ function GestaoVista({ emp }: { emp: Empreendimento }) {
               <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                 <input
                   type="checkbox"
-                  className="h-5 w-5 accent-[var(--obra-laranja-forte)]"
+                  className="h-5 w-5 accent-[var(--obra-bordo)]"
                   checked={opcoes[k]}
                   onChange={(e) => setOpcoes({ ...opcoes, [k]: e.target.checked })}
                 />

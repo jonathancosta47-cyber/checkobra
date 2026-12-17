@@ -171,7 +171,7 @@ export function MapaEqualizacao({
                     <span className="block font-extrabold">
                       {posicao.get(p.id) === 1 && (
                         <Trophy
-                          className="mr-1 inline h-3.5 w-3.5 text-obra-laranja"
+                          className="mr-1 inline h-3.5 w-3.5 text-obra-dourado-texto"
                           aria-label="1º"
                         />
                       )}
@@ -219,7 +219,7 @@ export function MapaEqualizacao({
                         )}
                         {c.fora && (
                           <AlertTriangle
-                            className="ml-1 inline h-3.5 w-3.5 text-amber-600"
+                            className="ml-1 inline h-3.5 w-3.5 text-obra-alerta"
                             aria-label={`Fora da curva: ${c.fora.desvio > 0 ? "+" : ""}${c.fora.desvio}% da média`}
                           />
                         )}
@@ -366,7 +366,7 @@ export function MapaEqualizacao({
                           <span className="italic text-obra-suave">Não cotou (equalizado)</span>
                         )}
                         {c.fora && (
-                          <span className="font-bold text-amber-700">
+                          <span className="font-bold text-obra-alerta">
                             Fora da curva ({c.fora.desvio > 0 ? "+" : ""}
                             {c.fora.desvio}%)
                           </span>
@@ -453,7 +453,7 @@ export function MapaEqualizacao({
           </p>
         )}
         {curva.length > 0 && (
-          <p className="flex items-start gap-1 text-amber-800">
+          <p className="flex items-start gap-1 text-obra-alerta">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {curva.length}{" "}
             preço(s) mais de 30% fora da média do item: confira se a especificação foi entendida
             igual.

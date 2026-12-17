@@ -11,8 +11,9 @@ import {
 import { reais, valor2 } from "@/lib/moeda";
 
 // Paleta categórica validada (mesma da linha de balanço): previsto e executado.
-const COR_PREVISTO = "#257de0";
-const COR_EXECUTADO = "#f47230";
+// previsto × executado são séries "da marca": verde × bordô
+const COR_PREVISTO = "var(--obra-verde)";
+const COR_EXECUTADO = "var(--obra-bordo)";
 
 // Cronograma físico-financeiro simples: valor previsto por mês (datas das tarefas ligadas às
 // atividades do orçamento) e valor executado (% executado), em tabela e na curva acumulada.

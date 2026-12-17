@@ -89,7 +89,7 @@ function Sistemas() {
         className="flex items-start gap-2 rounded-2xl bg-obra-bege p-3 text-sm text-obra-grafite"
         role="note"
       >
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-laranja-texto" aria-hidden />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-alerta" aria-hidden />
         <span>
           Os prazos sugeridos são <strong>valores de partida</strong>, inspirados na ABNT NBR 17170
           e no Anexo D da NBR 15575. Não são prazos legais: revise cada um conforme seus contratos,

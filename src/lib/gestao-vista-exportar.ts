@@ -11,6 +11,7 @@ import {
   type StatusGV,
 } from "./gestao-vista";
 import { dataBr } from "./last-planner";
+import { rgb } from "./cores";
 import {
   cabecalhoDaEmpresa,
   COR,
@@ -30,12 +31,12 @@ const A3: Layout = {
 };
 
 export const COR_STATUS: Record<StatusGV, { fundo: Cor; texto: Cor; marca: string }> = {
-  concluido: { fundo: [220, 240, 226], texto: [23, 107, 58], marca: "OK" },
-  em_dia: { fundo: [222, 234, 247], texto: [31, 86, 150], marca: "" },
-  alerta: { fundo: [252, 236, 205], texto: [140, 84, 10], marca: "!" },
-  atrasado: { fundo: [251, 229, 227], texto: [169, 46, 37], marca: "X" },
-  vencido: { fundo: [255, 255, 255], texto: [169, 46, 37], marca: "!!" },
-  futuro: { fundo: [255, 255, 255], texto: [107, 101, 96], marca: "" },
+  concluido: { fundo: rgb("#EEF7F1"), texto: COR.ok, marca: "OK" },
+  em_dia: { fundo: rgb("#E3EAFB"), texto: COR.info, marca: "" },
+  alerta: { fundo: rgb("#FDF3E6"), texto: COR.alerta, marca: "!" },
+  atrasado: { fundo: COR.ncFundo, texto: COR.nc, marca: "X" },
+  vencido: { fundo: [255, 255, 255], texto: COR.nc, marca: "!!" },
+  futuro: { fundo: [255, 255, 255], texto: COR.suave, marca: "" },
 };
 
 // Quantas colunas de atividade cabem por página e em quantas "faixas" a matriz se divide.
@@ -75,11 +76,11 @@ export async function gerarPdfGestaoVista(
       primeira = false;
       cabecalho();
       let x = mg;
-      pdf.setFillColor(...COR.bege);
+      pdf.setFillColor(...COR.marca);
       pdf.rect(mg, A3.topo, larguraPav + w * faixa.length, altCab, "F");
       pdf.setFont("helvetica", "bold");
       pdf.setFontSize(7);
-      pdf.setTextColor(...COR.grafite);
+      pdf.setTextColor(...COR.sobreVerde);
       pdf.text("Pavimento", x + 1, A3.topo + 7);
       x += larguraPav;
       for (const k of faixa) {
@@ -121,7 +122,7 @@ export async function gerarPdfGestaoVista(
           });
           // barra de progresso
           const pct = Math.max(0, Math.min(100, cel.executado ?? 0));
-          pdf.setFillColor(225, 225, 225);
+          pdf.setFillColor(...COR.borda);
           pdf.rect(x + 1.2, y + altLinha - 1.9, w - 2.4, 0.8, "F");
           pdf.setFillColor(...cor.texto);
           pdf.rect(x + 1.2, y + altLinha - 1.9, ((w - 2.4) * pct) / 100, 0.8, "F");

@@ -477,7 +477,7 @@ function Cabecalho({
             {numeroAt(c.numero)} · aberto em {dataHora(c.aberto_em)}
           </p>
           <p className="flex items-center gap-1.5 text-lg font-extrabold text-obra-grafite">
-            <MapPin className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden /> {nomeLocal}
+            <MapPin className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden /> {nomeLocal}
           </p>
           <p className="text-sm text-obra-grafite">{c.sistema_nome || "Sistema não informado"}</p>
         </div>

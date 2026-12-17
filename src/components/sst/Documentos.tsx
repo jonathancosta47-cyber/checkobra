@@ -455,7 +455,7 @@ function Pgr({ obra }: { obra: string }) {
       <AvisoModelo />
       {revisarPgr(fasePgr, fase) && (
         <p className="obra-card flex items-start gap-2 border-obra-laranja p-3 text-sm">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-alerta" aria-hidden />
           <span>
             O Prazo indica a fase <b>{ROTULO_FASE[fase!]}</b>
             {fasePgr

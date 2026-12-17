@@ -71,9 +71,9 @@ function Page() {
       ? "—"
       : v.toLocaleString("pt-BR", { maximumFractionDigits: c, minimumFractionDigits: c });
   return (
-    <main className="min-h-dvh space-y-6 bg-obra-grafite p-6 text-white">
+    <main className="min-h-dvh space-y-6 bg-obra-marca p-6 text-white">
       <header className="flex flex-wrap items-center gap-4">
-        <ShieldCheck className="h-12 w-12 text-obra-laranja" aria-hidden />
+        <ShieldCheck className="h-12 w-12 text-obra-dourado" aria-hidden />
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-extrabold">Segurança do Trabalho · {d.empreendimento}</h1>
           <p className="text-lg opacity-80">

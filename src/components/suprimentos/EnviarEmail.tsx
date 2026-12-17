@@ -92,7 +92,7 @@ export function EnviarEmail({
     >
       <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-obra-card p-4 sm:rounded-2xl">
         <div className="mb-3 flex items-center gap-2">
-          <Mail className="h-5 w-5 text-obra-laranja-texto" aria-hidden />
+          <Mail className="h-5 w-5 text-obra-dourado-texto" aria-hidden />
           <h2 className="flex-1 font-extrabold text-obra-grafite">Enviar para suprimentos</h2>
           <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onFechar}>
             <X className="h-5 w-5" aria-hidden />

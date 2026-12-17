@@ -26,7 +26,7 @@ compatibilização e revisões; Trello para listas e cartões arrastáveis).
 - RLS: vê quem `pode_ver_empreendimento`; cartões, checklist, comentários e anexos qualquer membro
   cria e edita; quadros, listas, disciplinas, revisões e exclusão de cartões só admin/engenheiro;
   comentário, anexo e item de checklist também podem ser apagados por quem criou.
-- Bucket privado `projetos`: `<empresa>/<empreendimento>/<cartão ou "revisoes">/<arquivo>`.
+- Bucket privado `projetos`: `<empresa>/<empreendimento>/<cartão, "revisoes", "documentos" ou "miniaturas">/<arquivo>`.
 
 ## Arrastar e soltar (@dnd-kit, MIT)
 
@@ -44,3 +44,45 @@ compatibilização e revisões; Trello para listas e cartões arrastáveis).
 prazo, conclusão ao mover, aviso WIP, abertos por disciplina, lead time e cycle time (pelo
 histórico), apontamentos abertos × resolvidos por semana, filtros, menções, cor de etiqueta e
 revisão vigente.
+
+## Visualizador de PDF (aba Documentos)
+
+Biblioteca: **pdfjs-dist 5.x (Apache-2.0)**, versão "legacy" (celulares mais antigos), carregada só
+no navegador e sob demanda; o worker é servido pelo Vite (`?url`). A exportação com marcações usa
+**pdf-lib 1.17 (MIT)**, que desenha por cima do PDF original sem rasterizar (o arquivo no servidor
+não muda). Nenhuma biblioteca GPL/AGPL ou paga.
+
+- **Documentos** (`/projetos?aba=documentos`): PDFs das revisões (`proj_revisoes` com arquivo PDF)
+  por disciplina, com miniatura da 1ª página, código, revisão vigente em destaque, anteriores
+  esmaecidas, filtro por disciplina e status e busca. Envio de vários PDFs de uma vez (arrastar ou
+  escolher), retomável (TUS, como no BIM); código e revisão vêm do nome do arquivo
+  (`ARQ-001_R02.pdf`) e podem ser ajustados. Limite por arquivo: `VITE_PDF_LIMITE_MB` (padrão 200;
+  o limite global de upload do Supabase também vale).
+- **Visualizador** (`/projetos/documentos/$id`, `?pagina=`, `?marcacao=`): rolagem com miniaturas
+  na lateral (computador), zoom (+/−, ajustar à largura/página, pinça no celular, Ctrl+roda),
+  girar, tela cheia, busca de texto (quando o PDF tem camada de texto), ir para página, baixar o
+  original. Desempenho: só as páginas perto da área visível são desenhadas, em canvas com
+  resolução conforme o zoom até 16 M pixels por página; as que saem da tela liberam a memória.
+- **Marcações** (`proj_pdf_marcacoes`): nuvem de revisão, retângulo, seta, texto e caneta livre,
+  na cor da disciplina (ou outra da paleta), guardadas em coordenadas do PDF (não saem do lugar com
+  zoom/rotação), com autor e data. Marca admin/engenheiro; altera/apaga o autor ou
+  admin/engenheiro. No celular o visualizador é só leitura (zoom por pinça e lista); no tablet e no
+  computador marca e cria apontamento.
+- **Criar apontamento** a partir da marcação: cartão tipo apontamento com a disciplina do documento
+  e `pdf_revisao_id`/`pdf_pagina`/`pdf_marcacao_id`; o cartão mostra "Abrir no PDF".
+- **Comparar revisões** (`?comparar=<id>`): lado a lado com zoom e rolagem sincronizados, ou
+  sobreposição com a diferença em cores (verde = só na revisão nova, bordô = só na anterior, cinza
+  = igual), página a página.
+- **Exportar**: PDF original com as marcações numeradas por cima e a lista de marcações e
+  apontamentos (PDF no padrão dos relatórios).
+- **Anexos PDF** dos cartões abrem no visualizador (`/projetos/anexo/$id`, só leitura).
+- Regras puras em `src/lib/pdf-projetos.ts` (testes em `src/test/pdf-projetos.test.ts`);
+  RLS em `src/test/db/projetos-pdf.test.ts`. Migration `20261226000100_proj_pdf.sql`.
+
+Pendente / depois:
+
+- **Medir** (calibrar a escala com uma cota e medir distâncias): as regras puras estão prontas
+  (`calibrar`, `medir`, `escalaDaPrancha`), falta a ferramenta na tela.
+- **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.
+- Revisões enviadas antes (pela aba Revisões) não têm miniatura nem número de páginas: aparecem
+  com o ícone até serem reenviadas.

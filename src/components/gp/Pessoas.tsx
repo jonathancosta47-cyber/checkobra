@@ -337,7 +337,7 @@ function Ficha({
                 type="button"
                 aria-pressed={vinculo === v}
                 onClick={() => setVinculo(v)}
-                className={`min-h-12 rounded-xl border text-sm font-bold ${vinculo === v ? "border-obra-laranja bg-obra-laranja" : "border-obra-borda"}`}
+                className={`min-h-12 rounded-xl border text-sm font-bold ${vinculo === v ? "border-obra-acao bg-obra-acao text-white" : "border-obra-borda"}`}
               >
                 {v === "proprio" ? "Próprio (bate ponto)" : "Terceiro (acesso ao canteiro)"}
               </button>

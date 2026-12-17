@@ -24,7 +24,7 @@ function Page() {
           to="/planejamento/sequencia"
           className="obra-card relative z-10 -mt-7 mb-4 flex min-h-20 items-center gap-3 border-2 border-obra-laranja p-4 transition active:scale-[0.99]"
         >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
             <ListChecks className="h-6 w-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">

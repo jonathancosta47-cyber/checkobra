@@ -456,7 +456,7 @@ function Corrigir({
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-obra-grafite">
         <input
           type="checkbox"
-          className="h-5 w-5 accent-[var(--obra-laranja-forte)]"
+          className="h-5 w-5 accent-[var(--obra-bordo)]"
           checked={lembrar}
           onChange={(e) => setLembrar(e.target.checked)}
         />

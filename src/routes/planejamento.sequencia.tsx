@@ -174,7 +174,7 @@ function Programar({ emp }: { emp: Empreendimento }) {
     <>
       <section className="obra-card space-y-3 p-4">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
             <ListChecks className="h-5 w-5" aria-hidden />
           </span>
           <div>
@@ -335,7 +335,7 @@ function Programar({ emp }: { emp: Empreendimento }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => alternarLocal(o.local.id)}
-                  className={`min-h-11 rounded-full border px-3.5 text-sm font-bold transition ${on ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+                  className={`min-h-11 rounded-full border px-3.5 text-sm font-bold transition ${on ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
                 >
                   {o.rotulo}
                 </button>
@@ -378,7 +378,7 @@ function Programar({ emp }: { emp: Empreendimento }) {
         <label className="flex items-start gap-2.5 text-sm text-obra-grafite">
           <input
             type="checkbox"
-            className="mt-1 h-5 w-5 accent-[var(--obra-laranja-forte)]"
+            className="mt-1 h-5 w-5 accent-[var(--obra-bordo)]"
             checked={equipeUnica}
             onChange={(e) => setEquipeUnica(e.target.checked)}
           />

@@ -293,7 +293,7 @@ function Avanco({
           step={5}
           value={valor}
           onChange={(e) => setValor(Number(e.target.value))}
-          className="h-10 flex-1 accent-[var(--obra-laranja-forte)]"
+          className="h-10 flex-1 accent-[var(--obra-bordo)]"
           aria-label="Percentual executado"
         />
         <span className="w-14 text-right text-2xl font-extrabold text-obra-grafite">{valor}%</span>
@@ -305,7 +305,7 @@ function Avanco({
             type="button"
             aria-pressed={valor === v}
             onClick={() => setValor(v)}
-            className={`min-h-11 rounded-xl border text-sm font-bold ${valor === v ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+            className={`min-h-11 rounded-xl border text-sm font-bold ${valor === v ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
           >
             {v}%
           </button>

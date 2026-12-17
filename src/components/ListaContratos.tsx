@@ -76,7 +76,7 @@ export function ListaContratos({ emp }: { emp: Empreendimento }) {
       {lista.length === 0 ? (
         <div className="obra-card space-y-2 px-6 py-10 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-            <FileSignature className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+            <FileSignature className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
           </span>
           <p className="text-lg font-extrabold text-obra-grafite">Nenhum contrato em {emp.nome}</p>
           <p className="text-sm text-obra-suave">

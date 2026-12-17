@@ -26,9 +26,9 @@ const ESTILO: Record<
     Icone: CheckCircle2,
   },
   ressalvas: {
-    celula: "bg-obra-bege border-t-4 border-obra-laranja",
-    barra: "bg-obra-laranja",
-    icone: "text-obra-laranja-texto",
+    celula: "bg-obra-alerta-fundo border-t-4 border-obra-alerta",
+    barra: "bg-obra-alerta",
+    icone: "text-obra-alerta",
     Icone: AlertTriangle,
   },
   pendente: {

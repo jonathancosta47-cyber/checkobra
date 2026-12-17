@@ -352,7 +352,7 @@ export default function VisualizadorBim({
                   key={l}
                   type="button"
                   aria-pressed={(corte?.eixo ?? null) === e}
-                  className={`min-h-11 rounded-xl border text-sm font-bold ${(corte?.eixo ?? null) === e ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+                  className={`min-h-11 rounded-xl border text-sm font-bold ${(corte?.eixo ?? null) === e ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
                   onClick={() => {
                     const novo = e ? { eixo: e, pos: corte?.pos ?? 0.5 } : null;
                     setCorte(novo);
@@ -430,7 +430,7 @@ export default function VisualizadorBim({
                   </p>
                   <div className="h-2 overflow-hidden rounded-full bg-obra-fundo">
                     <div
-                      className="h-full bg-obra-laranja transition-all"
+                      className="h-full bg-obra-destaque-forte transition-all"
                       style={{ width: `${Math.round(c.fracao * 100)}%` }}
                     />
                   </div>
@@ -511,7 +511,7 @@ export default function VisualizadorBim({
                         type="button"
                         aria-pressed={aba === k}
                         onClick={() => setAba(k)}
-                        className={`min-h-11 rounded-xl border text-sm font-bold ${aba === k ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda text-obra-suave"}`}
+                        className={`min-h-11 rounded-xl border text-sm font-bold ${aba === k ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda text-obra-suave"}`}
                       >
                         {l}
                       </button>
@@ -607,7 +607,7 @@ function Botao({
       onClick={onClick}
       disabled={desabilitado}
       aria-pressed={ativo}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-sm transition disabled:opacity-40 ${ativo ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card/95 text-obra-grafite"}`}
+      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-sm transition disabled:opacity-40 ${ativo ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card/95 text-obra-grafite"}`}
     >
       {children}
       {rotulo}

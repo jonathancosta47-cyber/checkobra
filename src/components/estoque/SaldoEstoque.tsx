@@ -65,7 +65,7 @@ const ICONE_SITUACAO: Record<SituacaoItem, LucideIcon> = {
 const COR_TOM = {
   ok: "bg-green-50 text-obra-ok border-green-200",
   nc: "bg-red-50 text-obra-nc border-red-200",
-  andamento: "bg-amber-50 text-amber-800 border-amber-200",
+  andamento: "bg-obra-alerta-fundo text-obra-alerta border-obra-alerta/30",
   aberta: "bg-obra-fundo text-obra-suave border-obra-borda",
 } as const;
 

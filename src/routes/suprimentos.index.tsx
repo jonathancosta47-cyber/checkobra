@@ -609,7 +609,7 @@ function AlertasEstoque({ onVer }: { onVer: () => void }) {
     <button
       type="button"
       onClick={onVer}
-      className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm font-bold text-amber-900"
+      className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-obra-alerta/30 bg-obra-alerta-fundo px-3 py-2 text-left text-sm font-bold text-obra-alerta"
     >
       <Boxes className="h-5 w-5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">Estoque: {partes.join(" · ")}</span>
