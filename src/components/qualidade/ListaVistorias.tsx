@@ -4,7 +4,12 @@ import type { Empreendimento } from "@/lib/empreendimentos";
 import { listarVistoriasComLocal, removeDeliveries } from "@/lib/delivery-store";
 import { gerencia } from "@/lib/fvs-db";
 import { usePerfil } from "@/components/PerfilContext";
-import { BarraSelecao, BotaoSelecionar, ConfirmarExclusao } from "@/components/Selecao";
+import {
+  AreaSelecao,
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+} from "@/components/Selecao";
 import { useSelecao } from "@/lib/selecao";
 import { listarLocais } from "@/lib/empreendimentos-store";
 import type { Local } from "@/lib/empreendimentos";
@@ -125,33 +130,35 @@ export function ListaVistorias({
               }
             />
           ) : (
-            <ul className="mt-3 grid gap-4 sm:grid-cols-2">
-              {lista.map((d) => {
-                const pend = pendingCount(d);
-                return (
-                  <CardItem
-                    key={d.id}
-                    modulo="vistorias"
-                    id={d.id}
-                    foto={d.photos[0]}
-                    numero={[d.unit.tower, d.unit.date].filter(Boolean).join(" · ") || undefined}
-                    titulo={`${d.unit.development || "Empreendimento"} · Apto ${d.unit.apartment || "—"}`}
-                    detalhe={d.unit.buyer || d.result || "Em vistoria"}
-                    etiqueta={
-                      pend ? (
-                        <Etiqueta tom="nc">{pend} pendências</Etiqueta>
-                      ) : (
-                        <Etiqueta tom="ok">{d.result ? "Concluída" : "Sem pendências"}</Etiqueta>
-                      )
-                    }
-                    progresso={progressoVistoria(d)}
-                    selecao={selecao}
-                    podeExcluir={pode(d.id)}
-                    onExcluir={() => setExcluir([d.id])}
-                  />
-                );
-              })}
-            </ul>
+            <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+              <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+                {lista.map((d) => {
+                  const pend = pendingCount(d);
+                  return (
+                    <CardItem
+                      key={d.id}
+                      modulo="vistorias"
+                      id={d.id}
+                      foto={d.photos[0]}
+                      numero={[d.unit.tower, d.unit.date].filter(Boolean).join(" · ") || undefined}
+                      titulo={`${d.unit.development || "Empreendimento"} · Apto ${d.unit.apartment || "—"}`}
+                      detalhe={d.unit.buyer || d.result || "Em vistoria"}
+                      etiqueta={
+                        pend ? (
+                          <Etiqueta tom="nc">{pend} pendências</Etiqueta>
+                        ) : (
+                          <Etiqueta tom="ok">{d.result ? "Concluída" : "Sem pendências"}</Etiqueta>
+                        )
+                      }
+                      progresso={progressoVistoria(d)}
+                      selecao={selecao}
+                      podeExcluir={pode(d.id)}
+                      onExcluir={() => setExcluir([d.id])}
+                    />
+                  );
+                })}
+              </ul>
+            </AreaSelecao>
           )}
         </>
       )}

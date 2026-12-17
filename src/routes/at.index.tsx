@@ -13,6 +13,7 @@ import { BuscaCard, Etiqueta, Pagina, Pilulas, Progresso, Vazio } from "@/compon
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { usePerfil } from "@/components/PerfilContext";
 import {
+  AreaSelecao,
   BarraSelecao,
   BotaoSelecionar,
   ConfirmarExclusao,
@@ -324,63 +325,67 @@ function Lista({
           }
         />
       ) : (
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {lista.map((c) => {
-            const selo = seloSla(c, regras, agora, feriados);
-            const reinc = (reincidentes.get(`${c.local_id}|${c.sistema_nome}`) ?? 0) > 1;
-            const dias = diasEmAberto(c, agora);
-            return (
-              <ItemSelecionavel
-                key={c.id}
-                selecao={selecao}
-                id={c.id}
-                rotulo={`${numeroAt(c.numero)} · ${c.local_nome}`}
-                podeExcluir={podeExcluir}
-                onExcluir={() => setExcluir([c.id])}
-              >
-                <Link
-                  to="/at/$id"
-                  params={{ id: c.id }}
-                  className="obra-card flex h-full flex-col gap-2 p-4 transition active:scale-[0.99]"
+        <AreaSelecao selecao={selecao} habilitado={podeExcluir}>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {lista.map((c) => {
+              const selo = seloSla(c, regras, agora, feriados);
+              const reinc = (reincidentes.get(`${c.local_id}|${c.sistema_nome}`) ?? 0) > 1;
+              const dias = diasEmAberto(c, agora);
+              return (
+                <ItemSelecionavel
+                  key={c.id}
+                  selecao={selecao}
+                  id={c.id}
+                  rotulo={`${numeroAt(c.numero)} · ${c.local_nome}`}
+                  podeExcluir={podeExcluir}
+                  onExcluir={() => setExcluir([c.id])}
                 >
-                  <div
-                    className={`flex items-start justify-between gap-2 ${podeExcluir && !selecao.ativo ? "pr-12" : ""}`}
+                  <Link
+                    to="/at/$id"
+                    params={{ id: c.id }}
+                    className="obra-card flex h-full flex-col gap-2 p-4 transition active:scale-[0.99]"
                   >
-                    <span className="text-xs font-bold text-obra-suave">
-                      {numeroAt(c.numero)} · {dataBr(c.aberto_em.slice(0, 10))}
-                    </span>
-                    <Etiqueta tom={TOM_STATUS_AT[c.status]}>{ROTULO_STATUS_AT[c.status]}</Etiqueta>
-                  </div>
-                  <p className="flex items-center gap-1.5 font-extrabold text-obra-grafite">
-                    <MapPin className="h-4 w-4 shrink-0 text-obra-dourado-texto" aria-hidden />{" "}
-                    {c.local_nome}
-                  </p>
-                  <p className="text-sm text-obra-grafite">
-                    {c.sistema_nome || "Sistema não informado"}
-                  </p>
-                  <p className="line-clamp-2 text-sm text-obra-suave">{c.descricao}</p>
-                  <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs">
-                    <span
-                      className={`rounded-full px-2.5 py-1 font-bold ${c.prioridade === "urgente" || c.prioridade === "alta" ? "bg-obra-nc-fundo text-obra-nc" : "bg-obra-fundo text-obra-grafite"}`}
+                    <div
+                      className={`flex items-start justify-between gap-2 ${podeExcluir && !selecao.ativo ? "pr-12" : ""}`}
                     >
-                      {ROTULO_PRIORIDADE[c.prioridade]}
-                    </span>
-                    {selo && <SeloSla selo={selo} />}
-                    <span className="rounded-full bg-obra-fundo px-2.5 py-1 font-bold text-obra-grafite">
-                      {dias} {dias === 1 ? "dia" : "dias"}
-                    </span>
-                    {reinc && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-obra-bege px-2.5 py-1 font-bold text-obra-laranja-texto">
-                        <Repeat className="h-3.5 w-3.5" aria-hidden /> Reincidente
+                      <span className="text-xs font-bold text-obra-suave">
+                        {numeroAt(c.numero)} · {dataBr(c.aberto_em.slice(0, 10))}
                       </span>
-                    )}
-                  </div>
-                  <Progresso valor={progressoAt(c.status)} />
-                </Link>
-              </ItemSelecionavel>
-            );
-          })}
-        </ul>
+                      <Etiqueta tom={TOM_STATUS_AT[c.status]}>
+                        {ROTULO_STATUS_AT[c.status]}
+                      </Etiqueta>
+                    </div>
+                    <p className="flex items-center gap-1.5 font-extrabold text-obra-grafite">
+                      <MapPin className="h-4 w-4 shrink-0 text-obra-dourado-texto" aria-hidden />{" "}
+                      {c.local_nome}
+                    </p>
+                    <p className="text-sm text-obra-grafite">
+                      {c.sistema_nome || "Sistema não informado"}
+                    </p>
+                    <p className="line-clamp-2 text-sm text-obra-suave">{c.descricao}</p>
+                    <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs">
+                      <span
+                        className={`rounded-full px-2.5 py-1 font-bold ${c.prioridade === "urgente" || c.prioridade === "alta" ? "bg-obra-nc-fundo text-obra-nc" : "bg-obra-fundo text-obra-grafite"}`}
+                      >
+                        {ROTULO_PRIORIDADE[c.prioridade]}
+                      </span>
+                      {selo && <SeloSla selo={selo} />}
+                      <span className="rounded-full bg-obra-fundo px-2.5 py-1 font-bold text-obra-grafite">
+                        {dias} {dias === 1 ? "dia" : "dias"}
+                      </span>
+                      {reinc && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-obra-bege px-2.5 py-1 font-bold text-obra-laranja-texto">
+                          <Repeat className="h-3.5 w-3.5" aria-hidden /> Reincidente
+                        </span>
+                      )}
+                    </div>
+                    <Progresso valor={progressoAt(c.status)} />
+                  </Link>
+                </ItemSelecionavel>
+              );
+            })}
+          </ul>
+        </AreaSelecao>
       )}
       {excluir && (
         <ConfirmarExclusao
