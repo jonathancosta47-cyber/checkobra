@@ -257,7 +257,7 @@ function NovoChamado({ emp }: { emp: Empreendimento }) {
       }}
     >
       <section className="obra-card flex items-center gap-3 p-3">
-        <MapPin className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+        <MapPin className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-bold text-obra-suave">Local do chamado</span>
           <span className="block font-extrabold text-obra-grafite">{nomeLocal}</span>

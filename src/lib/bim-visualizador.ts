@@ -7,6 +7,7 @@ import * as OBC from "@thatopen/components";
 import * as FRAGS from "@thatopen/fragments";
 import workerUrl from "@thatopen/fragments/worker?url";
 import { pavimentosDaArvore, type NoEspacial, type Pavimento, type DadosItem } from "./bim";
+import { MARCA, STATUS } from "./cores";
 
 export type Vista = "topo" | "frente" | "lateral" | "perspectiva";
 export type Ferramenta = "selecionar" | "medir";
@@ -26,7 +27,7 @@ export interface Selecao {
 type Mundo = OBC.SimpleWorld<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>;
 
 const COR_SELECAO: FRAGS.MaterialDefinition = {
-  color: new THREE.Color("#E8A040"),
+  color: new THREE.Color(MARCA.dourado),
   renderedFaces: FRAGS.RenderedFaces.TWO,
   opacity: 1,
   transparent: false,
@@ -56,7 +57,7 @@ export class Visualizador {
     this.mundo = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>();
     this.mundo.scene = new OBC.SimpleScene(this.components);
     this.mundo.scene.setup();
-    this.mundo.scene.three.background = new THREE.Color("#F4F1EC");
+    this.mundo.scene.three.background = new THREE.Color(MARCA.fundo);
     this.mundo.renderer = new OBC.SimpleRenderer(this.components, container);
     this.mundo.camera = new OBC.OrthoPerspectiveCamera(this.components);
     this.components.init();
@@ -312,7 +313,7 @@ export class Visualizador {
     const raio = Math.max(0.03, this.caixa().getSize(new THREE.Vector3()).length() / 400);
     const bola = new THREE.Mesh(
       new THREE.SphereGeometry(raio, 12, 12),
-      new THREE.MeshBasicMaterial({ color: "#A92E25", depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: STATUS.erro, depthTest: false }),
     );
     bola.position.copy(p);
     bola.renderOrder = 10;
@@ -321,7 +322,7 @@ export class Visualizador {
       const [a, b] = this.pontosMedida as [THREE.Vector3, THREE.Vector3];
       const linha = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([a, b]),
-        new THREE.LineBasicMaterial({ color: "#A92E25", depthTest: false }),
+        new THREE.LineBasicMaterial({ color: STATUS.erro, depthTest: false }),
       );
       linha.renderOrder = 10;
       this.adicionarMedida(linha);

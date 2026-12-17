@@ -419,7 +419,7 @@ function Formulario({
       <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-obra-fundo px-4">
         <input
           type="checkbox"
-          className="h-5 w-5 accent-[var(--obra-laranja-forte)]"
+          className="h-5 w-5 accent-[var(--obra-bordo)]"
           checked={d.ativo}
           onChange={(e) => set({ ativo: e.target.checked })}
         />

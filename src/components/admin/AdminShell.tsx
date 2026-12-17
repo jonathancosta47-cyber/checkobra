@@ -25,9 +25,9 @@ export function AdminShell({ session, children }: { session: FieldSession; child
     to === "/admin" ? pathname.replace(/\/+$/, "") === "/admin" : pathname.startsWith(to);
   return (
     <div className="min-h-dvh bg-obra-fundo">
-      <header className="bg-obra-grafite text-white">
+      <header className="bg-obra-marca text-white">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <ShieldCheck className="h-6 w-6 text-obra-laranja" aria-hidden />
+          <ShieldCheck className="h-6 w-6 text-obra-dourado" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-extrabold leading-tight">CheckObra · Painel master</p>
             <p className="truncate text-xs opacity-75">{session.email}</p>
@@ -58,7 +58,7 @@ export function AdminShell({ session, children }: { session: FieldSession; child
                 to={m.to}
                 className={`flex min-h-11 shrink-0 items-center rounded-xl px-3 text-sm font-bold ${
                   ativo(m.to)
-                    ? "bg-obra-laranja text-obra-grafite"
+                    ? "bg-obra-verde-claro text-obra-dourado-claro shadow-[inset_0_-3px_0_var(--obra-dourado)]"
                     : "text-white/80 hover:bg-white/10"
                 }`}
               >

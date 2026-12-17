@@ -75,7 +75,7 @@ function Page() {
                   to={to}
                   className="flex min-h-18 items-center gap-3 px-4 py-4 transition hover:bg-obra-fundo"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                     <Icone className="h-6 w-6" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">

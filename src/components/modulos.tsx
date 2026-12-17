@@ -41,7 +41,7 @@ export function LinkRegistro({
   );
 }
 
-// Campo de busca em cartão branco, sobreposto ao cabeçalho laranja.
+// Campo de busca em cartão branco, sobreposto ao cabeçalho verde.
 export function BuscaCard({
   value,
   onChange,
@@ -94,7 +94,7 @@ export function Pilulas<T extends string>({
           onClick={() => onChange(o.v)}
           className={`min-h-12 shrink-0 rounded-full border px-4 text-sm font-bold transition ${
             valor === o.v
-              ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+              ? "border-obra-laranja bg-obra-acao text-white"
               : "border-obra-borda bg-obra-card text-obra-suave"
           }`}
         >
@@ -145,7 +145,7 @@ const TOM: Record<Tom, string> = {
   ok: "bg-obra-ok-fundo text-obra-ok",
   nc: "bg-obra-nc-fundo text-obra-nc",
   andamento: "bg-obra-info-fundo text-obra-info",
-  aberta: "bg-obra-bege text-obra-laranja-texto",
+  aberta: "bg-obra-alerta-fundo text-obra-alerta",
 };
 export const Etiqueta = ({ tom, children }: { tom: Tom; children: ReactNode }) => (
   <span
@@ -167,7 +167,7 @@ export function Progresso({ valor }: { valor: number }) {
         aria-valuemax={100}
         aria-label="Progresso"
       >
-        <div className="h-full rounded-full bg-obra-laranja" style={{ width: `${v}%` }} />
+        <div className="h-full rounded-full bg-obra-destaque-forte" style={{ width: `${v}%` }} />
       </div>
       <span className="w-10 text-right text-xs font-extrabold text-obra-grafite">{v}%</span>
     </div>
@@ -185,7 +185,7 @@ export function FotoCapa({ src, modulo }: { src?: string | undefined; modulo: Mo
       aria-hidden
     >
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-card shadow-obra">
-        <Icone className="h-7 w-7 text-obra-laranja-texto" />
+        <Icone className="h-7 w-7 text-obra-dourado-texto" />
       </span>
     </div>
   );
@@ -248,7 +248,7 @@ export function Vazio({
   return (
     <div className="obra-card px-6 py-10 text-center">
       <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-        <Icone className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+        <Icone className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
       </span>
       <p className="text-lg font-extrabold text-obra-grafite">{titulo}</p>
       <p className="mt-1 text-sm text-obra-suave">{texto}</p>

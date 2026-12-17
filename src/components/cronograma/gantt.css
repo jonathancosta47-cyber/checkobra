@@ -1,39 +1,39 @@
 /* Gantt do Cronograma (SVAR, MIT): cores pelo status do Last Planner, caminho crítico com contorno
    vermelho, resumos em colchete, linha de base cinza abaixo da barra e o marcador "Hoje". */
 .crono-gantt {
-  --wx-gantt-marker-color: var(--obra-laranja);
-  --wx-gantt-milestone-color: var(--obra-grafite);
+  --wx-gantt-marker-color: var(--obra-bordo);
+  --wx-gantt-milestone-color: var(--obra-texto);
   --wx-font-family: inherit;
   height: 100%;
 }
 .crono-gantt .wx-bar[class*="st_"],
 .crono-gantt .wx-bar[class*="crit_"] {
-  color: #fff;
+  color: var(--obra-sobre-verde);
   border: 1px solid transparent;
 }
 .crono-gantt .wx-bar.st_em_dia,
 .crono-gantt .wx-bar.crit_em_dia {
-  background-color: #3b82c4;
+  background-color: var(--obra-info);
 }
 .crono-gantt .wx-bar.st_alerta,
 .crono-gantt .wx-bar.crit_alerta {
-  background-color: #d4881e;
+  background-color: var(--obra-alerta);
 }
 .crono-gantt .wx-bar.st_atrasado,
 .crono-gantt .wx-bar.crit_atrasado {
-  background-color: #8a5a5a;
+  background-color: var(--obra-nc);
 }
 .crono-gantt .wx-bar.st_concluido,
 .crono-gantt .wx-bar.crit_concluido {
-  background-color: #2f8a57;
+  background-color: var(--obra-ok);
 }
 .crono-gantt .wx-bar[class*="st_"] .wx-progress-percent,
 .crono-gantt .wx-bar[class*="crit_"] .wx-progress-percent {
   background-color: rgb(0 0 0 / 0.22);
 }
-/* caminho crítico: contorno vermelho forte */
+/* caminho crítico: contorno vermelho de status */
 .crono-gantt .wx-bar[class*="crit_"] {
-  outline: 2px solid #c62828;
+  outline: 2px solid var(--obra-nc);
   outline-offset: 1px;
 }
 /* resumos e grupos: barra de colchete */
@@ -92,7 +92,7 @@
   top: calc(100% + 3px);
   height: 5px;
   border-radius: 3px;
-  background: #9aa0a6;
+  background: var(--obra-neutro-status);
   pointer-events: none;
 }
 .crono-gantt .wx-marker {

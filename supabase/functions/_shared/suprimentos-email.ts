@@ -77,7 +77,7 @@ const ESTILO = {
   th: "text-align:left;border-bottom:2px solid #e5e7eb;padding:6px 8px;font-size:12px;color:#52606d",
   td: "border-bottom:1px solid #e5e7eb;padding:6px 8px;vertical-align:top",
   botao:
-    "display:inline-block;background:#f59e0b;color:#1f2933;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold",
+    "display:inline-block;background:#702B32;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold",
 };
 
 function linhaDado(rotulo: string, valor: string, destaque?: "vermelho" | "forte") {
@@ -141,7 +141,7 @@ export function montarEmailDemanda(
   const html = moldura(
     `<h2 style="margin:0 0 4px">${esc(d.titulo)}</h2><p style="margin:0 0 12px;color:#52606d">${numeroSup(d.numero)} · demanda de compra</p>${
       opcoes.mensagem?.trim()
-        ? `<p style="background:#fff7ed;padding:10px;border-radius:8px">${esc(opcoes.mensagem)}</p>`
+        ? `<p style="background:#F4EEE1;padding:10px;border-radius:8px">${esc(opcoes.mensagem)}</p>`
         : ""
     }<table>${dados}</table>${tabelaItens(d.itens)}${
       obs.length

@@ -86,7 +86,7 @@ export function SignaturePad({
           variant="link"
           type="button"
           onClick={clear}
-          className="h-auto p-0 text-xs font-semibold text-obra-laranja-texto"
+          className="h-auto p-0 text-xs font-semibold text-obra-acao"
         >
           Limpar
         </Button>

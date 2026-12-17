@@ -274,7 +274,7 @@ function AppHeader({
           {/* a Início abre tocando no título/empresa (o Diário ocupa o lugar dela na barra) */}
           <Link
             to="/"
-            className="min-w-0 flex-1 rounded-2xl text-center transition hover:bg-obra-card/20"
+            className="min-w-0 flex-1 rounded-2xl text-center transition hover:bg-obra-verde-claro"
             aria-label={`${title} · ${subtitulo}. Ir para a Início`}
             title="Ir para a Início"
           >
@@ -324,7 +324,7 @@ function SeletorEmpreendimento() {
         type="button"
         onClick={() => setAberto(true)}
         aria-haspopup="dialog"
-        className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-obra-card/45 px-4 text-sm font-extrabold transition hover:bg-obra-card/70"
+        className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full bg-white/10 px-4 text-sm font-extrabold ring-1 ring-obra-dourado/60 transition hover:bg-obra-verde-claro"
       >
         <Building2 className="h-4 w-4 shrink-0" aria-hidden />
         <span className="truncate">{atual ? atual.nome : "Escolher empreendimento"}</span>
@@ -382,11 +382,17 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         to={i.to}
         aria-current={ativo ? "page" : undefined}
         aria-label={n ? `${i.label}, ${n} ${n === 1 ? "pendência" : "pendências"}` : undefined}
-        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold tracking-tight transition ${ativo ? "text-obra-grafite" : "text-obra-suave"}`}
+        className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold tracking-tight transition ${ativo ? "text-obra-dourado-claro" : "text-obra-sobre-verde-inativo hover:text-obra-sobre-verde"}`}
       >
         <span
-          className={`relative flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-bege" : ""}`}
+          className={`relative flex h-8 w-10 items-center justify-center rounded-full ${ativo ? "bg-obra-verde-claro" : ""}`}
         >
+          {ativo && (
+            <span
+              aria-hidden
+              className="absolute -top-2 left-1/2 h-1 w-6 -translate-x-1/2 rounded-full bg-obra-destaque"
+            />
+          )}
           <Icon className="h-5 w-5" aria-hidden strokeWidth={ativo ? 2.5 : 2} />
           {n > 0 && (
             <span
@@ -427,7 +433,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
         ))}
       <nav
         aria-label="Navegação principal"
-        className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-card shadow-[0_-8px_24px_-12px_oklch(0.235_0_0/0.25)]"
+        className="no-print fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-obra-marca shadow-[0_-8px_24px_-12px_oklch(0.2725_0.0189_160.99/0.35)]"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* itens + botão central + itens: o centro tem largura fixa (84 px) para o "+" e o rótulo dele ("Novo orçamento");
@@ -463,7 +469,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                     })
                   : setMenu((v) => !v)
               }
-              className="-mt-9 flex h-16 w-16 items-center justify-center rounded-full bg-obra-laranja text-obra-grafite shadow-obra ring-4 ring-obra-fundo transition hover:bg-obra-laranja-forte active:scale-95"
+              className="-mt-9 flex h-16 w-16 items-center justify-center rounded-full bg-obra-acao text-white shadow-obra ring-4 ring-obra-marca transition hover:bg-obra-acao-forte active:scale-95"
             >
               {menu ? (
                 <X className="h-8 w-8" strokeWidth={2.75} aria-hidden />
@@ -471,7 +477,7 @@ function BottomNav({ pathname: bruto }: { pathname: string }) {
                 <Plus className="h-8 w-8" strokeWidth={2.75} aria-hidden />
               )}
             </button>
-            <span className="mt-1 max-w-full truncate text-[11px] font-bold text-obra-grafite">
+            <span className="mt-1 max-w-full truncate text-[11px] font-bold text-obra-sobre-verde">
               {rotuloMais}
             </span>
           </div>
@@ -635,7 +641,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
                   onClick={onClose}
                   className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-obra-fundo focus:bg-obra-fundo"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
                     <Icone className="h-5 w-5" aria-hidden />
                   </span>
                   <span className="min-w-0">
@@ -706,7 +712,7 @@ function MenuQualidade({ onClose }: { onClose: () => void }) {
                   onClick={onClose}
                   className="flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-obra-fundo focus:bg-obra-fundo"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-laranja text-obra-grafite">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-marca text-obra-dourado-claro">
                     <Icone className="h-5 w-5" aria-hidden />
                   </span>
                   <span className="min-w-0">

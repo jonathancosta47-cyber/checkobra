@@ -137,7 +137,7 @@ export async function gerarPdfOrcamento(
   const w = (d.larguraUtil - 8) / 3;
   cards.forEach((c, i) => {
     const x = m + i * (w + 4);
-    pdf.setFillColor(...COR.bege);
+    pdf.setFillColor(...COR.destaqueFundo);
     pdf.setDrawColor(...COR.borda);
     pdf.roundedRect(x, d.y, w, 16, 2, 2, "FD");
     d.fonte(8, "bold", COR.suave);
@@ -216,7 +216,7 @@ export async function gerarPdfOrcamento(
       {
         titulo: "Planilha orçamentária",
         tamanho: 7.5,
-        fundo: (n) => (ehEtapa(n) ? COR.bege : null),
+        fundo: (n) => (ehEtapa(n) ? COR.destaqueFundo : null),
         negritoLinha: ehEtapa,
       },
     );

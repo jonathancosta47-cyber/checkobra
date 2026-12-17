@@ -207,7 +207,7 @@ export function EnvioModelo({
           </div>
           <div className="h-3 overflow-hidden rounded-full bg-obra-fundo">
             <div
-              className={`h-full rounded-full transition-all ${prog.fase === "erro" ? "bg-obra-nc" : "bg-obra-laranja"}`}
+              className={`h-full rounded-full transition-all ${prog.fase === "erro" ? "bg-obra-nc" : "bg-obra-destaque-forte"}`}
               style={{ width: `${prog.fase === "erro" ? 100 : total}%` }}
             />
           </div>

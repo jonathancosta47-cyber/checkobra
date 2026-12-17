@@ -56,10 +56,10 @@ export function MaoDeObraRelatorio({
       <div>
         <ul className="mb-2 flex gap-4 text-xs text-obra-grafite" aria-label="Legenda">
           <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-obra-grafite" aria-hidden /> Própria
+            <span className="h-3 w-3 rounded-sm bg-obra-marca" aria-hidden /> Própria
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-sm bg-obra-laranja" aria-hidden /> Terceiros
+            <span className="h-3 w-3 rounded-sm bg-obra-destaque-forte" aria-hidden /> Terceiros
           </li>
           <li className="flex items-center gap-1.5">
             <span className="h-1 w-3 rounded-sm bg-obra-nc" aria-hidden /> Impraticável
@@ -81,11 +81,14 @@ export function MaoDeObraRelatorio({
                 style={{ height: `${(h.total / max) * 90}%` }}
               >
                 {h.terceiros > 0 && (
-                  <div className="rounded-t-[4px] bg-obra-laranja" style={{ flex: h.terceiros }} />
+                  <div
+                    className="rounded-t-[4px] bg-obra-destaque-forte"
+                    style={{ flex: h.terceiros }}
+                  />
                 )}
                 {h.propria > 0 && (
                   <div
-                    className={`bg-obra-grafite ${h.terceiros ? "" : "rounded-t-[4px]"}`}
+                    className={`bg-obra-marca ${h.terceiros ? "" : "rounded-t-[4px]"}`}
                     style={{ flex: h.propria }}
                   />
                 )}

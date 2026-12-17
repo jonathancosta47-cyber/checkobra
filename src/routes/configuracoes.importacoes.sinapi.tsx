@@ -199,7 +199,7 @@ function Importador() {
                 type="button"
                 aria-pressed={ufs.includes(u)}
                 onClick={() => alternarUf(u)}
-                className={`min-h-11 rounded-xl border text-sm font-bold ${ufs.includes(u) ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+                className={`min-h-11 rounded-xl border text-sm font-bold ${ufs.includes(u) ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
               >
                 {u}
               </button>
@@ -344,7 +344,7 @@ function Importador() {
                 </p>
                 <div className="h-2.5 overflow-hidden rounded-full bg-obra-bege">
                   <div
-                    className="h-full bg-obra-laranja transition-all"
+                    className="h-full bg-obra-destaque-forte transition-all"
                     style={{ width: `${pct}%` }}
                   />
                 </div>

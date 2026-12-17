@@ -278,65 +278,118 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════
- * TEMA OBRA — todas as cores e medidas do visual novo ficam aqui.
- * Para ajustar a paleta, mude só estas variáveis.
- * Contraste conferido: texto grafite sobre laranja 7,6:1; texto suave
- * sobre fundo 5,4:1; status sobre seus fundos claros > 5,5:1.
- * Evite texto branco sobre laranja (2,2:1) e texto laranja sobre branco.
+ * TEMA OBRA — todas as cores e medidas do visual ficam aqui.
+ * Paleta da marca: verde floresta (PANTONE 5535 C), bordô (PANTONE 7421 C) e
+ * dourado envelhecido (PANTONE 7555 C). Componentes usam só estes tokens.
+ *   verde   = marca: cabeçalho, barra inferior, menus, login e TV
+ *   bordô   = ação: botões principais, links, item selecionado/ativo
+ *   dourado = só destaque: logo, barras de progresso, aba ativa, ícones.
+ *             Nunca fundo de texto pequeno branco (2,7:1). Texto dourado no
+ *             claro: --obra-dourado-texto (4,8:1 no branco).
+ * Status têm cores próprias (não as da marca), sempre com texto ou ícone.
+ * Contrastes conferidos em docs/paleta.md (WCAG AA).
  * ════════════════════════════════════════════════════════════════════ */
 :root {
-  --obra-laranja: oklch(0.7596 0.1382 70.35); /* #E8A040 cabeçalho, botões, destaques */
-  --obra-laranja-forte: oklch(0.6904 0.1358 69.09); /* #D18A2A hover / foco */
-  --obra-grafite: oklch(0.235 0 0); /* #1E1E1E textos fortes e detalhes */
-  --obra-suave: oklch(0.5107 0.0109 62.43); /* #6B6560 textos secundários */
-  --obra-fundo: oklch(0.9798 0.0045 78.3); /* #FAF8F5 fundo das telas */
-  --obra-card: oklch(1 0 0); /* #FFFFFF cards */
-  --obra-bege: oklch(0.962 0.0265 80.25); /* #FCF1DF áreas de destaque */
-  --obra-borda: oklch(0.9272 0.0137 78.26); /* #ECE6DD bordas suaves */
-  --obra-ok: oklch(0.4668 0.1105 152.56); /* #176B3A conforme (texto) */
-  --obra-ok-fundo: oklch(0.9518 0.0223 160.22); /* #E3F4EA conforme (fundo) */
-  --obra-nc: oklch(0.4911 0.161 28.62); /* #A92E25 não conforme (texto) */
-  --obra-nc-fundo: oklch(0.9391 0.0243 23.85); /* #FBE5E3 não conforme (fundo) */
-  --obra-laranja-texto: oklch(
-    0.5087 0.1017 70.44
-  ); /* #8A5A14 laranja para TEXTO (5,9:1 no branco) */
-  --obra-borda-campo: oklch(0.6391 0.0243 73.96); /* #958A7C borda de campos (3,4:1 no branco) */
-  --obra-info: oklch(0.3791 0.1378 265.52); /* #1E3A8A "em andamento" (texto) */
-  --obra-info-fundo: oklch(0.9296 0.0317 272.79); /* #E0E7FF "em andamento" (fundo) */
+  /* marca */
+  --obra-verde: oklch(0.3287 0.0479 171.65); /* #173D32 */
+  --obra-verde-claro: oklch(0.3943 0.0574 165.98); /* #24503F hover/realce no verde */
+  --obra-bordo: oklch(0.3901 0.0979 16.72); /* #702B32 */
+  --obra-bordo-escuro: oklch(0.3096 0.0739 16.24); /* #4F1E23 hover/pressionado */
+  --obra-dourado: oklch(0.6971 0.0914 87.03); /* #B69A58 */
+  --obra-dourado-texto: oklch(0.5552 0.0862 85.34); /* #8A6F32 texto dourado no branco */
+  --obra-dourado-claro: oklch(0.8534 0.0767 89.05); /* #E3CD95 texto ativo sobre o verde */
+  /* superfícies e texto */
+  --obra-fundo: oklch(0.9678 0.0086 84.57); /* #F7F4EE fundo das páginas (creme) */
+  --obra-superficie: oklch(1 0 0); /* #FFFFFF cards */
+  --obra-borda: oklch(0.8906 0.022 83.26); /* #E2DACB bordas suaves */
+  --obra-coluna: oklch(0.9264 0.0173 84.59); /* #ECE6DA colunas de Kanban, zebra */
+  --obra-destaque-fundo: oklch(0.9503 0.0184 86.15); /* #F4EEE1 áreas de destaque/avisos */
+  --obra-borda-campo: oklch(0.619 0.0209 83.05); /* #8C8578 borda de campos (3,6:1 no branco) */
+  --obra-texto: oklch(0.2725 0.0189 160.99); /* #1F2A24 */
+  --obra-texto-suave: oklch(0.4682 0.0165 88.77); /* #5E5A50 */
+  --obra-sobre-verde: oklch(1 0 0); /* #FFFFFF texto sobre o verde */
+  --obra-sobre-verde-inativo: oklch(0.8923 0.0118 162.02); /* #D5DED9 */
+  /* status (nunca só a cor: sempre com texto ou ícone) */
+  --obra-ok: oklch(0.5273 0.1371 150.07); /* #15803D concluído/ok */
+  --obra-ok-fundo: oklch(0.9677 0.0124 157); /* #EEF7F1 (4,6:1 com o texto ok) */
+  --obra-info: oklch(0.4882 0.2172 264.38); /* #1D4ED8 em dia/info */
+  --obra-info-fundo: oklch(0.9368 0.0242 267.93); /* #E3EAFB */
+  --obra-alerta: oklch(0.5553 0.1455 49); /* #B45309 alerta */
+  --obra-alerta-fundo: oklch(0.9685 0.0203 74.66); /* #FDF3E6 (4,6:1 com o texto alerta) */
+  --obra-nc: oklch(0.5054 0.1905 27.52); /* #B91C1C atrasado/erro (mais vivo que o bordô) */
+  --obra-nc-fundo: oklch(0.9379 0.0219 17.55); /* #F9E5E5 */
+  --obra-neutro-status: oklch(0.551 0.0234 264.36); /* #6B7280 neutro */
   --obra-neutro: oklch(0.7616 0.0186 73.02); /* #B9B0A5 "sem vistoria" (borda tracejada) */
+
+  /* apelidos dos nomes antigos (descreviam a paleta laranja): não quebram o que já existe.
+     Use os nomes novos (marca/acao/destaque/texto) no código novo. */
+  --obra-laranja: var(--obra-bordo);
+  --obra-laranja-forte: var(--obra-bordo-escuro);
+  --obra-laranja-texto: var(--obra-bordo);
+  --obra-grafite: var(--obra-texto);
+  --obra-suave: var(--obra-texto-suave);
+  --obra-card: var(--obra-superficie);
+  --obra-bege: var(--obra-destaque-fundo);
+
   --obra-raio: 18px; /* cantos dos cards */
   --obra-raio-cabecalho: 28px; /* cantos inferiores do cabeçalho */
-  --obra-sombra: 0 8px 24px -10px oklch(0.235 0 0 / 0.22);
+  --obra-sombra: 0 8px 24px -10px oklch(0.2725 0.0189 160.99 / 0.22);
   --obra-toque: 3rem; /* 48px: área mínima de toque */
   --obra-nav-altura: 4.75rem; /* altura da barra inferior */
 }
 
 @theme inline {
-  --color-obra-laranja: var(--obra-laranja);
-  --color-obra-laranja-forte: var(--obra-laranja-forte);
-  --color-obra-grafite: var(--obra-grafite);
-  --color-obra-suave: var(--obra-suave);
+  --color-obra-verde: var(--obra-verde);
+  --color-obra-verde-claro: var(--obra-verde-claro);
+  --color-obra-bordo: var(--obra-bordo);
+  --color-obra-bordo-escuro: var(--obra-bordo-escuro);
+  --color-obra-dourado: var(--obra-dourado);
+  --color-obra-dourado-texto: var(--obra-dourado-texto);
+  --color-obra-dourado-claro: var(--obra-dourado-claro);
+  /* nomes semânticos */
+  --color-obra-marca: var(--obra-verde);
+  --color-obra-acao: var(--obra-bordo);
+  --color-obra-acao-forte: var(--obra-bordo-escuro);
+  --color-obra-destaque: var(--obra-dourado);
+  --color-obra-destaque-forte: var(
+    --obra-dourado-texto
+  ); /* barras e séries no fundo claro (4,4:1) */
   --color-obra-fundo: var(--obra-fundo);
-  --color-obra-card: var(--obra-card);
-  --color-obra-bege: var(--obra-bege);
+  --color-obra-superficie: var(--obra-superficie);
   --color-obra-borda: var(--obra-borda);
+  --color-obra-coluna: var(--obra-coluna);
+  --color-obra-destaque-fundo: var(--obra-destaque-fundo);
+  --color-obra-borda-campo: var(--obra-borda-campo);
+  --color-obra-texto: var(--obra-texto);
+  --color-obra-texto-suave: var(--obra-texto-suave);
+  --color-obra-sobre-verde: var(--obra-sobre-verde);
+  --color-obra-sobre-verde-inativo: var(--obra-sobre-verde-inativo);
   --color-obra-ok: var(--obra-ok);
   --color-obra-ok-fundo: var(--obra-ok-fundo);
-  --color-obra-nc: var(--obra-nc);
-  --color-obra-nc-fundo: var(--obra-nc-fundo);
-  --color-obra-laranja-texto: var(--obra-laranja-texto);
-  --color-obra-borda-campo: var(--obra-borda-campo);
   --color-obra-info: var(--obra-info);
   --color-obra-info-fundo: var(--obra-info-fundo);
+  --color-obra-alerta: var(--obra-alerta);
+  --color-obra-alerta-fundo: var(--obra-alerta-fundo);
+  --color-obra-nc: var(--obra-nc);
+  --color-obra-nc-fundo: var(--obra-nc-fundo);
+  --color-obra-neutro-status: var(--obra-neutro-status);
   --color-obra-neutro: var(--obra-neutro);
+  /* apelidos antigos */
+  --color-obra-laranja: var(--obra-laranja);
+  --color-obra-laranja-forte: var(--obra-laranja-forte);
+  --color-obra-laranja-texto: var(--obra-laranja-texto);
+  --color-obra-grafite: var(--obra-grafite);
+  --color-obra-suave: var(--obra-suave);
+  --color-obra-card: var(--obra-card);
+  --color-obra-bege: var(--obra-bege);
   --radius-obra: var(--obra-raio);
   --shadow-obra: var(--obra-sombra);
 }
 
 @layer components {
   .obra-cabecalho {
-    background: var(--obra-laranja);
-    color: var(--obra-grafite);
+    background: var(--obra-verde);
+    color: var(--obra-sobre-verde);
     border-bottom-left-radius: var(--obra-raio-cabecalho);
     border-bottom-right-radius: var(--obra-raio-cabecalho);
     padding-top: env(safe-area-inset-top);
@@ -345,22 +398,22 @@
     @apply rounded-obra bg-obra-card shadow-obra;
   }
   .obra-input {
-    @apply w-full rounded-2xl border border-obra-borda bg-obra-card px-4 text-base text-obra-grafite outline-none transition placeholder:text-obra-suave focus:border-obra-laranja-forte focus:ring-4 focus:ring-obra-laranja/30;
+    @apply w-full rounded-2xl border border-obra-borda-campo bg-obra-superficie px-4 text-base text-obra-texto outline-none transition placeholder:text-obra-texto-suave focus:border-obra-acao focus:ring-4 focus:ring-obra-acao/25;
     min-height: 3.5rem;
   }
   .obra-label {
-    @apply mb-1.5 block text-sm font-bold text-obra-grafite;
+    @apply mb-1.5 block text-sm font-bold text-obra-texto;
   }
   .obra-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-obra-laranja px-6 text-base font-extrabold text-obra-grafite transition hover:bg-obra-laranja-forte active:scale-[0.98] disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-obra-acao px-6 text-base font-extrabold text-white transition hover:bg-obra-acao-forte active:scale-[0.98] disabled:opacity-60;
     min-height: 3.5rem;
   }
   .obra-btn-claro {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-obra-borda bg-obra-card px-6 text-base font-bold text-obra-grafite transition hover:bg-obra-fundo active:scale-[0.98] disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-obra-borda bg-obra-superficie px-6 text-base font-bold text-obra-texto transition hover:bg-obra-fundo active:scale-[0.98] disabled:opacity-60;
     min-height: 3.5rem;
   }
   .obra-icone-btn {
-    @apply inline-flex shrink-0 items-center justify-center rounded-full bg-obra-card/35 text-obra-grafite transition hover:bg-obra-card/60 disabled:opacity-60;
+    @apply inline-flex shrink-0 items-center justify-center rounded-full bg-obra-fundo/60 text-obra-texto transition hover:bg-obra-coluna disabled:opacity-60;
     width: var(--obra-toque);
     height: var(--obra-toque);
   }
@@ -368,22 +421,44 @@
     @apply grid rounded-full bg-obra-fundo p-1;
   }
   .obra-pilula {
-    @apply rounded-full px-4 text-sm font-bold text-obra-suave transition;
+    @apply rounded-full px-4 text-sm font-bold text-obra-texto-suave transition;
     min-height: var(--obra-toque);
   }
   .obra-pilula[aria-selected="true"],
   .obra-pilula[aria-pressed="true"] {
-    @apply bg-obra-laranja text-obra-grafite shadow-sm;
+    @apply bg-obra-acao text-white shadow-sm;
   }
   .obra-alerta-erro {
     @apply rounded-xl bg-obra-nc-fundo p-3 text-sm font-semibold text-obra-nc;
   }
   .obra-aviso {
-    @apply rounded-xl bg-obra-bege p-3 text-sm text-obra-grafite;
+    @apply rounded-xl border-l-4 border-obra-destaque bg-obra-destaque-fundo p-3 text-sm text-obra-texto;
   }
   .obra-link {
-    @apply inline-flex items-center justify-center px-3 text-sm font-bold text-obra-grafite underline decoration-obra-laranja decoration-2 underline-offset-4;
+    @apply inline-flex items-center justify-center px-3 text-sm font-bold text-obra-acao underline decoration-obra-destaque decoration-2 underline-offset-4;
     min-height: var(--obra-toque);
+  }
+  /* ações e marca com nome semântico (os antigos obra-laranja etc. continuam como apelidos) */
+  .obra-acao {
+    @apply bg-obra-acao text-white;
+  }
+  .obra-marca {
+    @apply bg-obra-marca text-obra-sobre-verde;
+  }
+  .obra-destaque {
+    @apply text-obra-destaque;
+  }
+  /* quadradinho de ícone dos menus e cards: fundo verde, ícone dourado */
+  .obra-icone-marca {
+    @apply flex shrink-0 items-center justify-center bg-obra-marca text-obra-dourado-claro;
+  }
+  /* botões de ícone e seletor dentro do cabeçalho verde */
+  .obra-cabecalho .obra-icone-btn {
+    @apply bg-white/10 text-obra-sobre-verde hover:bg-obra-verde-claro;
+  }
+  .obra-cabecalho :focus-visible {
+    outline: 2px solid var(--obra-dourado-claro);
+    outline-offset: 2px;
   }
   /* espaço para o conteúdo não ficar atrás da barra inferior */
   .obra-com-nav {
@@ -400,8 +475,8 @@
   --card-foreground: var(--obra-grafite);
   --popover: var(--obra-card);
   --popover-foreground: var(--obra-grafite);
-  --primary: var(--obra-laranja);
-  --primary-foreground: var(--obra-grafite);
+  --primary: var(--obra-bordo);
+  --primary-foreground: oklch(1 0 0);
   --secondary: var(--obra-bege);
   --secondary-foreground: var(--obra-grafite);
   --muted: var(--obra-bege);
@@ -410,7 +485,8 @@
   --accent-foreground: var(--obra-grafite);
   --border: var(--obra-borda);
   --input: var(--obra-borda-campo);
-  --ring: var(--obra-laranja-forte);
+  --warning: var(--obra-alerta);
+  --ring: var(--obra-bordo);
   --success: var(--obra-ok);
   --destructive: var(--obra-nc);
   --info: var(--obra-info);
@@ -424,22 +500,22 @@
     @apply font-display text-xs font-extrabold uppercase tracking-[0.14em] text-obra-suave;
   }
   .field {
-    @apply rounded-2xl border-obra-borda-campo bg-obra-card focus:border-obra-laranja-forte focus:ring-4 focus:ring-obra-laranja/30;
+    @apply rounded-2xl border-obra-borda-campo bg-obra-superficie focus:border-obra-acao focus:ring-4 focus:ring-obra-acao/25;
     min-height: var(--obra-toque);
   }
   .btn-primary {
-    @apply gap-2 rounded-2xl bg-obra-laranja px-6 font-extrabold text-obra-grafite hover:bg-obra-laranja-forte disabled:opacity-60;
+    @apply gap-2 rounded-2xl bg-obra-acao px-6 font-extrabold text-white hover:bg-obra-acao-forte disabled:opacity-60;
     min-height: var(--obra-toque);
   }
   .btn-ghost {
-    @apply justify-center gap-1.5 rounded-2xl border-obra-borda bg-obra-card px-4 font-bold text-obra-grafite hover:bg-obra-fundo;
+    @apply justify-center gap-1.5 rounded-2xl border-obra-borda bg-obra-superficie px-4 font-bold text-obra-texto hover:bg-obra-fundo;
     min-height: var(--obra-toque);
   }
   .badge {
     @apply inline-flex items-center gap-1;
   }
   .badge-aberta {
-    @apply bg-obra-bege text-obra-laranja-texto;
+    @apply bg-obra-alerta-fundo text-obra-alerta;
   }
   .badge-em_andamento {
     @apply bg-obra-info-fundo text-obra-info;
@@ -451,14 +527,22 @@
     @apply bg-obra-nc-fundo text-obra-nc;
   }
   .report-head {
-    @apply rounded-obra bg-obra-laranja text-obra-grafite;
+    @apply rounded-obra border-b-4 border-obra-destaque bg-obra-marca text-obra-sobre-verde;
   }
   .report-head .text-obra-laranja-texto,
+  .report-head .text-obra-grafite,
+  .report-head .text-obra-texto,
+  .report-head .text-obra-suave,
+  .report-head .text-obra-texto-suave,
+  .report-head .text-muted-foreground,
   .report-head .eyebrow {
-    @apply text-obra-grafite;
+    @apply text-obra-sobre-verde;
+  }
+  .report-table thead tr {
+    @apply bg-obra-marca text-obra-sobre-verde;
   }
   .report-section-title {
-    @apply border-obra-laranja text-obra-grafite;
+    @apply border-obra-destaque text-obra-bordo;
   }
   .report-table tbody tr:nth-child(even) {
     @apply bg-obra-fundo;

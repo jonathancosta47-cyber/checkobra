@@ -277,7 +277,7 @@ function Botao({
       type="button"
       aria-pressed={ativo}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border px-2 text-xs font-bold ${ativo ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-grafite"}`}
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border px-2 text-xs font-bold ${ativo ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-grafite"}`}
     >
       {children}
     </button>

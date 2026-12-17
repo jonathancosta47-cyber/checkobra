@@ -87,7 +87,7 @@ export function ModuloBloqueado({ modulo, empresa }: { modulo: string; empresa: 
     <main className="mx-auto w-full max-w-3xl px-4 pb-6">
       <div className="obra-card relative z-10 -mt-7 space-y-3 px-6 py-10 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-          <Lock className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+          <Lock className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
         </span>
         <h2 className="text-lg font-extrabold text-obra-grafite">
           Este módulo não faz parte do seu plano

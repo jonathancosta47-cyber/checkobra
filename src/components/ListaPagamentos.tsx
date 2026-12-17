@@ -209,7 +209,7 @@ export function ListaPagamentos({ emp }: { emp: Empreendimento }) {
       {pagamentos.length === 0 ? (
         <div className="obra-card space-y-2 px-6 py-10 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-            <Wallet className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+            <Wallet className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
           </span>
           <p className="text-lg font-extrabold text-obra-grafite">Nenhum pagamento programado</p>
           <p className="text-sm text-obra-suave">
@@ -703,7 +703,7 @@ function Calendario({ pagamentos, hoje }: { pagamentos: PagamentoLista[]; hoje: 
             <span>{Number(d.data.slice(8))}</span>
             {d.quantidade > 0 && (
               <span
-                className={`mt-0.5 text-[9px] leading-tight ${d.atrasado ? "text-obra-nc" : "text-obra-laranja-texto"}`}
+                className={`mt-0.5 text-[9px] leading-tight ${d.atrasado ? "text-obra-nc" : "text-obra-alerta"}`}
               >
                 {(Number(d.total) / 100).toLocaleString("pt-BR", {
                   notation: "compact",
@@ -760,10 +760,10 @@ function Fluxo({ pagamentos }: { pagamentos: PagamentoLista[] }) {
         />
         <ul className="flex gap-3 text-xs text-obra-grafite" aria-label="Legenda">
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-full bg-obra-neutro" aria-hidden /> Previsto
+            <span className="h-2.5 w-4 rounded-full bg-obra-marca" aria-hidden /> Previsto
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-full bg-obra-laranja-forte" aria-hidden /> Realizado
+            <span className="h-2.5 w-4 rounded-full bg-obra-acao" aria-hidden /> Realizado
           </li>
         </ul>
       </div>
@@ -781,8 +781,8 @@ function Fluxo({ pagamentos }: { pagamentos: PagamentoLista[] }) {
               </span>
             </p>
             {[
-              { v: p.previsto, cor: "bg-obra-neutro", r: "Previsto" },
-              { v: p.realizado, cor: "bg-obra-laranja-forte", r: "Realizado" },
+              { v: p.previsto, cor: "bg-obra-marca", r: "Previsto" },
+              { v: p.realizado, cor: "bg-obra-acao", r: "Realizado" },
             ].map((b) => (
               <div
                 key={b.r}

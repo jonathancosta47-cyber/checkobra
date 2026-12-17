@@ -315,7 +315,7 @@ export function Inspecao({
                                 r.gravidade === g
                                   ? g === "grave_iminente"
                                     ? "border-transparent bg-obra-nc text-white"
-                                    : "border-obra-laranja bg-obra-laranja"
+                                    : "border-obra-acao bg-obra-acao text-white"
                                   : "border-obra-borda"
                               }`}
                             >

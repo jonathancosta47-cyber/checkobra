@@ -41,9 +41,9 @@ export const ESTILO_STATUS: Record<
     Icone: CheckCircle2,
   },
   alerta: {
-    barra: "bg-obra-laranja",
-    texto: "text-obra-laranja-texto",
-    fundo: "bg-obra-bege",
+    barra: "bg-obra-alerta",
+    texto: "text-obra-alerta",
+    fundo: "bg-obra-alerta-fundo",
     Icone: AlertTriangle,
   },
   atrasado: {
@@ -108,10 +108,10 @@ function BarrasPrevistoExecutado({
     <div className="space-y-2">
       <ul className="flex gap-4 text-xs text-obra-grafite" aria-hidden>
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-obra-neutro" /> Previsto
+          <span className="h-3 w-3 rounded-sm bg-obra-marca" /> Previsto
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm bg-obra-laranja-forte" /> Executado
+          <span className="h-3 w-3 rounded-sm bg-obra-acao" /> Executado
         </li>
       </ul>
       <ul className="space-y-2.5">
@@ -129,8 +129,8 @@ function BarrasPrevistoExecutado({
               aria-label={`${l.rotulo}: previsto ${pct1(l.previsto)}, executado ${pct1(l.executado)}`}
             >
               {[
-                { v: l.previsto, cor: "bg-obra-neutro" },
-                { v: l.executado, cor: "bg-obra-laranja-forte" },
+                { v: l.previsto, cor: "bg-obra-marca" },
+                { v: l.executado, cor: "bg-obra-acao" },
               ].map((b, k) => (
                 <div key={k} className="flex items-center gap-2">
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-obra-fundo">
@@ -208,30 +208,30 @@ function CurvaS({ pontos }: { pontos: PontoCurva[] }) {
         <polyline
           points={linha(pontos.map((p) => p.previsto))}
           fill="none"
-          stroke="var(--obra-neutro)"
+          stroke="var(--obra-verde)"
           strokeWidth={2.5}
           strokeDasharray="5 4"
         />
         <polyline
           points={linha(pontos.map((p) => p.real))}
           fill="none"
-          stroke="var(--obra-laranja-forte)"
+          stroke="var(--obra-bordo)"
           strokeWidth={3}
           strokeLinejoin="round"
         />
         {pontos.map((p, i) =>
           p.real !== null ? (
-            <circle key={p.mes} cx={x(i)} cy={y(p.real)} r={2.5} fill="var(--obra-laranja-forte)" />
+            <circle key={p.mes} cx={x(i)} cy={y(p.real)} r={2.5} fill="var(--obra-bordo)" />
           ) : null,
         )}
       </svg>
       <figcaption className="flex gap-4 text-xs text-obra-grafite">
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-5 border-t-2 border-dashed border-obra-neutro" aria-hidden />{" "}
+          <span className="h-0.5 w-5 border-t-2 border-dashed border-obra-marca" aria-hidden />{" "}
           Previsto
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-1 w-5 rounded bg-obra-laranja-forte" aria-hidden /> Real
+          <span className="h-1 w-5 rounded bg-obra-acao" aria-hidden /> Real
         </span>
       </figcaption>
     </figure>
@@ -405,7 +405,7 @@ export function PainelLastPlanner({
                     aria-hidden
                   />
                   <div
-                    className={`absolute inset-x-0 bottom-0 rounded-t-md ${s.ppc === null ? "bg-obra-borda" : v >= 80 ? "bg-obra-ok" : v >= 50 ? "bg-obra-laranja" : "bg-obra-nc"} ${atual ? "opacity-60" : ""}`}
+                    className={`absolute inset-x-0 bottom-0 rounded-t-md ${s.ppc === null ? "bg-obra-borda" : v >= 80 ? "bg-obra-ok" : v >= 50 ? "bg-obra-alerta" : "bg-obra-nc"} ${atual ? "opacity-60" : ""}`}
                     style={{ height: s.ppc === null ? "4px" : `max(4px, ${v}%)` }}
                   />
                 </div>
@@ -491,11 +491,11 @@ export function PainelLastPlanner({
           {(["atrasada", "aberta", "concluida"] as const).map((s) => (
             <div
               key={s}
-              className={`rounded-2xl p-3 ${s === "atrasada" ? "bg-obra-nc-fundo" : s === "aberta" ? "bg-obra-bege" : "bg-obra-ok-fundo"}`}
+              className={`rounded-2xl p-3 ${s === "atrasada" ? "bg-obra-nc-fundo" : s === "aberta" ? "bg-obra-alerta-fundo" : "bg-obra-ok-fundo"}`}
             >
               <p className="text-xs font-bold text-obra-grafite">{ROTULO_STATUS_RESTRICAO[s]}s</p>
               <p
-                className={`text-2xl font-extrabold ${s === "atrasada" ? "text-obra-nc" : s === "aberta" ? "text-obra-laranja-texto" : "text-obra-ok"}`}
+                className={`text-2xl font-extrabold ${s === "atrasada" ? "text-obra-nc" : s === "aberta" ? "text-obra-alerta" : "text-obra-ok"}`}
               >
                 {restr.status[s]}
               </p>

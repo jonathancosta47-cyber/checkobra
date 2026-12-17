@@ -296,7 +296,7 @@ function Rdo({ emp, data }: { emp: Empreendimento; data: string }) {
         {navegacao}
         {data === hoje && <PrevisaoSemana empreendimentoId={emp.id} hoje={hoje} />}
         <div className="obra-card space-y-3 p-5 text-center">
-          <NotebookPen className="mx-auto h-10 w-10 text-obra-laranja" aria-hidden />
+          <NotebookPen className="mx-auto h-10 w-10 text-obra-dourado-texto" aria-hidden />
           <p className="font-bold text-obra-grafite">Ainda não há RDO de {dataBr(data)}.</p>
           <p className="text-sm text-obra-suave">
             O clima do dia é buscado automaticamente;{" "}

@@ -168,9 +168,9 @@ function Estrutura() {
 
   const caixa = (estado: "todas" | "algumas" | "nenhuma") =>
     estado === "todas" ? (
-      <SquareCheck className="h-6 w-6 shrink-0 text-obra-laranja-texto" aria-hidden />
+      <SquareCheck className="h-6 w-6 shrink-0 text-obra-dourado-texto" aria-hidden />
     ) : estado === "algumas" ? (
-      <SquareMinus className="h-6 w-6 shrink-0 text-obra-laranja-texto" aria-hidden />
+      <SquareMinus className="h-6 w-6 shrink-0 text-obra-dourado-texto" aria-hidden />
     ) : (
       <Square className="h-6 w-6 shrink-0 text-obra-suave" aria-hidden />
     );
@@ -256,7 +256,7 @@ function Estrutura() {
               />
               <button
                 type="submit"
-                className="obra-icone-btn bg-obra-laranja"
+                className="obra-icone-btn bg-obra-acao text-white"
                 aria-label="Salvar nome"
                 disabled={ocupado}
               >

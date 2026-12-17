@@ -662,7 +662,7 @@ function Boletim({ id }: { id: string }) {
                     aria-label={`${percentual(l.fisico, 1)} executado`}
                   >
                     <div
-                      className={`h-full rounded-full ${l.acima ? "bg-obra-nc" : "bg-obra-laranja-forte"}`}
+                      className={`h-full rounded-full ${l.acima ? "bg-obra-nc" : "bg-obra-destaque-forte"}`}
                       style={{ width: `${Math.min(100, l.fisico)}%` }}
                     />
                   </div>

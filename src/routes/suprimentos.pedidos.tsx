@@ -200,7 +200,7 @@ function TelaPedidos() {
               onClick={() => setFiltro(f)}
               className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold whitespace-nowrap ${
                 filtro === f
-                  ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+                  ? "border-obra-laranja bg-obra-acao text-white"
                   : "border-obra-borda bg-obra-card text-obra-suave"
               }`}
             >

@@ -92,7 +92,7 @@ function Chamado({ c }: { c: ChamadoPublico }) {
           {ROTULO_STATUS_AT[c.status as StatusAt]}
         </p>
         <p className="flex items-start gap-1.5 text-sm font-bold text-obra-grafite">
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-obra-dourado-texto" aria-hidden />
           {c.empreendimento} · {c.local}
         </p>
         {c.sistema && <p className="text-sm text-obra-grafite">{c.sistema}</p>}
@@ -110,7 +110,7 @@ function Chamado({ c }: { c: ChamadoPublico }) {
           className="obra-card flex items-center gap-3 border-2 border-obra-laranja p-4"
           role="status"
         >
-          <Clock className="h-6 w-6 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <Clock className="h-6 w-6 shrink-0 text-obra-dourado-texto" aria-hidden />
           <div>
             <p className="text-xs font-bold text-obra-suave">Visita técnica agendada</p>
             <p className="font-extrabold text-obra-grafite">{dataHora(c.visita_agendada_para)}</p>
@@ -139,7 +139,7 @@ function Chamado({ c }: { c: ChamadoPublico }) {
                 {e.feita ? (
                   <CheckCircle2 className="h-5 w-5 shrink-0 text-obra-ok" aria-hidden />
                 ) : e.atual ? (
-                  <Clock className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+                  <Clock className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
                 ) : (
                   <Circle className="h-5 w-5 shrink-0 text-obra-suave" aria-hidden />
                 )}

@@ -100,7 +100,7 @@ export function HistoricoImportacoes({ so }: { so?: TipoImportacao[] }) {
               type="button"
               aria-pressed={filtro === f}
               onClick={() => setFiltro(f)}
-              className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${filtro === f ? "border-obra-laranja bg-obra-laranja text-obra-grafite" : "border-obra-borda bg-obra-card text-obra-suave"}`}
+              className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${filtro === f ? "border-obra-laranja bg-obra-acao text-white" : "border-obra-borda bg-obra-card text-obra-suave"}`}
             >
               {f === "todos" ? "Todos" : ROTULO[f]}
             </button>
@@ -131,7 +131,7 @@ export function HistoricoImportacoes({ so }: { so?: TipoImportacao[] }) {
                 <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem_9rem_auto] md:items-center">
                   <div className="flex min-w-0 items-start gap-2">
                     <Icone
-                      className="mt-0.5 h-5 w-5 shrink-0 text-obra-laranja-texto"
+                      className="mt-0.5 h-5 w-5 shrink-0 text-obra-dourado-texto"
                       aria-hidden
                     />
                     <div className="min-w-0">

@@ -56,7 +56,7 @@ export function EtiquetaCor({ nome, onRemover }: { nome: string; onRemover?: () 
 const CLASSE_PRAZO = {
   concluido: "bg-obra-ok-fundo text-obra-ok",
   atrasado: "bg-obra-nc-fundo text-obra-nc",
-  vence_hoje: "bg-obra-bege text-obra-laranja-texto",
+  vence_hoje: "bg-obra-alerta-fundo text-obra-alerta",
   no_prazo: "bg-obra-fundo text-obra-suave",
   sem_prazo: "bg-obra-fundo text-obra-suave",
 } as const;

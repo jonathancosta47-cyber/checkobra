@@ -62,7 +62,7 @@ export function AvisoImplantacao({ cfg }: { cfg: ConfigGp | null }) {
       role="note"
       className="flex items-start gap-2 rounded-xl bg-obra-bege p-3 text-sm font-bold text-obra-grafite"
     >
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-laranja-texto" aria-hidden />
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-obra-alerta" aria-hidden />
       Ponto em implantação — validar requisitos da Portaria 671 antes de usar como registro oficial.
     </p>
   );
@@ -106,7 +106,7 @@ export function TelaGp({
                 aria-current={a.v === ativa ? "page" : undefined}
                 className={`flex min-h-12 shrink-0 items-center rounded-full border px-4 text-sm font-bold whitespace-nowrap ${
                   a.v === ativa
-                    ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+                    ? "border-obra-laranja bg-obra-acao text-white"
                     : "border-obra-borda bg-obra-card text-obra-suave"
                 }`}
               >

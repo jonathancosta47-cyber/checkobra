@@ -27,7 +27,7 @@ export { textoPdf };
 const COR_STATUS: Record<StatusTarefa, Cor> = {
   em_dia: COR.grafite,
   concluido: COR.ok,
-  alerta: COR.laranjaTexto,
+  alerta: COR.alerta,
   atrasado: COR.nc,
 };
 
@@ -110,7 +110,7 @@ export async function gerarPdfPlanoSemanal(
   const wCard = (LARGURA - gap * (cards.length - 1)) / cards.length;
   cards.forEach((c, i) => {
     const x = MARGEM + i * (wCard + gap);
-    pdf.setFillColor(...(c.destaque ? COR.ncFundo : COR.bege));
+    pdf.setFillColor(...(c.destaque ? COR.ncFundo : COR.destaqueFundo));
     pdf.setDrawColor(...(c.destaque ? COR.nc : COR.borda));
     pdf.setLineWidth(0.3);
     pdf.roundedRect(x, d.y, wCard, 20, 2, 2, "FD");
@@ -299,7 +299,7 @@ export async function gerarPdfPlanoSemanal(
           titulo: "Status",
           largura: 22,
           valor: (l) => (l.status === "atrasada" ? "Atrasada" : "Aberta"),
-          cor: (l) => (l.status === "atrasada" ? COR.nc : COR.laranjaTexto),
+          cor: (l) => (l.status === "atrasada" ? COR.nc : COR.alerta),
           negrito: (l) => l.status === "atrasada",
         },
       ],
@@ -329,7 +329,7 @@ export async function gerarPdfPlanoSemanal(
     const w = slot * 0.6;
     if (s.ppc !== null) {
       const h = (s.ppc / 100) * gh;
-      pdf.setFillColor(...(s.ppc >= 80 ? COR.laranja : COR.nc));
+      pdf.setFillColor(...(s.ppc >= 80 ? COR.ok : COR.nc));
       pdf.rect(x, base - h, w, Math.max(h, 0.4), "F");
       d.fonte(7.5, "bold");
       pdf.text(pct0(s.ppc), x + w / 2, base - h - 1.5, { align: "center" });
@@ -377,7 +377,7 @@ export async function gerarPdfPlanoSemanal(
       d.fonte(7.5);
       pdf.text(pdf.splitTextToSize(textoPdf(c.causa), 40)[0] as string, cx, y + 3);
       const bw = ((cw - 52) * c.qtd) / max;
-      pdf.setFillColor(...COR.laranja);
+      pdf.setFillColor(...COR.destaque);
       pdf.rect(cx + 42, y, Math.max(bw, 0.8), 4, "F");
       d.fonte(7.5, "bold");
       pdf.text(String(c.qtd), cx + 42 + bw + 1.5, y + 3);

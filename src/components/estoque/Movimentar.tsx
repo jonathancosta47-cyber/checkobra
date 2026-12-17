@@ -75,7 +75,7 @@ export function Movimentar({ ctx, acaoInicial }: { ctx: CtxEstoque; acaoInicial?
               onClick={() => setAcao(acao === a.v ? null : a.v)}
               className={`obra-card flex min-h-24 flex-col items-center justify-center gap-1 p-3 text-center ${acao === a.v ? "ring-2 ring-obra-laranja" : ""}`}
             >
-              <a.i className="h-8 w-8 text-obra-laranja" aria-hidden />
+              <a.i className="h-8 w-8 text-obra-dourado-texto" aria-hidden />
               <span className="text-base font-extrabold text-obra-grafite">{a.l}</span>
               <span className="text-xs text-obra-suave">{a.d}</span>
             </button>

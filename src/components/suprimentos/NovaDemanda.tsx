@@ -421,7 +421,7 @@ export function NovaDemanda({
                       onClick={() => mudarItem(i.chave, { tipo_linha: v })}
                       className={`min-h-11 rounded-lg border text-sm font-bold ${
                         i.tipo_linha === v
-                          ? "border-obra-laranja bg-obra-laranja text-obra-grafite"
+                          ? "border-obra-laranja bg-obra-acao text-white"
                           : "border-obra-borda bg-obra-card text-obra-suave"
                       }`}
                     >

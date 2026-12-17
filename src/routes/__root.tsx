@@ -76,7 +76,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#E8A040" },
+      { name: "theme-color", content: "#173D32" }, // verde da marca (manifest.webmanifest)
+      { name: "apple-mobile-web-app-title", content: "CheckObra" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -86,6 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap",
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icones/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,

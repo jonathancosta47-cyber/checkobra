@@ -423,7 +423,7 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
               aria-current={e.v === etapa ? "step" : undefined}
               className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold ${
                 e.v === etapa
-                  ? "bg-obra-laranja text-obra-grafite"
+                  ? "bg-obra-acao text-white"
                   : i < indice
                     ? "text-obra-ok"
                     : "text-obra-suave"
@@ -646,7 +646,7 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
                   <input
                     type="radio"
                     name="modo"
-                    className="h-5 w-5 accent-[var(--obra-laranja-forte)]"
+                    className="h-5 w-5 accent-[var(--obra-bordo)]"
                     checked={modo === v}
                     onChange={() => setModo(v)}
                   />
@@ -703,7 +703,7 @@ Tarefas criadas à mão ou pelo sequenciamento que não são do cronograma ficam
             className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${resultado.desfeita ? "bg-obra-bege" : "bg-obra-ok-fundo"}`}
           >
             {resultado.desfeita ? (
-              <Undo2 className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+              <Undo2 className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
             ) : (
               <Check className="h-7 w-7 text-obra-ok" aria-hidden />
             )}

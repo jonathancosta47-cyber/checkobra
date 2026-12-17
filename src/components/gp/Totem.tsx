@@ -152,7 +152,7 @@ function Quiosque({ totem, onSair }: { totem: TotemRow; onSair: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-obra-grafite p-4 text-white"
+      className="fixed inset-0 z-50 flex flex-col bg-obra-marca p-4 text-white"
       role="dialog"
       aria-modal="true"
       aria-label={`Totem ${totem.nome}`}
@@ -182,7 +182,7 @@ function Quiosque({ totem, onSair }: { totem: TotemRow; onSair: () => void }) {
             <div className="grid w-full max-w-xl gap-4 sm:grid-cols-2">
               <button
                 type="button"
-                className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-3xl bg-obra-laranja text-2xl font-extrabold text-obra-grafite"
+                className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-3xl bg-obra-acao text-2xl font-extrabold text-white"
                 onClick={() => setLendo(true)}
               >
                 <QrCode className="h-14 w-14" aria-hidden /> Crachá (QR)
@@ -249,7 +249,7 @@ function Quiosque({ totem, onSair }: { totem: TotemRow; onSair: () => void }) {
               </button>
               <button
                 type="button"
-                className="min-h-14 rounded-2xl bg-obra-laranja text-lg font-extrabold text-obra-grafite"
+                className="min-h-14 rounded-2xl bg-obra-acao text-lg font-extrabold text-white"
                 disabled={ocupado || !matricula.trim() || pin.length < 4}
                 onClick={() => void enviar({ matricula: matricula.trim(), pin })}
               >
@@ -269,7 +269,7 @@ function Quiosque({ totem, onSair }: { totem: TotemRow; onSair: () => void }) {
                   type="button"
                   disabled={ocupado}
                   className={`flex min-h-32 items-center justify-center gap-3 rounded-3xl text-3xl font-extrabold ${
-                    estado.sugerido === t ? "bg-obra-laranja text-obra-grafite" : "bg-white/15"
+                    estado.sugerido === t ? "bg-obra-acao text-white" : "bg-white/15"
                   }`}
                   onClick={() => void enviar({ trabalhador_id: estado.id }, { tipo: t })}
                 >
@@ -307,7 +307,7 @@ function Quiosque({ totem, onSair }: { totem: TotemRow; onSair: () => void }) {
               </button>
               <button
                 type="button"
-                className="min-h-14 rounded-2xl bg-obra-laranja text-lg font-extrabold text-obra-grafite"
+                className="min-h-14 rounded-2xl bg-obra-acao text-lg font-extrabold text-white"
                 onClick={() => void enviar(estado.ident, { aceite_termo: true })}
               >
                 Li e estou ciente

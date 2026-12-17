@@ -346,7 +346,7 @@ function FichaOcorrencia({
                   disabled={!editavel}
                   aria-pressed={tipo === x.v}
                   onClick={() => setTipo(x.v)}
-                  className={`min-h-12 rounded-xl border px-2 text-sm font-bold ${tipo === x.v ? "border-obra-laranja bg-obra-laranja" : "border-obra-borda"}`}
+                  className={`min-h-12 rounded-xl border px-2 text-sm font-bold ${tipo === x.v ? "border-obra-acao bg-obra-acao text-white" : "border-obra-borda"}`}
                 >
                   {x.l}
                 </button>

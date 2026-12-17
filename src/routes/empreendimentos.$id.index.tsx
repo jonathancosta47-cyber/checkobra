@@ -122,7 +122,7 @@ function Painel() {
               className="flex h-32 w-full items-center justify-center bg-[repeating-linear-gradient(135deg,var(--obra-bege)_0_14px,var(--obra-fundo)_14px_28px)]"
               aria-hidden
             >
-              <Building2 className="h-10 w-10 text-obra-laranja-texto" />
+              <Building2 className="h-10 w-10 text-obra-dourado-texto" />
             </div>
           )}
           <div className="space-y-3 p-4">
@@ -212,7 +212,7 @@ function Painel() {
                     to={MODULOS[m].lista as "/at" | "/vistorias" | "/fvs"}
                     className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
                   >
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                       <Icone className="h-6 w-6" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -240,7 +240,7 @@ function Painel() {
                 params={{ id: emp.id }}
                 className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                   <Box className="h-6 w-6" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -257,7 +257,7 @@ function Painel() {
                 to="/diario"
                 className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                   <NotebookPen className="h-6 w-6" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -274,7 +274,7 @@ function Painel() {
                 to="/planejamento"
                 className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                   <CalendarRange className="h-6 w-6" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -292,7 +292,7 @@ function Painel() {
                   to="/orcamento"
                   className="obra-card flex min-h-20 items-center gap-3 p-4 transition active:scale-[0.99]"
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-laranja text-obra-grafite">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-obra-marca text-obra-dourado-claro">
                     <Calculator className="h-6 w-6" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">

@@ -21,10 +21,10 @@ const A3: Layout = {
   limite: 283,
 };
 const COR_BARRA: Record<string, Cor> = {
-  em_dia: [59, 130, 196],
-  alerta: [212, 136, 30],
-  atrasado: [138, 90, 90],
-  concluido: [47, 138, 87],
+  em_dia: COR.info,
+  alerta: COR.alerta,
+  atrasado: COR.nc,
+  concluido: COR.ok,
 };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const dia = (s: string) =>
@@ -91,11 +91,11 @@ export async function gerarPdfCronograma(
   const alt = 5.2;
 
   const cabecalhoGrade = (y: number) => {
-    pdf.setFillColor(...COR.bege);
+    pdf.setFillColor(...COR.marca);
     pdf.rect(m, y, A3.largura - 2 * m, 8, "F");
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(7);
-    pdf.setTextColor(...COR.grafite);
+    pdf.setTextColor(...COR.sobreVerde);
     let x = m;
     for (const c of cols) {
       const tx = c.a === "right" ? x + c.w - 1 : c.a === "center" ? x + c.w / 2 : x + 1;
@@ -137,7 +137,7 @@ export async function gerarPdfCronograma(
   };
   const linhaHoje = (topo: number, base: number) => {
     const xh = xDe(o.hoje) + escala / 2;
-    pdf.setDrawColor(...COR.laranja);
+    pdf.setDrawColor(...COR.acao);
     pdf.setLineWidth(0.5);
     pdf.line(xh, topo, xh, base);
   };
@@ -201,7 +201,7 @@ export async function gerarPdfCronograma(
           pdf.setGState(pdf.GState({ opacity: 1 }));
         }
         if (o.criticas && l.critica) {
-          pdf.setDrawColor(198, 40, 40);
+          pdf.setDrawColor(...COR.nc);
           pdf.setLineWidth(0.5);
           pdf.rect(xi, y + 0.8, Math.max(0.6, xf - xi), h, "S");
         }
@@ -221,7 +221,7 @@ export async function gerarPdfCronograma(
     ["Atrasada", COR_BARRA["atrasado"]!],
     ["Concluída", COR_BARRA["concluido"]!],
     ["Linha de base", [160, 160, 160]],
-    ["Hoje", COR.laranja],
+    ["Hoje", COR.acao],
   ];
   for (const [t, c] of itens) {
     pdf.setFillColor(...c);
@@ -231,7 +231,7 @@ export async function gerarPdfCronograma(
     lx += 9 + pdf.getTextWidth(t) + 4;
   }
   if (o.criticas) {
-    pdf.setDrawColor(198, 40, 40);
+    pdf.setDrawColor(...COR.nc);
     pdf.setLineWidth(0.5);
     pdf.rect(lx, y + 3, 6, 2.5, "S");
     pdf.text("Caminho crítico", lx + 7.5, y + 5.2);

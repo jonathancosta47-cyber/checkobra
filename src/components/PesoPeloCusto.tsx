@@ -104,7 +104,7 @@ export function PesoPeloCusto({
           if (!aberto && orcId) void calcular(orcId);
         }}
       >
-        <Scale className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+        <Scale className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
         <span className="flex-1">
           <span className="block font-extrabold text-obra-grafite">Peso das tarefas</span>
           <span className="block text-sm text-obra-suave">

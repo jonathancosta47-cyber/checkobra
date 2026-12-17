@@ -10,6 +10,7 @@ import {
   type Avanco,
   type Tarefa,
 } from "./last-planner";
+import { MARCA, STATUS } from "./cores";
 
 export interface ElementoBim {
   localId: number;
@@ -63,13 +64,13 @@ export const ROTULO_SITUACAO_4D: Record<Situacao4d, string> = {
   nao_iniciado: "Não iniciado",
   sem_tarefa: "Sem tarefa",
 };
-// mesmas cores do Last Planner (concluído verde, em andamento laranja, atrasado vermelho)
+// mesmas cores de status do app (concluído verde, em andamento azul, atrasado vermelho)
 export const COR_SITUACAO_4D: Record<Situacao4d, string> = {
-  concluido: "#176B3A",
-  andamento: "#E8A040",
-  atrasado: "#A92E25",
-  nao_iniciado: "#9C948A",
-  sem_tarefa: "#D9D2C7",
+  concluido: STATUS.ok,
+  andamento: STATUS.info,
+  atrasado: STATUS.erro,
+  nao_iniciado: STATUS.neutro,
+  sem_tarefa: STATUS.vazio,
 };
 
 export type Modo4d = "real" | "planejado";
@@ -163,10 +164,10 @@ export const ROTULO_SITUACAO_FVS: Record<SituacaoFvs, string> = {
   sem_fvs: "Sem FVS",
 };
 export const COR_SITUACAO_FVS: Record<SituacaoFvs, string> = {
-  aprovada: "#176B3A",
-  nc: "#A92E25",
-  andamento: "#E8A040",
-  sem_fvs: "#D9D2C7",
+  aprovada: STATUS.ok,
+  nc: STATUS.erro,
+  andamento: STATUS.info,
+  sem_fvs: STATUS.vazio,
 };
 export interface FvsMin {
   id: string;
@@ -215,10 +216,10 @@ export const ROTULO_SITUACAO_AT: Record<SituacaoAt, string> = {
   sem_chamado: "Sem chamado aberto",
 };
 export const COR_SITUACAO_AT: Record<SituacaoAt, string> = {
-  reincidente: "#6E1A14",
-  muitos: "#A92E25",
-  poucos: "#E8A040",
-  sem_chamado: "#D9D2C7",
+  reincidente: "#7F1D1D",
+  muitos: STATUS.erro,
+  poucos: STATUS.alerta,
+  sem_chamado: STATUS.vazio,
 };
 export interface ChamadoMin {
   id: string;
@@ -265,7 +266,7 @@ export function coresAt(elementos: ElementoBim[], chamados: ChamadoMin[], ctx: C
 // ───────────── orçamento (mapa de calor, uma cor só) ─────────────
 
 export const ESCALA_ORCAMENTO = ["#FCEBD3", "#F6CF96", "#EDA95A", "#C97D25", "#8C540A"]; // claro → escuro
-export const COR_SEM_VALOR = "#E9E4DC";
+export const COR_SEM_VALOR = MARCA.coluna;
 
 // Valor orçado (centavos) por atividade; classes por quantis (5 faixas) para a escala de uma cor.
 export function faixasDeValor(valores: Map<string, bigint>) {

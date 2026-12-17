@@ -100,7 +100,7 @@ export function CriarApontamento({
     return (
       <p className="rounded-xl bg-obra-fundo p-3 text-xs text-obra-suave">
         Nenhum quadro de projetos neste empreendimento.{" "}
-        <Link to="/projetos" className="font-bold text-obra-laranja-texto underline">
+        <Link to="/projetos" className="font-bold text-obra-acao underline">
           Criar um quadro
         </Link>
       </p>

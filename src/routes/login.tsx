@@ -80,15 +80,17 @@ function LoginPage() {
   const isSignup = mode === "signup";
 
   return (
-    <main className="min-h-dvh bg-obra-fundo text-obra-grafite">
-      {/* Cabeçalho laranja curvo com a marca */}
+    <main className="min-h-dvh bg-obra-marca text-obra-texto">
+      {/* Fundo verde da marca, logo no quadrado dourado e card branco */}
       <header className="obra-cabecalho px-4 pb-20 text-center">
         <div className="pt-10">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-obra-grafite shadow-obra">
-            <HardHat className="h-8 w-8 text-obra-laranja" aria-hidden />
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-obra-destaque shadow-obra">
+            <HardHat className="h-8 w-8 text-obra-verde" aria-hidden />
           </span>
           <p className="mt-3 text-3xl font-extrabold tracking-tight">CheckObra</p>
-          <p className="text-sm font-semibold opacity-80">Gestão inteligente de obras</p>
+          <p className="text-sm font-semibold text-obra-dourado-claro">
+            Gestão inteligente de obras
+          </p>
         </div>
       </header>
 
@@ -114,7 +116,7 @@ function LoginPage() {
           </section>
         ) : sentTo ? (
           <section className="obra-card space-y-4 p-5" aria-live="polite">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-destaque-fundo text-obra-dourado-texto">
               <MailCheck className="h-7 w-7" aria-hidden />
             </span>
             <h1 className="text-2xl font-extrabold">Confira seu e-mail</h1>

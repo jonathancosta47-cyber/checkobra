@@ -114,7 +114,7 @@ export function Trabalhadores() {
                 aria-pressed={fSit === s}
                 onClick={() => setFSit(fSit === s ? "" : s)}
                 className={`min-h-11 rounded-full border px-3 ${
-                  fSit === s ? "border-obra-laranja bg-obra-laranja" : "border-obra-borda"
+                  fSit === s ? "border-obra-acao bg-obra-acao text-white" : "border-obra-borda"
                 }`}
               >
                 {ROTULO_SITUACAO[s]} ({conta[s]})
@@ -217,7 +217,7 @@ export function Trabalhadores() {
                   </span>
                   {t.motivos.length > 0 && (
                     <span
-                      className={`block text-xs font-bold ${t.situacao === "bloqueado" ? "text-obra-nc" : "text-obra-laranja-texto"}`}
+                      className={`block text-xs font-bold ${t.situacao === "bloqueado" ? "text-obra-nc" : "text-obra-alerta"}`}
                     >
                       {t.motivos.join(" · ")}
                     </span>
@@ -363,7 +363,7 @@ function FichaTrabalhador({
         <div className="space-y-4 p-4 pb-16">
           {t && t.motivos.length > 0 && (
             <p
-              className={`rounded-xl p-3 text-sm font-bold ${t.situacao === "bloqueado" ? "bg-obra-nc-fundo text-obra-nc" : "bg-obra-bege text-obra-grafite"}`}
+              className={`rounded-xl p-3 text-sm font-bold ${t.situacao === "bloqueado" ? "bg-obra-nc-fundo text-obra-nc" : "bg-obra-alerta-fundo text-obra-alerta"}`}
             >
               {t.situacao === "bloqueado" ? "Bloqueado: " : "Pendente: "}
               {t.motivos.join(" · ")}

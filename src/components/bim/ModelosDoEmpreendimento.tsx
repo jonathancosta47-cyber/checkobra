@@ -132,7 +132,7 @@ export function ModelosDoEmpreendimento({
           </p>
         ) : grupos.length === 0 ? (
           <div className="obra-card space-y-2 p-6 text-center">
-            <Box className="mx-auto h-10 w-10 text-obra-laranja" aria-hidden />
+            <Box className="mx-auto h-10 w-10 text-obra-dourado-texto" aria-hidden />
             <p className="font-bold text-obra-grafite">Nenhum modelo ainda</p>
             <p className="text-sm text-obra-suave">
               {pode
@@ -251,7 +251,7 @@ function LinhaRevisao({
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-obra-card">
             <div
-              className="h-full bg-obra-laranja"
+              className="h-full bg-obra-destaque-forte"
               style={{ width: `${progressoTotal(prog.fase, prog.fracao)}%` }}
             />
           </div>
@@ -373,7 +373,7 @@ function CartaoModelo({
     <li className="obra-card space-y-3 p-4">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-obra-bege">
-          <Box className="h-6 w-6 text-obra-laranja-texto" aria-hidden />
+          <Box className="h-6 w-6 text-obra-dourado-texto" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase tracking-wide text-obra-suave">

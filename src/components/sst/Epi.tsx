@@ -381,7 +381,7 @@ function FichaEpi({
                         type="button"
                         aria-pressed={tipo === t}
                         onClick={() => setTipo(t)}
-                        className={`min-h-11 rounded-xl border text-sm font-bold ${tipo === t ? "border-obra-laranja bg-obra-laranja" : "border-obra-borda"}`}
+                        className={`min-h-11 rounded-xl border text-sm font-bold ${tipo === t ? "border-obra-acao bg-obra-acao text-white" : "border-obra-borda"}`}
                       >
                         {t === "devolucao" ? "Devolução" : t === "troca" ? "Troca" : "Entrega"}
                       </button>

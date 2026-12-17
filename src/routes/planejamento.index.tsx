@@ -353,7 +353,7 @@ function ListaTarefas({
       {lista.length === 0 ? (
         <div className="obra-card px-6 py-10 text-center">
           <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-obra-bege">
-            <CalendarRange className="h-7 w-7 text-obra-laranja-texto" aria-hidden />
+            <CalendarRange className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
           </span>
           <p className="text-lg font-extrabold text-obra-grafite">
             {dados.tarefas.length
@@ -423,7 +423,7 @@ function ListaTarefas({
                   >
                     <div className="relative h-2.5 overflow-hidden rounded-full bg-obra-bege">
                       <div
-                        className="h-full rounded-full bg-obra-laranja"
+                        className="h-full rounded-full bg-obra-destaque-forte"
                         style={{ width: `${t.executado}%` }}
                       />
                       <div

@@ -50,7 +50,7 @@ const ICONE: Record<EstadoPasso, typeof Check> = {
 };
 const COR: Record<EstadoPasso, string> = {
   feito: "bg-obra-ok text-white",
-  atual: "bg-obra-laranja text-obra-grafite",
+  atual: "bg-obra-acao text-white",
   pendente: "border border-dashed border-obra-borda bg-obra-card text-obra-suave",
   encerrado: "bg-obra-fundo text-obra-suave",
 };

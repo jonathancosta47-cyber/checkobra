@@ -46,8 +46,8 @@ export function ReposicaoSugerida({ ctx }: { ctx: CtxEstoque }) {
   return (
     <details className="obra-card p-3" open={sugestoes.length <= 3}>
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-extrabold text-obra-grafite">
-        <ShoppingCart className="h-5 w-5 text-obra-laranja" aria-hidden /> Reposição sugerida (
-        {sugestoes.length})
+        <ShoppingCart className="h-5 w-5 text-obra-dourado-texto" aria-hidden /> Reposição sugerida
+        ({sugestoes.length})
       </summary>
       <ul className="mt-2 divide-y divide-obra-borda">
         {sugestoes.map(({ l, s, lead }) => (

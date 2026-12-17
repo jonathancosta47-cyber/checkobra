@@ -67,12 +67,12 @@ function Page() {
     );
   return (
     <div className="h-dvh overflow-hidden bg-obra-fundo p-4">
-      <div className="mb-2 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold text-obra-grafite">
+      <div className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border-b-4 border-obra-destaque bg-obra-marca px-4 py-2 text-obra-sobre-verde">
+        <h1 className="text-2xl font-extrabold">
           Gestão à Vista · {d.empreendimento}
           {d.torre ? ` · ${rotuloTorre(d.torre)}` : ""}
         </h1>
-        <span className="text-sm text-obra-suave">
+        <span className="text-sm text-obra-dourado-claro">
           {d.empresa} · atualizado às{" "}
           {new Date(d.geradoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
         </span>

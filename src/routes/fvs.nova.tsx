@@ -183,7 +183,7 @@ function NovaFvs({
           <li
             key={l}
             aria-current={passo === k + 1 ? "step" : undefined}
-            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold ${passo === k + 1 ? "bg-obra-laranja text-obra-grafite" : passo > k + 1 ? "bg-obra-bege text-obra-grafite" : "bg-obra-card text-obra-suave"}`}
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold ${passo === k + 1 ? "bg-obra-acao text-white" : passo > k + 1 ? "bg-obra-bege text-obra-grafite" : "bg-obra-card text-obra-suave"}`}
           >
             {passo > k + 1 ? (
               <Check className="h-4 w-4" aria-hidden />
@@ -202,7 +202,7 @@ function NovaFvs({
       )}
       {tarefa && (
         <div className="obra-card flex items-center gap-3 border-l-4 border-obra-laranja p-3">
-          <CalendarRange className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <CalendarRange className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
           <div className="min-w-0 text-sm">
             <p className="text-xs font-bold text-obra-suave">FVS da tarefa do planejamento</p>
             <p className="truncate font-extrabold text-obra-grafite">{tarefa.nome}</p>
@@ -212,7 +212,7 @@ function NovaFvs({
 
       {chamado && (
         <div className="obra-card flex items-center gap-3 border-l-4 border-obra-laranja p-3">
-          <Headset className="h-5 w-5 shrink-0 text-obra-laranja-texto" aria-hidden />
+          <Headset className="h-5 w-5 shrink-0 text-obra-dourado-texto" aria-hidden />
           <div className="min-w-0 text-sm">
             <p className="text-xs font-bold text-obra-suave">FVS de verificação do reparo</p>
             <p className="truncate font-extrabold text-obra-grafite">{numeroAt(chamado.numero)}</p>

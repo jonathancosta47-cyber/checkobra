@@ -1,5 +1,6 @@
 import { loadCompany } from "./orders";
 import { nextPdfPageEnd, type PdfBlock } from "./pdf-pagination";
+import { MARCA, rgb } from "./cores";
 
 export interface OpcoesPdf {
   obra?: string; // linha "Obra: ..." no rodapé
@@ -88,11 +89,11 @@ export async function gerarPdf(el: HTMLElement, opcoes: OpcoesPdf = {}): Promise
   for (let i = 1; i <= total; i++) {
     pdf.setPage(i);
     const y = pageH - margin - 6;
-    pdf.setDrawColor(139, 111, 78);
+    pdf.setDrawColor(...rgb(MARCA.dourado));
     pdf.setLineWidth(0.3);
     pdf.line(margin, y, pageW - margin, y);
     pdf.setFontSize(8);
-    pdf.setTextColor(30, 30, 30);
+    pdf.setTextColor(...rgb(MARCA.texto));
     if (companyLine) pdf.text(pdf.splitTextToSize(companyLine, imgW - 30)[0], margin, y + 4);
     if (opcoes.obra)
       pdf.text(pdf.splitTextToSize(`Obra: ${opcoes.obra}`, imgW - 30)[0], margin, y + 8);
