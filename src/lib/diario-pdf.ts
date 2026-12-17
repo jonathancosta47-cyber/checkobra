@@ -34,7 +34,7 @@ export interface ContextoPdfRdo {
   nomeLocal: (id: string) => string;
 }
 export interface RdoParaPdf extends DiarioCompleto {
-  fotosData: { data: string; legenda: string }[]; // JPEG em data URL
+  fotosData: { data: string; legenda: string }[]; // JPEG quadrado em data URL (quadradoJpeg)
   estoqueDia?: import("./estoque").LinhaEstoqueDia[]; // do módulo Estoque (automático)
 }
 
@@ -263,15 +263,17 @@ function desenharRdo(d: Desenho, r: RdoParaPdf, ctx: ContextoPdfRdo) {
     d.y += 4;
   }
 
-  // fotos: 2 por linha
+  // fotos: quadradas (já recortadas no centro), 3 por linha, todas do mesmo tamanho
   if (r.fotosData.length) {
     d.titulo("Fotos", `(${r.fotosData.length})`, 70);
-    const w = (L - 6) / 2;
-    const h = w * 0.68;
-    for (let i = 0; i < r.fotosData.length; i += 2) {
+    const porLinha = 3;
+    const vao = 5;
+    const w = (L - vao * (porLinha - 1)) / porLinha;
+    const h = w; // quadrado
+    for (let i = 0; i < r.fotosData.length; i += porLinha) {
       d.garantir(h + 9);
-      for (const [k, f] of r.fotosData.slice(i, i + 2).entries()) {
-        const x = m + k * (w + 6);
+      for (const [k, f] of r.fotosData.slice(i, i + porLinha).entries()) {
+        const x = m + k * (w + vao);
         try {
           pdf.addImage(f.data, "JPEG", x, d.y, w, h, undefined, "FAST");
         } catch {
