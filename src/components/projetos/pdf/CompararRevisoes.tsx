@@ -68,7 +68,9 @@ export function CompararRevisoes({
           >
             <ChevronLeft className="h-5 w-5" aria-hidden />
           </Link>
-          <p className="min-w-0 truncate text-sm font-extrabold">Comparar {a.codigo}</p>
+          <p className="min-w-0 break-words text-sm font-extrabold [overflow-wrap:anywhere]">
+            Comparar {a.codigo}
+          </p>
           <label className="flex items-center gap-1 text-sm">
             <span className="text-obra-dourado-claro">com</span>
             <select

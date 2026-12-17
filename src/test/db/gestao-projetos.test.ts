@@ -289,6 +289,30 @@ describe("revisões e arquivos", () => {
     ).toBe("23505");
   });
 
+  it("o mesmo arquivo (SHA-256) não entra duas vezes no empreendimento", async () => {
+    const h = "ab".repeat(32);
+    const ins = (codigo: string, hash: string) =>
+      q(
+        ENG_A,
+        "insert into proj_revisoes (empreendimento_id, codigo, revisao, arquivo_sha256) values ($1, $2, 'R00', $3)",
+        [emp, codigo, hash],
+      );
+    expect(await resultado(ins("HID-001", h))).toBe("ok");
+    expect(await resultado(ins("HID-002", h))).toBe("23505"); // outro código, mesmo conteúdo
+    expect(await resultado(ins("HID-003", "cd".repeat(32)))).toBe("ok");
+    expect(await resultado(ins("HID-004", "nao-e-hash"))).toBe("23514");
+    // sem impressão digital (envios antigos) não há trava pelo conteúdo
+    expect(
+      await resultado(
+        q(
+          ENG_A,
+          "insert into proj_revisoes (empreendimento_id, codigo, revisao) values ($1, 'HID-005', 'R00'), ($1, 'HID-006', 'R00')",
+          [emp],
+        ),
+      ),
+    ).toBe("ok");
+  });
+
   it("bucket projetos: membro envia na pasta do empreendimento; outra empresa não", async () => {
     const caminho = `${EMPRESA_A}/${emp}/cartao/foto.jpg`;
     const ins = (u: string, nome: string) =>

@@ -6421,6 +6421,7 @@ export type Database = {
         Row: {
           arquivo_nome: string;
           arquivo_path: string | null;
+          arquivo_sha256: string | null;
           codigo: string;
           created_at: string;
           data: string;
@@ -6442,6 +6443,7 @@ export type Database = {
         Insert: {
           arquivo_nome?: string;
           arquivo_path?: string | null;
+          arquivo_sha256?: string | null;
           codigo: string;
           created_at?: string;
           data?: string;
@@ -6462,6 +6464,7 @@ export type Database = {
         Update: {
           arquivo_nome?: string;
           arquivo_path?: string | null;
+          arquivo_sha256?: string | null;
           codigo?: string;
           created_at?: string;
           data?: string;

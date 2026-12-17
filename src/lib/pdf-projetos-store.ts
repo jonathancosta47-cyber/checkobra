@@ -5,7 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { caminhoProjeto } from "./projetos";
 import { ehPdf, limitePdfMb, type MarcacaoBase, type Ponto } from "./pdf-projetos";
-import type { CamposRevisao, RevisaoRow } from "./projetos-store";
+import {
+  conferirAntesDeEnviar,
+  erroDeRevisao,
+  impressaoDigital,
+  type CamposRevisao,
+  type RevisaoRow,
+} from "./projetos-store";
 
 type Tabelas = Database["public"]["Tables"];
 export type MarcacaoRow = Tabelas["proj_pdf_marcacoes"]["Row"];
@@ -160,6 +166,7 @@ export async function enviarPdf(
   arquivo: File,
   enviadoPor: string,
   onProgresso: (fracao: number) => void,
+  hash?: string | null, // impressão digital já calculada ao pôr na lista
 ): Promise<RevisaoRow> {
   if (!ehPdf(arquivo.name, arquivo.type)) throw new Error(`${arquivo.name}: não é um PDF.`);
   if (arquivo.size > LIMITE_PDF_MB * 1024 * 1024)
@@ -174,6 +181,9 @@ export async function enviarPdf(
       `${arquivo.name}: o PDF não abriu (arquivo corrompido ou protegido por senha).`,
     );
   }
+  const arquivo_sha256 = hash === undefined ? await impressaoDigital(arquivo) : hash;
+  // confere no banco agora (outra pessoa pode ter enviado enquanto a lista era montada)
+  await conferirAntesDeEnviar(empreendimentoId, campos, arquivo, arquivo_sha256);
   const caminho = caminhoProjeto(empresaId, empreendimentoId, "documentos", arquivo.name);
   onProgresso(0.01); // conferido e com miniatura: começa a subir
   await enviarTus(caminho, arquivo, (f) => onProgresso(0.01 + f * 0.94));
@@ -197,6 +207,7 @@ export async function enviarPdf(
       tamanho: arquivo.size,
       paginas: mini.paginas,
       miniatura_path,
+      arquivo_sha256,
       enviado_por: enviadoPor,
     })
     .select("*")
@@ -205,11 +216,7 @@ export async function enviarPdf(
     await supabase.storage
       .from(BUCKET)
       .remove([caminho, ...(miniatura_path ? [miniatura_path] : [])]);
-    throw new Error(
-      /duplicate|unique/i.test(error.message)
-        ? `${campos.codigo} ${campos.revisao}: essa revisão já existe.`
-        : error.message,
-    );
+    throw new Error(erroDeRevisao(error.message, campos));
   }
   // já fica no aparelho: abrir logo depois do envio não baixa de novo
   void import("./pdf-cache").then((c) => c.guardarNoAparelho(caminho, arquivo));

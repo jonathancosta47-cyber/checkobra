@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  arquivoRepetido,
   caminhoNuvem,
   calibrar,
   chaveRevisao,
@@ -18,6 +19,7 @@ import {
   listaDoDocumento,
   marcacaoValida,
   medir,
+  mesmaRevisao,
   normalizarRotacao,
   ordenarRevisoes,
   paginasVisiveis,
@@ -340,5 +342,43 @@ describe("carregamento e cache de PDF no aparelho", () => {
     expect(textoCarregamento("baixando", 0)).toBe("Baixando o PDF… 0%");
     expect(textoCarregamento("aparelho", 1)).toBe("Abrindo do aparelho… 100%");
     expect(textoCarregamento("paginas", 0.5)).toBe("Preparando as páginas… 50%");
+  });
+});
+
+describe("arquivos repetidos", () => {
+  const enviado = (
+    nome: string,
+    tamanho: number,
+    hash: string | null,
+    codigo = "ARQ-001",
+    revisao = "R00",
+  ) => ({ codigo, revisao, arquivo_nome: nome, tamanho, arquivo_sha256: hash });
+
+  it("reconhece o mesmo conteúdo, mesmo com outro nome", () => {
+    const lista = [enviado("planta.pdf", 10, "a".repeat(64))];
+    expect(arquivoRepetido({ nome: "outro.pdf", tamanho: 10, hash: "a".repeat(64) }, lista)).toBe(
+      lista[0],
+    );
+    expect(arquivoRepetido({ nome: "planta.pdf", tamanho: 10, hash: "b".repeat(64) }, lista)).toBe(
+      null,
+    );
+  });
+
+  it("sem a impressão digital, compara nome e tamanho", () => {
+    const lista = [enviado("Planta.PDF", 10, null)];
+    expect(arquivoRepetido({ nome: " planta.pdf", tamanho: 10, hash: "a".repeat(64) }, lista)).toBe(
+      lista[0],
+    );
+    expect(arquivoRepetido({ nome: "planta.pdf", tamanho: 11, hash: null }, lista)).toBe(null);
+    expect(arquivoRepetido({ nome: "planta.pdf", tamanho: 10, hash: null }, [])).toBe(null);
+  });
+
+  it("mesma revisão ignora maiúsculas e espaços, como o banco", () => {
+    expect(
+      mesmaRevisao({ codigo: " arq-001", revisao: "r01" }, { codigo: "ARQ-001", revisao: "R01 " }),
+    ).toBe(true);
+    expect(
+      mesmaRevisao({ codigo: "ARQ-001", revisao: "R01" }, { codigo: "ARQ-001", revisao: "R02" }),
+    ).toBe(false);
   });
 });

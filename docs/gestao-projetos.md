@@ -94,6 +94,19 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
   `LIMITE_CACHE_MB` (500) e tira os usados há mais tempo. Sair da conta apaga a cópia
   (`src/lib/pdf-cache.ts`). O envio mostra "Conferindo o PDF…", depois "Enviando… 45% de 20 MB".
 
+- **Arquivo repetido não entra**: ao pôr na lista, o aparelho calcula o SHA-256 de cada PDF
+  (`impressaoDigital`) e recusa o que já foi enviado no empreendimento (mesmo conteúdo, ainda que
+  com outro nome) ou que já está na lista. Envios antigos, sem a impressão, são comparados pelo
+  nome e tamanho. Código + revisão repetidos aparecem em vermelho e travam o envio. Antes de subir,
+  o envio confere de novo no banco; o índice único `proj_revisoes_mesmo_arquivo`
+  (migration `20261227000100`) segura o resto. Também vale para a aba Revisões.
+- **Excluir**: lixeira em cada cartão da aba Documentos (só a revisão vigente ou o documento
+  inteiro), "Selecionar" para excluir vários de uma vez, e "Excluir" na barra do visualizador.
+  Sempre com confirmação; apaga registro, arquivo, miniatura e a cópia no aparelho. As marcações
+  vão junto; os apontamentos ficam, sem o vínculo com o PDF.
+- Títulos, códigos e nomes de arquivo longos quebram linha (cartões, envio, visualizador) em vez
+  de serem cortados com reticências.
+
 Pendente / depois:
 
 - **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.
