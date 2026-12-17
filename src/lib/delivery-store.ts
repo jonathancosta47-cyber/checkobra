@@ -58,18 +58,31 @@ export async function removeDelivery(id: string) {
   if (error) throw error;
 }
 
+// Exclui várias vistorias; devolve quantas o banco apagou (as sem permissão ficam).
+export async function removeDeliveries(ids: string[]) {
+  if (!ids.length) return 0;
+  const { data, error } = await supabase
+    .from("delivery_inspections")
+    .delete()
+    .in("id", ids)
+    .select("id");
+  if (error) throw error;
+  return data?.length ?? 0;
+}
+
 // Vistorias de um empreendimento com a unidade (local) de cada uma — usado no painel visual.
 export async function listarVistoriasComLocal(
   empreendimentoId: string,
-): Promise<{ delivery: Delivery; localId: string | null }[]> {
+): Promise<{ delivery: Delivery; localId: string | null; donoId: string | null }[]> {
   const { data, error } = await supabase
     .from("delivery_inspections")
-    .select("data, local_id")
+    .select("data, local_id, owner_id")
     .eq("empreendimento_id", empreendimentoId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row) => ({
     delivery: row.data as unknown as Delivery,
     localId: row.local_id,
+    donoId: row.owner_id,
   }));
 }

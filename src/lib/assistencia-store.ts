@@ -208,6 +208,22 @@ export async function apagarChamado(id: string, fotos: { caminho: string }[]) {
   if (fotos.length) await supabase.storage.from(BUCKET_FOTOS).remove(fotos.map((f) => f.caminho));
 }
 
+// Exclui vários chamados (fotos e histórico vão junto). Devolve quantos o banco apagou.
+export async function apagarChamados(ids: string[]) {
+  if (!ids.length) return 0;
+  const fotos = await supabase.from("at_fotos").select("chamado_id, caminho").in("chamado_id", ids);
+  falhou(fotos.error);
+  const { data, error } = await supabase.from("at_chamados").delete().in("id", ids).select("id");
+  falhou(error);
+  // só as fotos dos chamados que o banco de fato apagou
+  const apagados = new Set((data ?? []).map((d) => d.id));
+  const caminhos = (fotos.data ?? [])
+    .filter((f) => apagados.has(f.chamado_id))
+    .map((f) => f.caminho);
+  if (caminhos.length) await supabase.storage.from(BUCKET_FOTOS).remove(caminhos);
+  return data?.length ?? 0;
+}
+
 // ───────────── pessoas (responsável) ─────────────
 
 export interface Pessoa {

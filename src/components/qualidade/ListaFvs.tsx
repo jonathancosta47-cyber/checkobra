@@ -1,10 +1,13 @@
 // Lista de FVS do empreendimento (filtros por NC, status, obra, modelo e atividade). Usada em /qualidade.
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { listarInspecoes, listarModelos } from "@/lib/fvs-store";
+import { excluirInspecao, listarInspecoes, listarModelos } from "@/lib/fvs-store";
+import { usePerfil } from "@/components/PerfilContext";
+import { BarraSelecao, BotaoSelecionar, ConfirmarExclusao } from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import { atividadePrincipal, modeloCobre } from "@/lib/fvs-planejamento";
 import { agruparPorSequencia, rotuloAtividade } from "@/lib/sequenciamento";
-import { numeroFvs, type InspecaoResumo } from "@/lib/fvs-db";
+import { gerencia, numeroFvs, podeExcluir, type InspecaoResumo } from "@/lib/fvs-db";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import {
   filtrarFvs,
@@ -35,6 +38,10 @@ export function ListaFvs({
   atividade?: string | undefined;
   embutido?: boolean;
 }) {
+  const perfil = usePerfil();
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
+  const [mensagem, setMensagem] = useState("");
   const [list, setList] = useState<InspecaoResumo[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -66,6 +73,19 @@ export function ListaFvs({
   const lista = filtrarFvs(list, { q, nc, status, modelo }).filter(
     (i) => !atividade || !modelosDaAtividade || modelosDaAtividade.has(i.modelo),
   );
+  // admin/engenheiro, ou o próprio inspetor enquanto está em andamento (regra do banco)
+  const pode = (i: InspecaoResumo) => podeExcluir(perfil, i);
+  const selecionaveis = lista.filter(pode).map((i) => i.id);
+  const recarregar = () =>
+    listarInspecoes(emp.id)
+      .then(setList)
+      .catch(() => setErro("Não foi possível carregar as FVS."));
+  // uma por vez: a regra do Storage confere a FVS antes de apagar as fotos
+  const excluirVarias = async (ids: string[]) => {
+    let n = 0;
+    for (const id of ids) if (await excluirInspecao(id).catch(() => false)) n++;
+    return n;
+  };
 
   return (
     <>
@@ -142,9 +162,27 @@ export function ListaFvs({
               onChange={setVisao}
             />
           </div>
-          <p className="mb-3 mt-3 text-sm font-bold text-obra-suave">
-            {lista.length} de {list.length} fichas
-          </p>
+          <div className="mb-3 mt-3 flex flex-wrap items-center gap-2">
+            <p className="flex-1 text-sm font-bold text-obra-suave">
+              {lista.length} de {list.length} fichas
+            </p>
+            {selecionaveis.length > 0 && <BotaoSelecionar selecao={selecao} />}
+          </div>
+          <BarraSelecao
+            selecao={selecao}
+            selecionaveis={selecionaveis}
+            onExcluir={() => setExcluir([...selecao.ids])}
+            aviso={
+              gerencia(perfil.papel)
+                ? undefined
+                : "Você só pode excluir as suas FVS que ainda estão em andamento."
+            }
+          />
+          {mensagem && (
+            <p role="status" className="obra-aviso my-3">
+              {mensagem}
+            </p>
+          )}
           {lista.length === 0 ? (
             <Vazio
               modulo="fvs"
@@ -181,6 +219,9 @@ export function ListaFvs({
                           )
                         }
                         progresso={progressoFvs(i)}
+                        selecao={selecao}
+                        podeExcluir={pode(i)}
+                        onExcluir={() => setExcluir([i.id])}
                       />
                     ))}
                   </ul>
@@ -232,11 +273,29 @@ export function ListaFvs({
                     )
                   }
                   progresso={progressoFvs(i)}
+                  selecao={selecao}
+                  podeExcluir={pode(i)}
+                  onExcluir={() => setExcluir([i.id])}
                 />
               ))}
             </ul>
           )}
         </>
+      )}
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={excluir.length === 1 ? "Excluir esta FVS?" : `Excluir ${excluir.length} FVS?`}
+          texto="Itens, fotos, assinaturas e o PDF salvo são apagados junto."
+          quantidade={excluir.length}
+          excluir={() => excluirVarias(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setMensagem(m);
+            selecao.sair();
+            void recarregar();
+          }}
+        />
       )}
     </>
   );

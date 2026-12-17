@@ -48,17 +48,6 @@ export async function listarDiarios(empreendimentoId: string, de: string, ate: s
   falhou(error);
   return data ?? [];
 }
-export async function ultimosDiarios(empreendimentoId: string, n = 8) {
-  const { data, error } = await supabase
-    .from("rdo_diarios")
-    .select("id, data, numero, status, clima")
-    .eq("empreendimento_id", empreendimentoId)
-    .order("data", { ascending: false })
-    .limit(n);
-  falhou(error);
-  return data ?? [];
-}
-
 async function filhos(diarioId: string) {
   const [ef, eq, at, oc, ma, fo, as] = await Promise.all([
     supabase.from("rdo_efetivo").select("*").eq("diario_id", diarioId),
@@ -149,6 +138,23 @@ export async function apagarDiario(id: string, fotos: { caminho: string }[]) {
   const { error } = await supabase.from("rdo_diarios").delete().eq("id", id);
   falhou(error);
   if (fotos.length) await supabase.storage.from(BUCKET).remove(fotos.map((f) => f.caminho));
+}
+
+// Exclui vários RDOs (as filhas vão junto pelo banco) e as fotos do Storage. Devolve quantos o
+// banco apagou (os sem permissão ficam).
+export async function apagarDiarios(ids: string[]) {
+  if (!ids.length) return 0;
+  const fotos = await supabase.from("rdo_fotos").select("diario_id, caminho").in("diario_id", ids);
+  falhou(fotos.error);
+  const { data, error } = await supabase.from("rdo_diarios").delete().in("id", ids).select("id");
+  falhou(error);
+  // só as fotos dos RDOs que o banco de fato apagou
+  const apagados = new Set((data ?? []).map((d) => d.id));
+  const caminhos = (fotos.data ?? [])
+    .filter((f) => apagados.has(f.diario_id))
+    .map((f) => f.caminho);
+  if (caminhos.length) await supabase.storage.from(BUCKET).remove(caminhos);
+  return data?.length ?? 0;
 }
 
 export async function fecharDiario(id: string) {
