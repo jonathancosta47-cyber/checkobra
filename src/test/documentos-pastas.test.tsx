@@ -1,7 +1,7 @@
 // Aba Documentos de Projetos: pastas por disciplina, arrastar documento entre pastas, PDFs soltos
 // numa pasta e "Mover" (celular). As consultas ao banco são simuladas.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { PerfilValor } from "@/components/PerfilContext";
 import { TIPO_ARRASTO_DOCS } from "@/lib/projetos";
@@ -163,6 +163,88 @@ describe("pastas na aba Documentos", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: /Arquitetura/ }),
     );
     await waitFor(() => expect(mover).toHaveBeenCalledWith(expect.any(Array), ARQ));
+  });
+
+  describe("selecionar vários de uma vez", () => {
+    const EST = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a23";
+    const HID = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a24";
+    beforeEach(() => {
+      revs = [
+        ...revs,
+        { ...rev(EST, "R00", "2026-12-05"), codigo: "EST-001", titulo: "" },
+        { ...rev(HID, "R00", "2026-12-06"), codigo: "HID-001", titulo: "" },
+      ];
+    });
+    const cartao = (codigo: string) =>
+      screen.getByRole("button", { name: new RegExp(`Selecionar ${codigo}`) });
+
+    it("Shift + clique marca o intervalo; Ctrl+A marca todos", async () => {
+      abrir();
+      fireEvent.click(await screen.findByRole("button", { name: "Selecionar" }));
+      fireEvent.click(cartao("ARQ-001"));
+      fireEvent.click(cartao("HID-001"), { shiftKey: true });
+      expect(screen.getByText("3 selecionados")).toBeInTheDocument();
+      expect(cartao("EST-001")).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Limpar" }));
+      fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+      expect(screen.getByText("3 selecionados")).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByText("3 selecionados")).toBeNull();
+    });
+
+    it("toque longo no celular abre a seleção com o documento marcado", async () => {
+      abrir();
+      const li = (await screen.findByText("EST-001")).closest("li")!;
+      vi.useFakeTimers();
+      try {
+        fireEvent.pointerDown(li, { clientX: 5, clientY: 5 });
+        act(() => {
+          vi.advanceTimersByTime(600);
+        });
+        fireEvent.pointerUp(li);
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(screen.getByText("1 selecionado")).toBeInTheDocument();
+      expect(cartao("EST-001")).toHaveAttribute("aria-pressed", "true");
+      // o clique que vem do mesmo toque não desmarca
+      fireEvent.click(cartao("EST-001"));
+      expect(cartao("EST-001")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("laço do mouse num espaço vazio marca os cartões que ele toca", async () => {
+      const { container } = abrir();
+      await screen.findByText("HID-001");
+      const caixa = (el: Element, top: number) =>
+        vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
+          left: 0,
+          top,
+          right: 100,
+          bottom: top + 50,
+          width: 100,
+          height: 50,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        } as DOMRect);
+      const itens = [...container.querySelectorAll("[data-doc-id]")];
+      itens.forEach((el, i) => caixa(el, i * 100)); // ARQ 0-50, EST 100-150, HID 200-250
+      const ev = (tipo: string, x: number, y: number) => {
+        const e = new MouseEvent(tipo, { bubbles: true, clientX: x, clientY: y, button: 0 });
+        Object.defineProperty(e, "pointerType", { value: "mouse" });
+        return e;
+      };
+      const area = screen.getByRole("region", { name: "Pasta Sem disciplina" });
+      act(() => {
+        area.dispatchEvent(ev("pointerdown", 150, 20));
+        window.dispatchEvent(ev("pointermove", 50, 120));
+        window.dispatchEvent(ev("pointerup", 50, 120));
+      });
+      expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+      expect(cartao("ARQ-001")).toHaveAttribute("aria-pressed", "true");
+      expect(cartao("EST-001")).toHaveAttribute("aria-pressed", "true");
+      expect(cartao("HID-001")).toHaveAttribute("aria-pressed", "false");
+    });
   });
 
   it("quem não gerencia não arrasta nem move", async () => {

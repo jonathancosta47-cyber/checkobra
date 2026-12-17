@@ -115,6 +115,9 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
   "Mover" do cartão e o "Mover" da seleção abrem a lista de pastas, com "Criar e mover".
   Vários de uma vez: em "Selecionar", "Marcar pasta" marca todos de uma pasta; arrastar um
   cartão marcado leva todos os marcados (selo "N documentos"), ou "Mover para pasta".
+  Seleção em bloco: laço do mouse num espaço vazio entre os cartões (com Shift/Ctrl soma),
+  Shift + clique (intervalo), Ctrl+A (todos os visíveis), Esc (sai); no celular, segurar o dedo
+  num cartão abre a seleção com ele marcado.
 
 Pendente / depois:
 
