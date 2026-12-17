@@ -37,6 +37,7 @@ export default function TelaAnexoPdf({ id }: { id: string }) {
       <VisualizadorPdf
         key={dados.anexo.id}
         url={dados.url}
+        chaveEscala={`anexo:${dados.anexo.id}`}
         titulo={dados.anexo.nome}
         subtitulo="Anexo do cartão · só leitura"
         voltar={

@@ -79,10 +79,15 @@ não muda). Nenhuma biblioteca GPL/AGPL ou paga.
 - Regras puras em `src/lib/pdf-projetos.ts` (testes em `src/test/pdf-projetos.test.ts`);
   RLS em `src/test/db/projetos-pdf.test.ts`. Migration `20261226000100_proj_pdf.sql`.
 
+- **Medir** (régua na barra verde, também no celular): escala da prancha (1:50) ou calibrada
+  arrastando sobre uma cota conhecida e digitando o comprimento real; depois, arrastar entre dois
+  pontos mostra a distância (m ou cm). A escala fica guardada no aparelho por documento
+  (`localStorage`); as medidas não são gravadas. Medida aproximada, tirada do desenho: o aviso na
+  tela pede para conferir com as cotas do projeto. A escala vale para o documento inteiro (pranchas
+  com escalas diferentes por página precisam ser recalibradas).
+
 Pendente / depois:
 
-- **Medir** (calibrar a escala com uma cota e medir distâncias): as regras puras estão prontas
-  (`calibrar`, `medir`, `escalaDaPrancha`), falta a ferramenta na tela.
 - **Papel de projetista**: o app ainda não tem esse papel; hoje enviam e marcam admin e engenheiro.
 - Revisões enviadas antes (pela aba Revisões) não têm miniatura nem número de páginas: aparecem
   com o ícone até serem reenviadas.

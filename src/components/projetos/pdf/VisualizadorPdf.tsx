@@ -1,6 +1,8 @@
-// Visualizador de PDF: barra verde (página, zoom, ajustar, girar, busca, miniaturas, tela cheia,
-// baixar), ferramentas de marcação (nuvem, retângulo, seta, texto e caneta; ativa em dourado) e a
-// coluna de páginas. As marcações chegam e saem por props (a tela grava no banco).
+// Visualizador de PDF: barra verde (página, zoom, ajustar, girar, medir, busca, miniaturas, tela
+// cheia, baixar), ferramentas de marcação (nuvem, retângulo, seta, texto e caneta; ativa em
+// dourado) e a coluna de páginas. As marcações chegam e saem por props (a tela grava no banco).
+// Medir: escala da prancha (1:50) ou calibrada numa cota conhecida, guardada no aparelho por
+// documento; as medidas não são gravadas.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -13,6 +15,7 @@ import {
   MousePointer2,
   PanelLeft,
   PenLine,
+  Ruler,
   RotateCw,
   Search,
   Square,
@@ -23,9 +26,17 @@ import {
 } from "lucide-react";
 import { semAcento } from "@/lib/projetos";
 import {
+  calibrar,
+  escalaDaPrancha,
+  formatarMetros,
+  lerEscala,
+  lerMetros,
   proximoZoom,
   zoomParaCaber,
+  type EscalaPdf,
+  type Ferramenta,
   type MarcacaoBase,
+  type Medida,
   type Ponto,
   type TipoMarcacao,
 } from "@/lib/pdf-projetos";
@@ -79,6 +90,7 @@ export function VisualizadorPdf({
   lateral,
   controle,
   paginaInicial,
+  chaveEscala,
 }: {
   url: string;
   titulo: string;
@@ -102,6 +114,7 @@ export function VisualizadorPdf({
   lateral?: ReactNode;
   controle?: React.MutableRefObject<ControleVisualizador | null>;
   paginaInicial?: { pagina: number; ponto?: Ponto } | null;
+  chaveEscala?: string; // onde guardar a escala no aparelho (id da revisão/anexo)
 }) {
   const estado = usePdf(url);
   const celular = useCelular();
@@ -114,7 +127,7 @@ export function VisualizadorPdf({
   const [paginaDigitada, setPaginaDigitada] = useState("");
   const [miniaturas, setMiniaturas] = useState(false);
   const [cheia, setCheia] = useState(false);
-  const [ferramenta, setFerramenta] = useState<TipoMarcacao | null>(null);
+  const [ferramenta, setFerramenta] = useState<Ferramenta | null>(null);
   const [cor, setCor] = useState(cores[0] ?? "#702B32");
   const [textoPendente, setTextoPendente] = useState<{ pagina: number; ponto: Ponto } | null>(null);
   const [textoNovo, setTextoNovo] = useState("");
@@ -244,8 +257,53 @@ export function VisualizadorPdf({
   }, [busca]);
   const destaqueAtual = busca?.hits[busca.i] ?? null;
 
+  // ───── medir ─────
+  const chaveLocal = `checkobra:escala-pdf:${chaveEscala ?? url}`;
+  const [medirAberto, setMedirAberto] = useState(false);
+  const [escala, setEscala] = useState<EscalaPdf | null>(null);
+  useEffect(() => {
+    try {
+      setEscala(lerEscala(localStorage.getItem(chaveLocal)));
+    } catch {
+      setEscala(null);
+    }
+  }, [chaveLocal]);
+  const guardarEscala = (e: EscalaPdf | null) => {
+    setEscala(e);
+    try {
+      if (e) localStorage.setItem(chaveLocal, JSON.stringify(e));
+      else localStorage.removeItem(chaveLocal);
+    } catch {
+      /* aparelho sem armazenamento: vale só nesta visita */
+    }
+  };
+  const [medidas, setMedidas] = useState<Medida[]>([]);
+  const [textoEscala, setTextoEscala] = useState("");
+  const [cota, setCota] = useState<{ a: Ponto; b: Ponto } | null>(null);
+  const [cotaTexto, setCotaTexto] = useState("");
+  const [avisoMedir, setAvisoMedir] = useState("");
+  const medidasPorPagina = useMemo(() => {
+    const m = new Map<number, Medida[]>();
+    for (const x of medidas) m.set(x.pagina, [...(m.get(x.pagina) ?? []), x]);
+    return m;
+  }, [medidas]);
+  const ferramentaCamada: Ferramenta | null =
+    ferramenta === "medir" || ferramenta === "calibrar" ? ferramenta : marca ? ferramenta : null;
+
   const desenhado = useCallback(
-    (pagina: number, tipo: TipoMarcacao, pontos: Ponto[]) => {
+    (pagina: number, tipo: Ferramenta, pontos: Ponto[]) => {
+      if (tipo === "medir" || tipo === "calibrar") {
+        const [a, b] = [pontos[0], pontos.at(-1)];
+        if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return;
+        if (tipo === "medir")
+          setMedidas((xs) => [...xs, { id: `${Date.now()}-${xs.length}`, pagina, a, b }]);
+        else {
+          setCota({ a, b });
+          setCotaTexto("");
+          setFerramenta(null);
+        }
+        return;
+      }
       if (tipo === "texto") {
         setTextoPendente({ pagina, ponto: pontos[0]! });
         setTextoNovo("");
@@ -272,20 +330,23 @@ export function VisualizadorPdf({
         numeros={numeros}
         selecionada={selecionada}
         onSelecionar={(id) => onSelecionar?.(id)}
-        ferramenta={marca ? ferramenta : null}
+        ferramenta={ferramentaCamada}
         cor={cor}
         onDesenhado={(tipo, pontos) => desenhado(n, tipo, pontos)}
         destaques={destaquesPorPagina.get(n) ?? []}
         destaqueAtual={destaqueAtual}
+        medidas={medidasPorPagina.get(n) ?? []}
+        metrosPorPonto={escala?.metrosPorPonto ?? null}
       />
     ),
     [
+      ferramentaCamada,
+      medidasPorPagina,
+      escala,
       porPagina,
       numeros,
       selecionada,
       onSelecionar,
-      marca,
-      ferramenta,
       cor,
       desenhado,
       destaquesPorPagina,
@@ -398,6 +459,22 @@ export function VisualizadorPdf({
         </button>
         <button
           type="button"
+          className={`${botao} ${medirAberto ? "bg-obra-destaque text-obra-verde hover:bg-obra-destaque" : ""}`}
+          aria-pressed={medirAberto}
+          aria-label="Medir"
+          title="Medir"
+          onClick={() => {
+            const abrir = !medirAberto;
+            setMedirAberto(abrir);
+            setFerramenta(abrir && escala ? "medir" : null);
+            setCota(null);
+            setAvisoMedir("");
+          }}
+        >
+          <Ruler className="h-5 w-5" aria-hidden />
+        </button>
+        <button
+          type="button"
           className={botao}
           aria-pressed={buscaAberta}
           aria-label="Buscar texto"
@@ -483,6 +560,143 @@ export function VisualizadorPdf({
               {ferramenta === "texto" ? "Toque onde o texto vai ficar" : "Arraste sobre a página"}
             </span>
           )}
+        </div>
+      )}
+
+      {medirAberto && (
+        <div className="shrink-0 space-y-2 border-b border-obra-borda bg-obra-fundo px-2 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-obra-texto">
+              Escala:{" "}
+              {escala ? (
+                <span className="text-obra-acao">{escala.origem}</span>
+              ) : (
+                <span className="text-obra-alerta">não definida</span>
+              )}
+            </span>
+            <form
+              className="flex items-center gap-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const n = escalaDaPrancha(`1:${textoEscala}`);
+                if (!n) {
+                  setAvisoMedir("Digite só o número da escala, por exemplo 50 para 1:50.");
+                  return;
+                }
+                guardarEscala({ metrosPorPonto: n, origem: `1:${textoEscala.trim()}` });
+                setTextoEscala("");
+                setAvisoMedir("");
+                setFerramenta("medir");
+              }}
+            >
+              <label htmlFor="escala-prancha" className="text-obra-texto-suave">
+                Prancha 1:
+              </label>
+              <input
+                id="escala-prancha"
+                inputMode="decimal"
+                className="obra-input min-h-10 w-20 px-2 text-sm"
+                placeholder="50"
+                value={textoEscala}
+                onChange={(e) => setTextoEscala(e.target.value)}
+              />
+              <button type="submit" className="obra-btn-claro min-h-10 px-3 text-sm">
+                Usar
+              </button>
+            </form>
+            <button
+              type="button"
+              className={`obra-btn-claro min-h-10 px-3 text-sm ${ferramenta === "calibrar" ? "ring-2 ring-obra-destaque" : ""}`}
+              aria-pressed={ferramenta === "calibrar"}
+              onClick={() => {
+                setCota(null);
+                setFerramenta("calibrar");
+              }}
+            >
+              Calibrar com uma cota
+            </button>
+            <button
+              type="button"
+              className={`obra-btn-claro min-h-10 px-3 text-sm ${ferramenta === "medir" ? "ring-2 ring-obra-destaque" : ""}`}
+              aria-pressed={ferramenta === "medir"}
+              disabled={!escala}
+              onClick={() => setFerramenta((f) => (f === "medir" ? null : "medir"))}
+            >
+              Medir
+            </button>
+            {medidas.length > 0 && (
+              <button
+                type="button"
+                className="obra-btn-claro min-h-10 px-3 text-sm"
+                onClick={() => setMedidas([])}
+              >
+                Limpar medidas ({medidas.length})
+              </button>
+            )}
+            {escala && (
+              <button
+                type="button"
+                className="min-h-10 px-2 text-xs font-bold text-obra-acao underline"
+                onClick={() => {
+                  guardarEscala(null);
+                  setFerramenta(null);
+                }}
+              >
+                Apagar escala
+              </button>
+            )}
+          </div>
+          {cota && (
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const metros = lerMetros(cotaTexto);
+                const f = metros ? calibrar(cota.a, cota.b, metros) : null;
+                if (!f || !metros) {
+                  setAvisoMedir("Digite o comprimento real da cota em metros, por exemplo 5,20.");
+                  return;
+                }
+                guardarEscala({ metrosPorPonto: f, origem: `cota de ${formatarMetros(metros)}` });
+                setCota(null);
+                setAvisoMedir("");
+                setFerramenta("medir");
+              }}
+            >
+              <label htmlFor="cota-real" className="font-bold text-obra-texto">
+                Comprimento real da cota (m)
+              </label>
+              <input
+                id="cota-real"
+                inputMode="decimal"
+                className="obra-input min-h-10 w-28 px-2 text-sm"
+                placeholder="5,20"
+                value={cotaTexto}
+                onChange={(e) => setCotaTexto(e.target.value)}
+                autoFocus
+              />
+              <button type="submit" className="obra-btn min-h-10 px-4 text-sm">
+                Calibrar
+              </button>
+              <button
+                type="button"
+                className="obra-btn-claro min-h-10 px-3 text-sm"
+                onClick={() => setCota(null)}
+              >
+                Cancelar
+              </button>
+            </form>
+          )}
+          <p className="text-xs text-obra-texto-suave" aria-live="polite">
+            {avisoMedir ||
+              (ferramenta === "calibrar"
+                ? "Arraste sobre uma cota cujo valor você conhece (de uma ponta à outra)."
+                : ferramenta === "medir"
+                  ? "Arraste entre dois pontos para medir. Feche o Medir para voltar a rolar com o dedo."
+                  : "")}{" "}
+            Medida aproximada, tirada do desenho: confira sempre com as cotas do projeto. A escala
+            fica guardada neste aparelho para este documento.
+          </p>
         </div>
       )}
 
@@ -633,7 +847,7 @@ export function VisualizadorPdf({
               zoom={zoom}
               rotacao={rotacao}
               onZoom={setZoom}
-              pinca={!ferramenta || !marca}
+              pinca={!ferramentaCamada}
               onPaginaAtual={setAtual}
               camada={camada}
               className="absolute inset-0"
