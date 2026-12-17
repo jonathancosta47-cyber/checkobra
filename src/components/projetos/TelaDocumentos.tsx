@@ -53,6 +53,7 @@ import {
   type RevisaoRow,
 } from "@/lib/projetos-store";
 import { ExcluirDocumentos, type OpcaoExclusao } from "./ExcluirDocumentos";
+import { intervaloSelecao, retanguloDoLaco, retangulosCruzam, type Retangulo } from "@/lib/selecao";
 import { MoverParaPasta } from "./MoverParaPasta";
 import {
   enviarPdf,
@@ -147,16 +148,25 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
       opcoes,
     });
   };
-  const alternar = (id: string) =>
+  // seleção em bloco: âncora do Shift + clique, laço do mouse e toque longo no celular
+  const ancora = useRef<string | null>(null);
+  const areaPastas = useRef<HTMLDivElement>(null);
+  const [laco, setLaco] = useState<Retangulo | null>(null);
+  const toque = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const pularClique = useRef(false);
+  const alternar = (id: string) => {
+    ancora.current = id;
     setSelecionados((s) => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id);
       else n.add(id);
       return n;
     });
+  };
   const sairDaSelecao = () => {
     setSelecionando(false);
     setSelecionados(new Set());
+    ancora.current = null;
   };
 
   // Cada disciplina é uma pasta. Sem busca/filtro, as pastas vazias aparecem (para receber
@@ -259,6 +269,63 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
 
   const visiveis = grupos.flatMap((g) => g.docs.map((d) => d.vigente.id));
   const todosMarcados = visiveis.length > 0 && visiveis.every((id) => selecionados.has(id));
+
+  // Shift + clique: marca do último marcado até este (na ordem da tela)
+  const clicarNoCartao = (e: React.MouseEvent, id: string) => {
+    if (e.shiftKey && ancora.current) {
+      const faixa = intervaloSelecao(visiveis, ancora.current, id);
+      setSelecionados((s) => new Set([...s, ...faixa]));
+      ancora.current = id;
+    } else alternar(id);
+  };
+  // Ctrl+A (⌘+A) no modo seleção: todos os visíveis
+  const visiveisRef = useRef(visiveis);
+  visiveisRef.current = visiveis;
+  useEffect(() => {
+    if (!selecionando) return;
+    const tecla = (e: KeyboardEvent) => {
+      const alvoTecla = e.target;
+      if (
+        alvoTecla instanceof Element &&
+        alvoTecla.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setSelecionados(new Set(visiveisRef.current));
+      }
+      if (e.key === "Escape") sairDaSelecao();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [selecionando]);
+  // laço: arrastar o mouse num espaço vazio entre as pastas marca os cartões que o retângulo toca
+  const iniciarLaco = (e: React.PointerEvent) => {
+    if (!pode || e.pointerType !== "mouse" || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("li, button, a, input, select, textarea, label")) return;
+    e.preventDefault();
+    const base = e.shiftKey || e.ctrlKey || e.metaKey ? new Set(selecionados) : new Set<string>();
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const mover = (ev: PointerEvent) => {
+      const r = retanguloDoLaco(x0, y0, ev.clientX, ev.clientY);
+      if (r.right - r.left < 6 && r.bottom - r.top < 6) return; // só um clique
+      setLaco(r);
+      const ids = [...(areaPastas.current?.querySelectorAll<HTMLElement>("[data-doc-id]") ?? [])]
+        .filter((el) => retangulosCruzam(r, el.getBoundingClientRect()))
+        .map((el) => el.dataset["docId"]!);
+      setSelecionando(true);
+      setSelecionados(new Set([...base, ...ids]));
+      if (ids.length) ancora.current = ids[ids.length - 1]!;
+    };
+    const soltar = () => {
+      setLaco(null);
+      window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerup", soltar);
+    };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  };
 
   return (
     <div className="relative z-10 space-y-3">
@@ -391,6 +458,10 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
             >
               Cancelar
             </button>
+            <p className="hidden w-full px-1 text-xs text-obra-texto-suave md:block">
+              Shift + clique marca um intervalo · Ctrl+A marca todos · arraste o mouse num espaço
+              vazio para marcar em bloco · Esc sai da seleção
+            </p>
           </div>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
@@ -426,7 +497,12 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
           <p className="hidden text-xs text-obra-texto-suave md:block">
             {selecionando
               ? "Arraste um dos documentos marcados para uma pasta: todos os marcados vão juntos."
-              : "Arraste um documento para outra pasta para mudar a disciplina, ou arraste PDFs do computador para dentro de uma pasta para enviar. Para mover vários, use “Selecionar”."}
+              : "Arraste um documento para outra pasta para mudar a disciplina, ou arraste PDFs do computador para dentro de uma pasta para enviar. Para marcar vários de uma vez, arraste o mouse num espaço vazio entre os documentos."}
+          </p>
+        )}
+        {pode && !!revs?.length && !selecionando && (
+          <p className="text-xs text-obra-texto-suave md:hidden">
+            Segure o dedo num documento para selecionar vários.
           </p>
         )}
       </div>
@@ -475,247 +551,303 @@ export function TelaDocumentos({ emp }: { emp: Empreendimento }) {
           Nada encontrado com esses filtros.
         </p>
       )}
-      {grupos.map((g) => {
-        const chave = g.disciplina?.id ?? "sem";
-        const nomePasta = g.disciplina?.nome ?? "Sem disciplina";
-        const cor = g.disciplina?.cor ?? "var(--obra-neutro)";
-        const fechada = fechadas.has(chave);
-        return (
-          <section
-            key={chave}
-            aria-label={`Pasta ${nomePasta}`}
-            className={`space-y-2 rounded-2xl p-1 transition ${
-              alvo === chave ? "bg-obra-destaque-fundo ring-4 ring-obra-acao" : ""
-            }`}
-            onDragOver={(e) => {
-              if (!aceitaArrasto(e)) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = e.dataTransfer.types.includes(TIPO_ARRASTO_DOCS)
-                ? "move"
-                : "copy";
-              if (alvo !== chave) setAlvo(chave);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAlvo(null);
-            }}
-            onDrop={(e) => soltarNaPasta(e, g.disciplina?.id ?? null, nomePasta)}
-          >
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left font-extrabold text-obra-texto hover:bg-obra-fundo"
-                aria-expanded={!fechada}
-                onClick={() =>
-                  setFechadas((s) => {
-                    const n = new Set(s);
-                    if (n.has(chave)) n.delete(chave);
-                    else n.add(chave);
-                    return n;
-                  })
-                }
-              >
-                {fechada ? (
-                  <ChevronRight className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
-                ) : (
-                  <ChevronDown className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
-                )}
-                {fechada ? (
-                  <Folder className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
-                ) : (
-                  <FolderOpen className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
-                )}
-                <span className="min-w-0 break-words">{nomePasta}</span>
-                <span className="text-sm font-semibold text-obra-texto-suave">
-                  ({g.docs.length})
-                </span>
-                {alvo === chave && (
-                  <span className="ml-auto text-sm font-bold text-obra-acao">Solte aqui</span>
-                )}
-              </button>
-              {selecionando &&
-                g.docs.length > 0 &&
-                (() => {
-                  const ids = g.docs.map((d) => d.vigente.id);
-                  const tudo = ids.every((id) => selecionados.has(id));
-                  return (
-                    <button
-                      type="button"
-                      className="obra-btn-claro min-h-11 shrink-0 px-3 text-sm"
-                      aria-label={`${tudo ? "Desmarcar" : "Marcar"} todos de ${nomePasta}`}
-                      onClick={() =>
-                        setSelecionados((s) => {
-                          const n = new Set(s);
-                          for (const id of ids) {
-                            if (tudo) n.delete(id);
-                            else n.add(id);
-                          }
-                          return n;
-                        })
-                      }
-                    >
-                      {tudo ? (
-                        <Square className="h-4 w-4" aria-hidden />
-                      ) : (
-                        <CheckSquare className="h-4 w-4" aria-hidden />
-                      )}
-                      {tudo ? "Desmarcar pasta" : "Marcar pasta"}
-                    </button>
-                  );
-                })()}
-            </div>
-            {!fechada && !g.docs.length && (
-              <p className="rounded-2xl border-2 border-dashed border-obra-borda p-4 text-center text-sm text-obra-texto-suave">
-                {pode
-                  ? "Pasta vazia. Arraste documentos ou PDFs para cá, ou use “Mover” no documento."
-                  : "Pasta vazia."}
-              </p>
-            )}
-            {!fechada && g.docs.length > 0 && (
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {g.docs.map((d) => {
-                  const marcado = selecionados.has(d.vigente.id);
-                  const conteudo = (
-                    <>
-                      <div className="flex h-36 items-center justify-center overflow-hidden border-b border-obra-borda bg-obra-coluna">
-                        {d.vigente.miniatura_path && miniaturas[d.vigente.miniatura_path] ? (
-                          <img
-                            src={miniaturas[d.vigente.miniatura_path]}
-                            alt=""
-                            className="h-full w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <FileText className="h-10 w-10 text-obra-dourado-texto" aria-hidden />
-                        )}
-                      </div>
-                      <div className="space-y-1 p-3">
-                        <p className="flex items-start gap-2">
-                          <span className="min-w-0 flex-1 break-words font-extrabold text-obra-texto [overflow-wrap:anywhere]">
-                            {d.codigo}
-                          </span>
-                          <span className="shrink-0 rounded-full bg-obra-marca px-2.5 py-0.5 text-xs font-extrabold text-obra-dourado-claro">
-                            {d.vigente.revisao} · vigente
-                          </span>
-                        </p>
-                        {d.titulo && (
-                          <p className="whitespace-pre-line break-words text-sm leading-snug text-obra-texto [overflow-wrap:anywhere]">
-                            {d.titulo}
-                          </p>
-                        )}
-                        <p className="flex flex-wrap items-center gap-2 text-xs text-obra-texto-suave">
-                          <Etiqueta tom={TOM[d.vigente.status as StatusRevisao] ?? "aberta"}>
-                            {rotuloStatusRevisao(d.vigente.status)}
-                          </Etiqueta>
-                          {d.vigente.paginas ? `${d.vigente.paginas} p.` : ""}
-                          <span>{formatarTamanho(d.vigente.tamanho)}</span>
-                        </p>
-                      </div>
-                    </>
-                  );
-                  return (
-                    <li
-                      key={d.vigente.id}
-                      className={`obra-card relative overflow-hidden ${
-                        marcado ? "ring-4 ring-obra-nc" : ""
-                      } ${pode ? "cursor-grab active:cursor-grabbing" : ""}`}
-                      draggable={pode}
-                      onDragStart={(e) => {
-                        // no modo seleção, arrastar um marcado leva todos os marcados
-                        const ids = selecionando && marcado ? [...selecionados] : [d.vigente.id];
-                        e.dataTransfer.setData(TIPO_ARRASTO_DOCS, JSON.stringify(ids));
-                        e.dataTransfer.setData("text/plain", d.codigo);
-                        e.dataTransfer.effectAllowed = "move";
-                        if (ids.length > 1) {
-                          const selo = document.createElement("div");
-                          selo.textContent = `${ids.length} documentos`;
-                          selo.className =
-                            "fixed -left-[999px] top-0 rounded-full bg-obra-marca px-4 py-2 text-sm font-extrabold text-obra-dourado-claro";
-                          document.body.appendChild(selo);
-                          e.dataTransfer.setDragImage(selo, 20, 20);
-                          setTimeout(() => selo.remove(), 0);
+      <div ref={areaPastas} className="space-y-3" onPointerDown={iniciarLaco}>
+        {grupos.map((g) => {
+          const chave = g.disciplina?.id ?? "sem";
+          const nomePasta = g.disciplina?.nome ?? "Sem disciplina";
+          const cor = g.disciplina?.cor ?? "var(--obra-neutro)";
+          const fechada = fechadas.has(chave);
+          return (
+            <section
+              key={chave}
+              aria-label={`Pasta ${nomePasta}`}
+              className={`space-y-2 rounded-2xl p-1 transition ${
+                alvo === chave ? "bg-obra-destaque-fundo ring-4 ring-obra-acao" : ""
+              }`}
+              onDragOver={(e) => {
+                if (!aceitaArrasto(e)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = e.dataTransfer.types.includes(TIPO_ARRASTO_DOCS)
+                  ? "move"
+                  : "copy";
+                if (alvo !== chave) setAlvo(chave);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAlvo(null);
+              }}
+              onDrop={(e) => soltarNaPasta(e, g.disciplina?.id ?? null, nomePasta)}
+            >
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left font-extrabold text-obra-texto hover:bg-obra-fundo"
+                  aria-expanded={!fechada}
+                  onClick={() =>
+                    setFechadas((s) => {
+                      const n = new Set(s);
+                      if (n.has(chave)) n.delete(chave);
+                      else n.add(chave);
+                      return n;
+                    })
+                  }
+                >
+                  {fechada ? (
+                    <ChevronRight className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-5 w-5 shrink-0 text-obra-texto-suave" aria-hidden />
+                  )}
+                  {fechada ? (
+                    <Folder className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+                  ) : (
+                    <FolderOpen className="h-6 w-6 shrink-0" style={{ color: cor }} aria-hidden />
+                  )}
+                  <span className="min-w-0 break-words">{nomePasta}</span>
+                  <span className="text-sm font-semibold text-obra-texto-suave">
+                    ({g.docs.length})
+                  </span>
+                  {alvo === chave && (
+                    <span className="ml-auto text-sm font-bold text-obra-acao">Solte aqui</span>
+                  )}
+                </button>
+                {selecionando &&
+                  g.docs.length > 0 &&
+                  (() => {
+                    const ids = g.docs.map((d) => d.vigente.id);
+                    const tudo = ids.every((id) => selecionados.has(id));
+                    return (
+                      <button
+                        type="button"
+                        className="obra-btn-claro min-h-11 shrink-0 px-3 text-sm"
+                        aria-label={`${tudo ? "Desmarcar" : "Marcar"} todos de ${nomePasta}`}
+                        onClick={() =>
+                          setSelecionados((s) => {
+                            const n = new Set(s);
+                            for (const id of ids) {
+                              if (tudo) n.delete(id);
+                              else n.add(id);
+                            }
+                            return n;
+                          })
                         }
-                        setArrastandoDoc(true);
-                      }}
-                      onDragEnd={() => {
-                        setArrastandoDoc(false);
-                        setAlvo(null);
-                      }}
-                    >
-                      {selecionando ? (
-                        <button
-                          type="button"
-                          className="block w-full text-left transition hover:bg-obra-fundo"
-                          aria-pressed={marcado}
-                          aria-label={`Selecionar ${d.codigo}${d.titulo ? ` · ${d.titulo}` : ""}`}
-                          onClick={() => alternar(d.vigente.id)}
-                        >
-                          <span className="absolute left-2 top-2 z-10 rounded-lg bg-obra-card p-1 shadow-obra">
-                            {marcado ? (
-                              <CheckSquare className="h-6 w-6 text-obra-nc" aria-hidden />
-                            ) : (
-                              <Square className="h-6 w-6 text-obra-texto-suave" aria-hidden />
-                            )}
-                          </span>
-                          {conteudo}
-                        </button>
-                      ) : (
-                        <Link
-                          to="/projetos/documentos/$id"
-                          params={{ id: d.vigente.id }}
-                          className="block transition hover:bg-obra-fundo"
-                          title={d.titulo ? `${d.codigo} · ${d.titulo}` : d.codigo}
-                        >
-                          {conteudo}
-                        </Link>
-                      )}
-                      {pode && !selecionando && (
-                        <button
-                          type="button"
-                          className="obra-icone-btn absolute right-14 top-2 z-10 bg-obra-card shadow-obra"
-                          aria-label={`Mover ${d.codigo} para outra pasta`}
-                          title="Mover para pasta"
-                          onClick={() => setMover([d.vigente.id])}
-                        >
-                          <FolderInput className="h-5 w-5 text-obra-acao" aria-hidden />
-                        </button>
-                      )}
-                      {pode && !selecionando && (
-                        <button
-                          type="button"
-                          className="obra-icone-btn absolute right-2 top-2 z-10 bg-obra-card shadow-obra"
-                          aria-label={`Excluir ${d.codigo}`}
-                          title="Excluir"
-                          onClick={() => pedirExclusao([d])}
-                        >
-                          <Trash2 className="h-5 w-5 text-obra-nc" aria-hidden />
-                        </button>
-                      )}
-                      {d.anteriores.length > 0 && !selecionando && (
-                        <div className="flex flex-wrap gap-1 border-t border-obra-borda px-3 py-2">
-                          <span className="text-xs text-obra-texto-suave">Anteriores:</span>
-                          {[...d.anteriores]
-                            .sort((x, y) => compararRevisoes(y.revisao, x.revisao))
-                            .map((r) => (
-                              <Link
-                                key={r.id}
-                                to="/projetos/documentos/$id"
-                                params={{ id: r.id }}
-                                className="rounded-full border border-obra-borda px-2 text-xs font-bold text-obra-texto-suave opacity-70 hover:opacity-100"
-                                title={`${r.revisao} · ${rotuloStatusRevisao(r.status)}`}
-                              >
-                                {r.revisao}
-                              </Link>
-                            ))}
+                      >
+                        {tudo ? (
+                          <Square className="h-4 w-4" aria-hidden />
+                        ) : (
+                          <CheckSquare className="h-4 w-4" aria-hidden />
+                        )}
+                        {tudo ? "Desmarcar pasta" : "Marcar pasta"}
+                      </button>
+                    );
+                  })()}
+              </div>
+              {!fechada && !g.docs.length && (
+                <p className="rounded-2xl border-2 border-dashed border-obra-borda p-4 text-center text-sm text-obra-texto-suave">
+                  {pode
+                    ? "Pasta vazia. Arraste documentos ou PDFs para cá, ou use “Mover” no documento."
+                    : "Pasta vazia."}
+                </p>
+              )}
+              {!fechada && g.docs.length > 0 && (
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {g.docs.map((d) => {
+                    const marcado = selecionados.has(d.vigente.id);
+                    const conteudo = (
+                      <>
+                        <div className="flex h-36 items-center justify-center overflow-hidden border-b border-obra-borda bg-obra-coluna">
+                          {d.vigente.miniatura_path && miniaturas[d.vigente.miniatura_path] ? (
+                            <img
+                              src={miniaturas[d.vigente.miniatura_path]}
+                              alt=""
+                              className="h-full w-full object-contain"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <FileText className="h-10 w-10 text-obra-dourado-texto" aria-hidden />
+                          )}
                         </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+                        <div className="space-y-1 p-3">
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-0 flex-1 break-words font-extrabold text-obra-texto [overflow-wrap:anywhere]">
+                              {d.codigo}
+                            </span>
+                            <span className="shrink-0 rounded-full bg-obra-marca px-2.5 py-0.5 text-xs font-extrabold text-obra-dourado-claro">
+                              {d.vigente.revisao} · vigente
+                            </span>
+                          </p>
+                          {d.titulo && (
+                            <p className="whitespace-pre-line break-words text-sm leading-snug text-obra-texto [overflow-wrap:anywhere]">
+                              {d.titulo}
+                            </p>
+                          )}
+                          <p className="flex flex-wrap items-center gap-2 text-xs text-obra-texto-suave">
+                            <Etiqueta tom={TOM[d.vigente.status as StatusRevisao] ?? "aberta"}>
+                              {rotuloStatusRevisao(d.vigente.status)}
+                            </Etiqueta>
+                            {d.vigente.paginas ? `${d.vigente.paginas} p.` : ""}
+                            <span>{formatarTamanho(d.vigente.tamanho)}</span>
+                          </p>
+                        </div>
+                      </>
+                    );
+                    return (
+                      <li
+                        key={d.vigente.id}
+                        data-doc-id={d.vigente.id}
+                        onPointerDown={(e) => {
+                          pularClique.current = false;
+                          if (!pode || e.pointerType === "mouse" || selecionando) return;
+                          // toque longo: entra no modo seleção com este documento marcado
+                          const timer = window.setTimeout(() => {
+                            toque.current = null;
+                            pularClique.current = true;
+                            setSelecionando(true);
+                            setSelecionados(new Set([d.vigente.id]));
+                            ancora.current = d.vigente.id;
+                            navigator.vibrate?.(30);
+                          }, 550);
+                          toque.current = { timer, x: e.clientX, y: e.clientY };
+                        }}
+                        onPointerMove={(e) => {
+                          const t = toque.current;
+                          if (t && Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) {
+                            clearTimeout(t.timer);
+                            toque.current = null;
+                          }
+                        }}
+                        onPointerUp={() => {
+                          if (toque.current) clearTimeout(toque.current.timer);
+                          toque.current = null;
+                        }}
+                        onPointerCancel={() => {
+                          if (toque.current) clearTimeout(toque.current.timer);
+                          toque.current = null;
+                        }}
+                        onClickCapture={(e) => {
+                          // o toque que abriu a seleção não abre o documento nem desmarca
+                          if (pularClique.current) {
+                            pularClique.current = false;
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }
+                        }}
+                        onContextMenu={(e) => {
+                          if (pularClique.current || toque.current) e.preventDefault();
+                        }}
+                        className={`obra-card relative overflow-hidden ${
+                          marcado ? "ring-4 ring-obra-nc" : ""
+                        } ${pode ? "cursor-grab active:cursor-grabbing" : ""}`}
+                        draggable={pode}
+                        onDragStart={(e) => {
+                          // no modo seleção, arrastar um marcado leva todos os marcados
+                          const ids = selecionando && marcado ? [...selecionados] : [d.vigente.id];
+                          e.dataTransfer.setData(TIPO_ARRASTO_DOCS, JSON.stringify(ids));
+                          e.dataTransfer.setData("text/plain", d.codigo);
+                          e.dataTransfer.effectAllowed = "move";
+                          if (ids.length > 1) {
+                            const selo = document.createElement("div");
+                            selo.textContent = `${ids.length} documentos`;
+                            selo.className =
+                              "fixed -left-[999px] top-0 rounded-full bg-obra-marca px-4 py-2 text-sm font-extrabold text-obra-dourado-claro";
+                            document.body.appendChild(selo);
+                            e.dataTransfer.setDragImage(selo, 20, 20);
+                            setTimeout(() => selo.remove(), 0);
+                          }
+                          setArrastandoDoc(true);
+                        }}
+                        onDragEnd={() => {
+                          setArrastandoDoc(false);
+                          setAlvo(null);
+                        }}
+                      >
+                        {selecionando ? (
+                          <button
+                            type="button"
+                            className="block w-full text-left transition hover:bg-obra-fundo"
+                            aria-pressed={marcado}
+                            aria-label={`Selecionar ${d.codigo}${d.titulo ? ` · ${d.titulo}` : ""}`}
+                            onClick={(e) => clicarNoCartao(e, d.vigente.id)}
+                          >
+                            <span className="absolute left-2 top-2 z-10 rounded-lg bg-obra-card p-1 shadow-obra">
+                              {marcado ? (
+                                <CheckSquare className="h-6 w-6 text-obra-nc" aria-hidden />
+                              ) : (
+                                <Square className="h-6 w-6 text-obra-texto-suave" aria-hidden />
+                              )}
+                            </span>
+                            {conteudo}
+                          </button>
+                        ) : (
+                          <Link
+                            to="/projetos/documentos/$id"
+                            params={{ id: d.vigente.id }}
+                            className="block transition hover:bg-obra-fundo"
+                            title={d.titulo ? `${d.codigo} · ${d.titulo}` : d.codigo}
+                          >
+                            {conteudo}
+                          </Link>
+                        )}
+                        {pode && !selecionando && (
+                          <button
+                            type="button"
+                            className="obra-icone-btn absolute right-14 top-2 z-10 bg-obra-card shadow-obra"
+                            aria-label={`Mover ${d.codigo} para outra pasta`}
+                            title="Mover para pasta"
+                            onClick={() => setMover([d.vigente.id])}
+                          >
+                            <FolderInput className="h-5 w-5 text-obra-acao" aria-hidden />
+                          </button>
+                        )}
+                        {pode && !selecionando && (
+                          <button
+                            type="button"
+                            className="obra-icone-btn absolute right-2 top-2 z-10 bg-obra-card shadow-obra"
+                            aria-label={`Excluir ${d.codigo}`}
+                            title="Excluir"
+                            onClick={() => pedirExclusao([d])}
+                          >
+                            <Trash2 className="h-5 w-5 text-obra-nc" aria-hidden />
+                          </button>
+                        )}
+                        {d.anteriores.length > 0 && !selecionando && (
+                          <div className="flex flex-wrap gap-1 border-t border-obra-borda px-3 py-2">
+                            <span className="text-xs text-obra-texto-suave">Anteriores:</span>
+                            {[...d.anteriores]
+                              .sort((x, y) => compararRevisoes(y.revisao, x.revisao))
+                              .map((r) => (
+                                <Link
+                                  key={r.id}
+                                  to="/projetos/documentos/$id"
+                                  params={{ id: r.id }}
+                                  className="rounded-full border border-obra-borda px-2 text-xs font-bold text-obra-texto-suave opacity-70 hover:opacity-100"
+                                  title={`${r.revisao} · ${rotuloStatusRevisao(r.status)}`}
+                                >
+                                  {r.revisao}
+                                </Link>
+                              ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {laco && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-40 rounded-md border-2 border-dashed border-obra-acao text-obra-acao"
+          style={{
+            left: laco.left,
+            top: laco.top,
+            width: laco.right - laco.left,
+            height: laco.bottom - laco.top,
+            backgroundColor: "color-mix(in srgb, currentColor 12%, transparent)",
+          }}
+        />
+      )}
       {mover &&
         (() => {
           const lista = docs.filter((d) => mover.includes(d.vigente.id));

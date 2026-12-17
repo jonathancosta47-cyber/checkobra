@@ -37,3 +37,28 @@ export function resultadoExclusao(pedidos: number, apagados: number) {
     mensagem: "",
   };
 }
+
+// Shift + clique: todos entre o último marcado (âncora) e o clicado, na ordem da tela.
+export function intervaloSelecao(ordem: string[], ancora: string | null, alvo: string) {
+  const fim = ordem.indexOf(alvo);
+  if (fim < 0) return [];
+  const ini = ancora ? ordem.indexOf(ancora) : -1;
+  if (ini < 0) return [alvo];
+  return ordem.slice(Math.min(ini, fim), Math.max(ini, fim) + 1);
+}
+
+// Laço (retângulo arrastado com o mouse): o retângulo normalizado e se ele toca um cartão.
+export interface Retangulo {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+export const retanguloDoLaco = (x0: number, y0: number, x1: number, y1: number): Retangulo => ({
+  left: Math.min(x0, x1),
+  top: Math.min(y0, y1),
+  right: Math.max(x0, x1),
+  bottom: Math.max(y0, y1),
+});
+export const retangulosCruzam = (a: Retangulo, b: Retangulo) =>
+  a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top;
