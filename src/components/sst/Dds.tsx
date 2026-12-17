@@ -6,12 +6,20 @@ import { listarEmpreiteiros } from "@/lib/configuracoes-store";
 import { listarPessoasSup } from "@/lib/suprimentos-store";
 import { baixarArquivo } from "@/lib/pdf";
 import { usePerfil } from "@/components/PerfilContext";
+import {
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+  ItemSelecionavel,
+} from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import { useEmpreendimentos } from "@/components/EmpreendimentoContext";
 import { LeitorCodigo } from "@/components/estoque/LeitorCodigo";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { gestorSst, trabalhadorDoQr } from "@/lib/sst";
 import {
   apagarDds,
+  apagarVariosDds,
   enviarArquivoSst,
   listarDds,
   listarTemasDds,
@@ -26,6 +34,9 @@ import { SemObra, SeloSituacao } from "./comum";
 
 export function Dds() {
   const { atual } = useEmpreendimentos();
+  const perfil = usePerfil();
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
   const [lista, setLista] = useState<DdsT[] | null>(null);
   const [temas, setTemas] = useState<TemaDdsRow[]>([]);
   const [trabs, setTrabs] = useState<Trabalhador[]>([]);
@@ -62,6 +73,9 @@ export function Dds() {
   const mes = hoje.slice(0, 7);
   const doMes = (lista ?? []).filter((d) => d.data.startsWith(mes));
   const sel = aberto && aberto !== "novo" ? (lista ?? []).find((d) => d.id === aberto) : null;
+  // Segurança do Trabalho, ou quem conduziu o DDS (regra do banco)
+  const pode = (d: DdsT) => gestorSst(perfil.papel) || d.responsavel_id === perfil.id;
+  const selecionaveis = (lista ?? []).filter(pode).map((d) => d.id);
   return (
     <div className="space-y-2">
       <div className="obra-card flex flex-wrap items-center gap-2 p-3">
@@ -72,10 +86,16 @@ export function Dds() {
             ? " · hoje já teve"
             : " · hoje ainda não teve"}
         </p>
+        {selecionaveis.length > 0 && <BotaoSelecionar selecao={selecao} className="min-h-12" />}
         <button type="button" className="obra-btn min-h-12 px-4" onClick={() => setAberto("novo")}>
           <Plus className="h-5 w-5" aria-hidden /> DDS
         </button>
       </div>
+      <BarraSelecao
+        selecao={selecao}
+        selecionaveis={selecionaveis}
+        onExcluir={() => setExcluir([...selecao.ids])}
+      />
       {aviso && (
         <p role="status" className="obra-aviso">
           {aviso}
@@ -93,10 +113,17 @@ export function Dds() {
       ) : (
         <ul className="space-y-2">
           {lista.map((d) => (
-            <li key={d.id}>
+            <ItemSelecionavel
+              key={d.id}
+              selecao={selecao}
+              id={d.id}
+              rotulo={`DDS ${d.tema} · ${dataBr(d.data)}`}
+              podeExcluir={pode(d)}
+              onExcluir={() => setExcluir([d.id])}
+            >
               <button
                 type="button"
-                className="obra-card flex w-full items-center gap-3 p-3 text-left hover:border-obra-laranja"
+                className={`obra-card flex w-full items-center gap-3 p-3 text-left hover:border-obra-laranja ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
                 onClick={() => setAberto(d.id)}
               >
                 {d.foto_path && fotos[d.foto_path] ? (
@@ -111,16 +138,33 @@ export function Dds() {
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-obra-grafite">{d.tema}</span>
+                  <span className="block break-words font-bold text-obra-grafite [overflow-wrap:anywhere]">
+                    {d.tema}
+                  </span>
                   <span className="text-xs text-obra-suave">
                     {dataBr(d.data)} · {d.duracao_min} min · {d.presentes.length}{" "}
                     {d.presentes.length === 1 ? "presente" : "presentes"}
                   </span>
                 </span>
               </button>
-            </li>
+            </ItemSelecionavel>
           ))}
         </ul>
+      )}
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={excluir.length === 1 ? "Excluir este DDS?" : `Excluir ${excluir.length} DDS?`}
+          texto="A lista de presença e a foto do grupo são apagadas junto."
+          quantidade={excluir.length}
+          excluir={() => apagarVariosDds(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setAviso(m);
+            selecao.sair();
+            void carregar();
+          }}
+        />
       )}
       {aberto && (
         <EditorDds

@@ -96,29 +96,33 @@ export function ItemSelecionavel({
 }) {
   const marcado = selecao.ids.has(id);
   if (selecao.ativo) {
+    // o cartão fica por baixo, inerte (não navega); um botão transparente por cima marca/desmarca
+    // (botão ao lado do cartão, não em volta: link ou botão dentro de botão não é HTML válido)
     return (
       <li className={`relative min-w-0 ${className}`}>
+        <div
+          inert
+          className={`pointer-events-none rounded-obra ${marcado ? "ring-4 ring-obra-nc" : ""} ${
+            podeExcluir ? "" : "opacity-50"
+          }`}
+        >
+          {children}
+        </div>
         <button
           type="button"
-          className={`block w-full rounded-obra text-left disabled:cursor-not-allowed disabled:opacity-50 ${
-            marcado ? "ring-4 ring-obra-nc" : ""
-          }`}
+          className="absolute inset-0 z-10 rounded-obra text-left focus-visible:outline focus-visible:outline-4 focus-visible:outline-obra-acao disabled:cursor-not-allowed"
           aria-pressed={marcado}
           aria-label={`Selecionar ${rotulo}`}
           disabled={!podeExcluir}
           title={podeExcluir ? undefined : "Você não pode excluir este item"}
           onClick={() => selecao.alternar(id)}
         >
-          <span className="absolute left-2 top-2 z-10 rounded-lg bg-obra-card p-1 shadow-obra">
+          <span className="absolute left-2 top-2 rounded-lg bg-obra-card p-1 shadow-obra">
             {marcado ? (
               <CheckSquare className="h-6 w-6 text-obra-nc" aria-hidden />
             ) : (
               <Square className="h-6 w-6 text-obra-texto-suave" aria-hidden />
             )}
-          </span>
-          {/* o cartão por dentro não deve navegar no modo seleção */}
-          <span className="pointer-events-none block" inert>
-            {children}
           </span>
         </button>
       </li>
