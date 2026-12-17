@@ -135,6 +135,7 @@ describe("abas de Qualidade e Projetos", () => {
     expect(abasLiberadas(ABAS_PROJETOS, (m) => m === "bim").map((a) => a.v)).toEqual(["modelos"]);
     expect(abasLiberadas(ABAS_PROJETOS, (m) => m === "projetos").map((a) => a.v)).toEqual([
       "quadros",
+      "documentos",
       "revisoes",
       "disciplinas",
     ]);

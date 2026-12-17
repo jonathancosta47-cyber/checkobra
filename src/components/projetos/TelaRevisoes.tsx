@@ -2,13 +2,14 @@
 // as anteriores (e substituídas) esmaecidas. Envia e altera admin/engenheiro.
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Download, FileUp, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, Download, FileText, FileUp, Plus, Trash2 } from "lucide-react";
 import { Etiqueta } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { dataBr, hojeLocal } from "@/lib/last-planner";
 import { formatarTamanho } from "@/lib/bim";
+import { ehPdf } from "@/lib/pdf-projetos";
 import {
   proximaRevisaoDoc,
   revisoesPorDocumento,
@@ -214,7 +215,30 @@ export function TelaRevisoes({
                         )}
                       </td>
                       <td className="px-2 py-2">
-                        {r.arquivo_path ? (
+                        {r.arquivo_path && ehPdf(r.arquivo_nome) ? (
+                          <div className="flex items-center gap-1">
+                            <Link
+                              to="/projetos/documentos/$id"
+                              params={{ id: r.id }}
+                              className="flex min-h-11 items-center gap-1 text-xs font-bold text-obra-acao underline"
+                            >
+                              <FileText className="h-4 w-4" aria-hidden />
+                              <span className="max-w-32 truncate">Abrir {r.arquivo_nome}</span>
+                            </Link>
+                            <button
+                              type="button"
+                              className="obra-icone-btn h-10 w-10"
+                              aria-label={`Baixar ${r.arquivo_nome}`}
+                              onClick={() =>
+                                void urlParaBaixar(r.arquivo_path!, r.arquivo_nome).then(
+                                  (u) => (window.location.href = u),
+                                )
+                              }
+                            >
+                              <Download className="h-4 w-4" aria-hidden />
+                            </button>
+                          </div>
+                        ) : r.arquivo_path ? (
                           <button
                             type="button"
                             className="flex min-h-11 items-center gap-1 text-xs font-bold text-obra-info"

@@ -117,6 +117,8 @@ import { Route as EmpreendimentosIdModelosRouteImport } from './routes/empreendi
 import { Route as OrcamentoContratosIdRouteImport } from './routes/orcamento.contratos.$id'
 import { Route as OrcamentoContratosNovoRouteImport } from './routes/orcamento.contratos.novo'
 import { Route as OrcamentoMedicoesIdRouteImport } from './routes/orcamento.medicoes.$id'
+import { Route as ProjetosAnexoIdRouteImport } from './routes/projetos.anexo.$id'
+import { Route as ProjetosDocumentosIdRouteImport } from './routes/projetos.documentos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -671,6 +673,16 @@ const OrcamentoMedicoesIdRoute = OrcamentoMedicoesIdRouteImport.update({
   path: '/orcamento/medicoes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjetosAnexoIdRoute = ProjetosAnexoIdRouteImport.update({
+  id: '/projetos/anexo/$id',
+  path: '/projetos/anexo/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjetosDocumentosIdRoute = ProjetosDocumentosIdRouteImport.update({
+  id: '/projetos/documentos/$id',
+  path: '/projetos/documentos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -777,6 +789,8 @@ export interface FileRoutesByFullPath {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/projetos/anexo/$id': typeof ProjetosAnexoIdRoute
+  '/projetos/documentos/$id': typeof ProjetosDocumentosIdRoute
   '/admin/assinantes/': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
@@ -887,6 +901,8 @@ export interface FileRoutesByTo {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/projetos/anexo/$id': typeof ProjetosAnexoIdRoute
+  '/projetos/documentos/$id': typeof ProjetosDocumentosIdRoute
   '/admin/assinantes': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos': typeof ConfiguracoesModelosIndexRoute
@@ -998,6 +1014,8 @@ export interface FileRoutesById {
   '/orcamento/contratos/$id': typeof OrcamentoContratosIdRoute
   '/orcamento/contratos/novo': typeof OrcamentoContratosNovoRoute
   '/orcamento/medicoes/$id': typeof OrcamentoMedicoesIdRoute
+  '/projetos/anexo/$id': typeof ProjetosAnexoIdRoute
+  '/projetos/documentos/$id': typeof ProjetosDocumentosIdRoute
   '/admin/assinantes/': typeof AdminAssinantesIndexRoute
   '/configuracoes/importacoes/': typeof ConfiguracoesImportacoesIndexRoute
   '/configuracoes/modelos/': typeof ConfiguracoesModelosIndexRoute
@@ -1110,6 +1128,8 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/projetos/anexo/$id'
+    | '/projetos/documentos/$id'
     | '/admin/assinantes/'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
@@ -1220,6 +1240,8 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/projetos/anexo/$id'
+    | '/projetos/documentos/$id'
     | '/admin/assinantes'
     | '/configuracoes/importacoes'
     | '/configuracoes/modelos'
@@ -1330,6 +1352,8 @@ export interface FileRouteTypes {
     | '/orcamento/contratos/$id'
     | '/orcamento/contratos/novo'
     | '/orcamento/medicoes/$id'
+    | '/projetos/anexo/$id'
+    | '/projetos/documentos/$id'
     | '/admin/assinantes/'
     | '/configuracoes/importacoes/'
     | '/configuracoes/modelos/'
@@ -1441,6 +1465,8 @@ export interface RootRouteChildren {
   OrcamentoContratosIdRoute: typeof OrcamentoContratosIdRoute
   OrcamentoContratosNovoRoute: typeof OrcamentoContratosNovoRoute
   OrcamentoMedicoesIdRoute: typeof OrcamentoMedicoesIdRoute
+  ProjetosAnexoIdRoute: typeof ProjetosAnexoIdRoute
+  ProjetosDocumentosIdRoute: typeof ProjetosDocumentosIdRoute
   AdminAssinantesIndexRoute: typeof AdminAssinantesIndexRoute
   ConfiguracoesImportacoesIndexRoute: typeof ConfiguracoesImportacoesIndexRoute
   ConfiguracoesModelosIndexRoute: typeof ConfiguracoesModelosIndexRoute
@@ -2205,6 +2231,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrcamentoMedicoesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projetos/anexo/$id': {
+      id: '/projetos/anexo/$id'
+      path: '/projetos/anexo/$id'
+      fullPath: '/projetos/anexo/$id'
+      preLoaderRoute: typeof ProjetosAnexoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projetos/documentos/$id': {
+      id: '/projetos/documentos/$id'
+      path: '/projetos/documentos/$id'
+      fullPath: '/projetos/documentos/$id'
+      preLoaderRoute: typeof ProjetosDocumentosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -2315,6 +2355,8 @@ const rootRouteChildren: RootRouteChildren = {
   OrcamentoContratosIdRoute: OrcamentoContratosIdRoute,
   OrcamentoContratosNovoRoute: OrcamentoContratosNovoRoute,
   OrcamentoMedicoesIdRoute: OrcamentoMedicoesIdRoute,
+  ProjetosAnexoIdRoute: ProjetosAnexoIdRoute,
+  ProjetosDocumentosIdRoute: ProjetosDocumentosIdRoute,
   AdminAssinantesIndexRoute: AdminAssinantesIndexRoute,
   ConfiguracoesImportacoesIndexRoute: ConfiguracoesImportacoesIndexRoute,
   ConfiguracoesModelosIndexRoute: ConfiguracoesModelosIndexRoute,

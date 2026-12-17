@@ -2,7 +2,7 @@
 // lista (alternativa ao arrastar), checklist, comentários com @menção, anexos (fotos do celular
 // inclusive), histórico de movimentação e vínculos (planejamento, modelo BIM, local).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Archive,
   AtSign,
@@ -10,6 +10,7 @@ import {
   CalendarRange,
   Camera,
   CheckSquare,
+  FileText,
   History,
   MessageSquare,
   Paperclip,
@@ -50,6 +51,7 @@ import {
   type OpcoesVinculo,
 } from "@/lib/projetos-store";
 import { paramIsolar } from "@/lib/bim-acoes";
+import { ehPdf } from "@/lib/pdf-projetos";
 import { formatarTamanho } from "@/lib/bim";
 import { usePerfil } from "@/components/PerfilContext";
 import { Avatar, EtiquetaCor, SeloPrazo } from "./comum";
@@ -412,6 +414,20 @@ export function DetalheCartao({
                   <Box className="h-4 w-4" aria-hidden /> Abrir no modelo BIM
                 </Link>
               )}
+              {cartao.pdf_revisao_id && (
+                <Link
+                  to="/projetos/documentos/$id"
+                  params={{ id: cartao.pdf_revisao_id }}
+                  search={{
+                    ...(cartao.pdf_pagina ? { pagina: cartao.pdf_pagina } : {}),
+                    ...(cartao.pdf_marcacao_id ? { marcacao: cartao.pdf_marcacao_id } : {}),
+                  }}
+                  className="obra-btn-claro min-h-11 px-3 text-sm"
+                >
+                  <FileText className="h-4 w-4" aria-hidden /> Abrir no PDF
+                  {cartao.pdf_pagina ? ` (p. ${cartao.pdf_pagina})` : ""}
+                </Link>
+              )}
             </div>
             {tarefa && !cartao.tarefa_id && (
               <p className="text-xs text-obra-suave">Salve para ligar o cartão à tarefa.</p>
@@ -686,6 +702,7 @@ function Anexos({
   usuario: string;
   onMudou: (a: Detalhe["anexos"]) => void;
 }) {
+  const navigate = useNavigate();
   const entrada = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -728,7 +745,9 @@ function Anexos({
               type="button"
               className="block w-full text-left"
               onClick={() =>
-                void urlParaBaixar(a.caminho, a.nome).then((u) => window.open(u, "_blank"))
+                ehPdf(a.nome, a.tipo_mime)
+                  ? void navigate({ to: "/projetos/anexo/$id", params: { id: a.id } })
+                  : void urlParaBaixar(a.caminho, a.nome).then((u) => window.open(u, "_blank"))
               }
             >
               {a.tipo_mime.startsWith("image/") && urls[a.caminho] ? (

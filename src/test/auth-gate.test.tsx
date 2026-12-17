@@ -36,7 +36,10 @@ const from = vi.hoisted(() => (tabela: string) => {
   q["then"] = (ok: (v: unknown) => unknown) => Promise.resolve(resultado).then(ok);
   return q;
 });
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth, from } }));
+// rpc: o AppShell pergunta se é admin master (eh_admin_master); aqui não é
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { auth, from, rpc: async () => ({ data: false, error: null }) },
+}));
 
 import { AuthGate } from "@/components/AuthGate";
 import { isPublicPath } from "@/lib/field-auth";

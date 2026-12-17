@@ -213,13 +213,15 @@ export function AcoesElemento({ el }: { el: ElementoSelecionado }) {
       {painel === "apontamento" && (
         <CriarApontamento
           empreendimentoId={el.empreendimentoId}
-          modeloId={el.modeloId}
-          globalId={el.globalId}
           tituloSugerido={`${rotuloCategoria(el.categoria)}${el.nome.trim() ? ` "${el.nome.trim()}"` : ""}${el.pavimentoNome ? ` · ${el.pavimentoNome}` : ""}`}
           descricao={elemento}
-          localId={ctx.pavimento}
-          tarefaId={tarefas.length === 1 ? tarefas[0]!.id : null}
-          atividade={ctx.atividade}
+          vinculo={{
+            modelo_bim_id: el.modeloId,
+            ifc_guid: el.globalId,
+            local_id: ctx.pavimento,
+            tarefa_id: tarefas.length === 1 ? tarefas[0]!.id : null,
+            codigo_sequencia: ctx.atividade ?? "",
+          }}
         />
       )}
 

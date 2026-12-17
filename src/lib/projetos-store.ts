@@ -40,6 +40,9 @@ export type CamposCartao = Partial<
     | "local_id"
     | "lista_id"
     | "ordem"
+    | "pdf_revisao_id"
+    | "pdf_pagina"
+    | "pdf_marcacao_id"
   >
 >;
 
@@ -498,10 +501,13 @@ export async function atualizarRevisao(id: string, campos: Partial<CamposRevisao
   falhou(error);
 }
 
-export async function apagarRevisao(r: Pick<RevisaoRow, "id" | "arquivo_path">) {
+export async function apagarRevisao(
+  r: Pick<RevisaoRow, "id" | "arquivo_path"> & { miniatura_path?: string | null },
+) {
   const { error } = await supabase.from("proj_revisoes").delete().eq("id", r.id);
   falhou(error);
-  if (r.arquivo_path) await supabase.storage.from(BUCKET).remove([r.arquivo_path]);
+  const arquivos = [r.arquivo_path, r.miniatura_path].filter((x): x is string => !!x);
+  if (arquivos.length) await supabase.storage.from(BUCKET).remove(arquivos);
 }
 
 // ───────────── opções dos vínculos do cartão ─────────────

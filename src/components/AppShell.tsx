@@ -74,6 +74,8 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/planejamento", "Prazo"],
   ["/gestao-vista", "Gestão à Vista"],
   ["/relatorios", "Relatórios"],
+  ["/projetos/documentos/", "Documento"],
+  ["/projetos/anexo/", "Anexo em PDF"],
   ["/projetos/", "Quadro de projetos"],
   ["/projetos", "Projetos"],
   ["/qualidade", "Qualidade"],

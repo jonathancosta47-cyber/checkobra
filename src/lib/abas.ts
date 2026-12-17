@@ -11,8 +11,11 @@ export const ABAS_QUALIDADE: Aba<"vistorias" | "fvs">[] = [
   { v: "vistorias", l: "Vistorias", modulo: "vistorias" },
   { v: "fvs", l: "FVS", modulo: "fvs" },
 ];
-export const ABAS_PROJETOS: Aba<"quadros" | "modelos" | "revisoes" | "disciplinas">[] = [
+export const ABAS_PROJETOS: Aba<
+  "quadros" | "documentos" | "modelos" | "revisoes" | "disciplinas"
+>[] = [
   { v: "quadros", l: "Quadros", modulo: "projetos" },
+  { v: "documentos", l: "Documentos", modulo: "projetos" },
   { v: "modelos", l: "Modelos BIM", modulo: "bim" },
   { v: "revisoes", l: "Revisões", modulo: "projetos" },
   { v: "disciplinas", l: "Disciplinas", modulo: "projetos" },
