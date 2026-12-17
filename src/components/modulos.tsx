@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Building2, ClipboardCheck, Headset, Search, type LucideIcon } from "lucide-react";
 import type { Modulo } from "@/lib/modules";
+import { ItemSelecionavel } from "@/components/Selecao";
+import type { Selecao } from "@/lib/selecao";
 
 export const ICONE_MODULO: Record<Modulo, LucideIcon> = {
   at: Headset,
@@ -201,6 +203,9 @@ export function CardItem({
   detalhe,
   etiqueta,
   progresso,
+  selecao,
+  podeExcluir = false,
+  onExcluir,
 }: {
   modulo: Modulo;
   id: string;
@@ -210,29 +215,48 @@ export function CardItem({
   detalhe: string;
   etiqueta: ReactNode;
   progresso: number;
+  // seleção/exclusão na lista (lixeira no canto e modo "Selecionar")
+  selecao?: Selecao | undefined;
+  podeExcluir?: boolean;
+  onExcluir?: (() => void) | undefined;
 }) {
-  return (
-    <li className="min-w-0">
-      <LinkRegistro
-        modulo={modulo}
-        id={id}
-        className="obra-card block overflow-hidden transition active:scale-[0.99]"
-      >
-        <FotoCapa src={foto} modulo={modulo} />
-        <div className="space-y-3 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              {numero && <p className="text-xs font-extrabold text-obra-laranja-texto">{numero}</p>}
-              <p className="truncate font-extrabold text-obra-grafite">{titulo}</p>
-              <p className="truncate text-sm text-obra-suave">{detalhe}</p>
-            </div>
-            {etiqueta}
+  const cartao = (
+    <LinkRegistro
+      modulo={modulo}
+      id={id}
+      className="obra-card block overflow-hidden transition active:scale-[0.99]"
+    >
+      <FotoCapa src={foto} modulo={modulo} />
+      <div className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {numero && <p className="text-xs font-extrabold text-obra-laranja-texto">{numero}</p>}
+            <p className="break-words font-extrabold text-obra-grafite [overflow-wrap:anywhere]">
+              {titulo}
+            </p>
+            <p className="break-words text-sm text-obra-suave [overflow-wrap:anywhere]">
+              {detalhe}
+            </p>
           </div>
-          <Progresso valor={progresso} />
+          {etiqueta}
         </div>
-      </LinkRegistro>
-    </li>
+        <Progresso valor={progresso} />
+      </div>
+    </LinkRegistro>
   );
+  if (selecao)
+    return (
+      <ItemSelecionavel
+        selecao={selecao}
+        id={id}
+        rotulo={[numero, titulo].filter(Boolean).join(" · ")}
+        podeExcluir={podeExcluir}
+        onExcluir={onExcluir ?? (() => {})}
+      >
+        {cartao}
+      </ItemSelecionavel>
+    );
+  return <li className="min-w-0">{cartao}</li>;
 }
 
 export function Vazio({

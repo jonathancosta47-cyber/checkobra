@@ -6,7 +6,16 @@ import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { PrevisaoSemana } from "@/components/PrevisaoSemana";
 import { IconeClima } from "@/components/IconeClima";
 import { BaixarPdfPeriodo } from "@/components/BaixarPdfRdo";
-import { listarDiarios, ultimosDiarios } from "@/lib/diario-store";
+import { apagarDiarios, listarDiarios } from "@/lib/diario-store";
+import { usePerfil } from "@/components/PerfilContext";
+import { gerencia } from "@/lib/fvs-db";
+import {
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+  ItemSelecionavel,
+} from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import {
   estadoDosDias,
   lerClima,
@@ -49,19 +58,26 @@ function Diario({ emp }: { emp: Empreendimento }) {
   const hoje = hojeLocal();
   const [mes, setMes] = useState(inicioDoMes(hoje));
   const [dias, setDias] = useState<Awaited<ReturnType<typeof listarDiarios>> | null>(null);
-  const [ultimos, setUltimos] = useState<Awaited<ReturnType<typeof ultimosDiarios>>>([]);
   const [erro, setErro] = useState("");
+  const perfil = usePerfil();
+  const podeGerenciar = gerencia(perfil.papel);
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
+  const [mensagem, setMensagem] = useState("");
+  const [versao, setVersao] = useState(0); // recarrega depois de excluir
   useEffect(() => {
     setDias(null);
     listarDiarios(emp.id, inicioDaSemana(mes), somarDias(inicioDaSemana(fimDoMes(mes)), 6))
       .then(setDias)
       .catch(() => setErro("Não foi possível carregar o diário. Verifique a internet."));
-  }, [emp.id, mes]);
-  useEffect(() => {
-    ultimosDiarios(emp.id)
-      .then(setUltimos)
-      .catch(() => undefined);
-  }, [emp.id]);
+  }, [emp.id, mes, versao]);
+  // RDOs do mês do calendário, do mais novo para o mais antigo (as setas do mês levam aos outros)
+  const doMes = (dias ?? [])
+    .filter((d) => d.data.slice(0, 7) === mes.slice(0, 7))
+    .sort((a, b) => b.data.localeCompare(a.data));
+  // admin/engenheiro; RDO fechado precisa ser reaberto antes (como na tela do RDO)
+  const pode = (d: { status: string }) => podeGerenciar && d.status !== "fechado";
+  const selecionaveis = doMes.filter(pode).map((d) => d.id);
   const estados = useMemo(() => estadoDosDias(dias ?? []), [dias]);
   const doHoje = estados.get(hoje);
   const semanas = useMemo(() => {
@@ -182,22 +198,49 @@ function Diario({ emp }: { emp: Empreendimento }) {
         <BaixarPdfPeriodo empreendimento={emp} mes={mes} />
       </section>
 
-      <section className="space-y-2" aria-label="Últimos RDOs">
-        <h2 className="text-sm font-extrabold text-obra-grafite">Últimos RDOs</h2>
-        {ultimos.length === 0 ? (
+      <section className="space-y-2" aria-label="RDOs do mês">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="flex-1 text-sm font-extrabold capitalize text-obra-grafite">
+            RDOs de {rotuloMes(mes)}
+          </h2>
+          {selecionaveis.length > 0 && <BotaoSelecionar selecao={selecao} />}
+        </div>
+        <BarraSelecao
+          selecao={selecao}
+          selecionaveis={selecionaveis}
+          onExcluir={() => setExcluir([...selecao.ids])}
+          aviso="RDOs fechados não podem ser excluídos: reabra o RDO antes."
+        />
+        {mensagem && (
+          <p role="status" className="obra-aviso">
+            {mensagem}
+          </p>
+        )}
+        {dias === null ? (
+          <p role="status" className="obra-card p-4 text-center text-sm text-obra-suave">
+            Carregando…
+          </p>
+        ) : doMes.length === 0 ? (
           <p className="obra-card p-4 text-center text-sm text-obra-suave">
-            Nenhum RDO ainda. Toque em “RDO de hoje” para começar.
+            Nenhum RDO neste mês. Toque em “RDO de hoje” para começar.
           </p>
         ) : (
           <ul className="space-y-2">
-            {ultimos.map((d) => {
+            {doMes.map((d) => {
               const c = lerClima(d.clima);
               return (
-                <li key={d.id}>
+                <ItemSelecionavel
+                  key={d.id}
+                  selecao={selecao}
+                  id={d.id}
+                  rotulo={`RDO nº ${d.numero} · ${dataBr(d.data)}`}
+                  podeExcluir={pode(d)}
+                  onExcluir={() => setExcluir([d.id])}
+                >
                   <Link
                     to="/diario/$data"
                     params={{ data: d.data }}
-                    className="obra-card flex items-center gap-3 p-3"
+                    className={`obra-card flex items-center gap-3 p-3 ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
                   >
                     <IconeClima
                       codigo={c.turnos[1]?.condicao ?? null}
@@ -215,12 +258,27 @@ function Diario({ emp }: { emp: Empreendimento }) {
                       {d.status === "fechado" ? "Fechado" : "Rascunho"}
                     </Etiqueta>
                   </Link>
-                </li>
+                </ItemSelecionavel>
               );
             })}
           </ul>
         )}
       </section>
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={excluir.length === 1 ? "Excluir este RDO?" : `Excluir ${excluir.length} RDOs?`}
+          texto="Efetivo, equipamentos, atividades, ocorrências, materiais, fotos e assinaturas são apagados junto."
+          quantidade={excluir.length}
+          excluir={() => apagarDiarios(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setMensagem(m);
+            selecao.sair();
+            setVersao((v) => v + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

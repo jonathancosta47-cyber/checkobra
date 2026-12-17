@@ -12,10 +12,18 @@ import {
 import { BuscaCard, Etiqueta, Pagina, Pilulas, Progresso, Vazio } from "@/components/modulos";
 import { ComEmpreendimento } from "@/components/EmpreendimentoContext";
 import { usePerfil } from "@/components/PerfilContext";
+import {
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+  ItemSelecionavel,
+} from "@/components/Selecao";
+import { useSelecao } from "@/lib/selecao";
 import { SeloSla } from "@/components/SeloSla";
 import { PainelAt } from "@/components/PainelAt";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import {
+  apagarChamados,
   lerSla,
   listarChamadosComLocal,
   listarPessoas,
@@ -90,19 +98,22 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [erro, setErro] = useState("");
 
-  useEffect(() => {
+  const carregarChamados = () =>
     Promise.all([listarChamadosComLocal(emp.id), lerSla()])
       .then(([cs, sla]) => {
         setRegras(sla.regras);
         setChamados(cs);
       })
       .catch(() => setErro("Não foi possível carregar os chamados. Verifique a internet."));
+  useEffect(() => {
+    void carregarChamados();
     feriadosParaSla()
       .then(setFeriados)
       .catch(() => undefined);
     listarPessoas()
       .then(setPessoas)
       .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emp.id]);
 
   return (
@@ -130,7 +141,14 @@ function TelaAt({ emp }: { emp: Empreendimento }) {
         </p>
       )}
       {chamados && aba === "lista" && (
-        <Lista chamados={chamados} regras={regras} feriados={feriados} usuario={perfil.id} />
+        <Lista
+          chamados={chamados}
+          regras={regras}
+          feriados={feriados}
+          usuario={perfil.id}
+          podeExcluir={perfil.papel === "admin_empresa" || perfil.papel === "engenheiro"}
+          onExcluidos={() => void carregarChamados()}
+        />
       )}
       {chamados && aba === "agenda" && <Agenda chamados={chamados} pessoas={pessoas} />}
       {chamados && aba === "painel" && (
@@ -145,12 +163,19 @@ function Lista({
   regras,
   feriados,
   usuario,
+  podeExcluir,
+  onExcluidos,
 }: {
   chamados: ChamadoComLocal[];
   regras: RegraSla[];
   feriados: ReadonlySet<string>;
   usuario: string;
+  podeExcluir: boolean; // admin/engenheiro (regra do banco)
+  onExcluidos: () => void;
 }) {
+  const selecao = useSelecao();
+  const [excluir, setExcluir] = useState<string[] | null>(null);
+  const [mensagem, setMensagem] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<NonNullable<FiltrosAt["status"]>>("abertos");
   const [prioridade, setPrioridade] = useState<Prioridade | "todas">("todas");
@@ -272,9 +297,22 @@ function Lista({
         </div>
       </div>
 
-      <p className="mb-3 mt-4 text-sm font-bold text-obra-suave">
-        {lista.length} de {chamados.length} {chamados.length === 1 ? "chamado" : "chamados"}
-      </p>
+      <div className="mb-3 mt-4 flex flex-wrap items-center gap-2">
+        <p className="flex-1 text-sm font-bold text-obra-suave">
+          {lista.length} de {chamados.length} {chamados.length === 1 ? "chamado" : "chamados"}
+        </p>
+        {podeExcluir && lista.length > 0 && <BotaoSelecionar selecao={selecao} />}
+      </div>
+      <BarraSelecao
+        selecao={selecao}
+        selecionaveis={podeExcluir ? lista.map((c) => c.id) : []}
+        onExcluir={() => setExcluir([...selecao.ids])}
+      />
+      {mensagem && (
+        <p role="status" className="obra-aviso my-3">
+          {mensagem}
+        </p>
+      )}
       {lista.length === 0 ? (
         <Vazio
           modulo="at"
@@ -286,19 +324,28 @@ function Lista({
           }
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {lista.map((c) => {
             const selo = seloSla(c, regras, agora, feriados);
             const reinc = (reincidentes.get(`${c.local_id}|${c.sistema_nome}`) ?? 0) > 1;
             const dias = diasEmAberto(c, agora);
             return (
-              <li key={c.id}>
+              <ItemSelecionavel
+                key={c.id}
+                selecao={selecao}
+                id={c.id}
+                rotulo={`${numeroAt(c.numero)} · ${c.local_nome}`}
+                podeExcluir={podeExcluir}
+                onExcluir={() => setExcluir([c.id])}
+              >
                 <Link
                   to="/at/$id"
                   params={{ id: c.id }}
                   className="obra-card flex h-full flex-col gap-2 p-4 transition active:scale-[0.99]"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`flex items-start justify-between gap-2 ${podeExcluir && !selecao.ativo ? "pr-12" : ""}`}
+                  >
                     <span className="text-xs font-bold text-obra-suave">
                       {numeroAt(c.numero)} · {dataBr(c.aberto_em.slice(0, 10))}
                     </span>
@@ -330,10 +377,27 @@ function Lista({
                   </div>
                   <Progresso valor={progressoAt(c.status)} />
                 </Link>
-              </li>
+              </ItemSelecionavel>
             );
           })}
         </ul>
+      )}
+      {excluir && (
+        <ConfirmarExclusao
+          titulo={
+            excluir.length === 1 ? "Excluir este chamado?" : `Excluir ${excluir.length} chamados?`
+          }
+          texto="Fotos, histórico, custos e cobranças do chamado são apagados junto."
+          quantidade={excluir.length}
+          excluir={() => apagarChamados(excluir)}
+          onCancelar={() => setExcluir(null)}
+          onFeito={(m) => {
+            setExcluir(null);
+            setMensagem(m);
+            selecao.sair();
+            onExcluidos();
+          }}
+        />
       )}
     </>
   );
