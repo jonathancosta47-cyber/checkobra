@@ -10,10 +10,14 @@ import {
   ChevronUp,
   Cloud,
   Download,
+  Eye,
+  EyeOff,
   Maximize,
   Minimize,
   MousePointer2,
   PanelLeft,
+  PanelRightClose,
+  PanelRightOpen,
   PenLine,
   Ruler,
   RotateCw,
@@ -57,6 +61,28 @@ const FERRAMENTAS: { v: TipoMarcacao; l: string; Icone: typeof Cloud }[] = [
   { v: "texto", l: "Texto", Icone: Type },
   { v: "caneta", l: "Caneta livre", Icone: PenLine },
 ];
+
+// Preferência guardada no aparelho (vale para todos os documentos): painel aberto, marcações.
+function usePreferencia(chave: string, padrao: boolean) {
+  const [valor, setValor] = useState(padrao);
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(chave);
+      if (v === "1" || v === "0") setValor(v === "1");
+    } catch {
+      /* sem armazenamento: fica o padrão */
+    }
+  }, [chave]);
+  const mudar = (v: boolean) => {
+    setValor(v);
+    try {
+      localStorage.setItem(chave, v ? "1" : "0");
+    } catch {
+      /* vale só nesta visita */
+    }
+  };
+  return [valor, mudar] as const;
+}
 
 // celular: só leitura (zoom por pinça e lista de marcações); tablet e computador marcam
 function useCelular() {
@@ -129,6 +155,9 @@ export function VisualizadorPdf({
   const [atual, setAtual] = useState(1);
   const [paginaDigitada, setPaginaDigitada] = useState("");
   const [miniaturas, setMiniaturas] = useState(false);
+  // ver a prancha inteira: recolher o painel da direita e ocultar as marcações desenhadas
+  const [painelAberto, setPainelAberto] = usePreferencia("checkobra:pdf-painel", true);
+  const [marcasVisiveis, setMarcasVisiveis] = usePreferencia("checkobra:pdf-marcacoes", true);
   const [cheia, setCheia] = useState(false);
   const [ferramenta, setFerramenta] = useState<Ferramenta | null>(null);
   const [cor, setCor] = useState(cores[0] ?? "#702B32");
@@ -291,7 +320,20 @@ export function VisualizadorPdf({
     return m;
   }, [medidas]);
   const ferramentaCamada: Ferramenta | null =
-    ferramenta === "medir" || ferramenta === "calibrar" ? ferramenta : marca ? ferramenta : null;
+    ferramenta === "medir" || ferramenta === "calibrar"
+      ? ferramenta
+      : marca && marcasVisiveis
+        ? ferramenta
+        : null;
+  const alternarMarcas = () => {
+    const ver = !marcasVisiveis;
+    setMarcasVisiveis(ver);
+    if (!ver) {
+      // escondidas, não dá para desenhar nem ficar com uma selecionada
+      if (ferramenta !== "medir" && ferramenta !== "calibrar") setFerramenta(null);
+      onSelecionar?.(null);
+    }
+  };
 
   const desenhado = useCallback(
     (pagina: number, tipo: Ferramenta, pontos: Ponto[]) => {
@@ -329,7 +371,7 @@ export function VisualizadorPdf({
       <CamadaMarcacoes
         info={info}
         vista={vista}
-        marcacoes={porPagina.get(n) ?? []}
+        marcacoes={marcasVisiveis ? (porPagina.get(n) ?? []) : []}
         numeros={numeros}
         selecionada={selecionada}
         onSelecionar={(id) => onSelecionar?.(id)}
@@ -344,6 +386,7 @@ export function VisualizadorPdf({
     ),
     [
       ferramentaCamada,
+      marcasVisiveis,
       medidasPorPagina,
       escala,
       porPagina,
@@ -495,6 +538,42 @@ export function VisualizadorPdf({
         >
           <Search className="h-5 w-5" aria-hidden />
         </button>
+        {(marcacoes.length > 0 || marca) && (
+          <button
+            type="button"
+            className={botao}
+            aria-pressed={!marcasVisiveis}
+            aria-label={marcasVisiveis ? "Ocultar marcações" : "Mostrar marcações"}
+            title={marcasVisiveis ? "Ocultar marcações" : "Mostrar marcações"}
+            onClick={alternarMarcas}
+          >
+            {marcasVisiveis ? (
+              <EyeOff className="h-5 w-5" aria-hidden />
+            ) : (
+              <Eye className="h-5 w-5" aria-hidden />
+            )}
+          </button>
+        )}
+        {lateral && (
+          <button
+            type="button"
+            className={`${botao} hidden md:inline-flex`}
+            aria-pressed={!painelAberto}
+            aria-label={painelAberto ? "Recolher o painel" : "Mostrar o painel"}
+            title={painelAberto ? "Recolher o painel (ver o PDF inteiro)" : "Mostrar o painel"}
+            onClick={() => {
+              setPainelAberto(!painelAberto);
+              // a prancha ocupa (ou devolve) o espaço do painel
+              setTimeout(() => caber("largura"), 60);
+            }}
+          >
+            {painelAberto ? (
+              <PanelRightClose className="h-5 w-5" aria-hidden />
+            ) : (
+              <PanelRightOpen className="h-5 w-5" aria-hidden />
+            )}
+          </button>
+        )}
         <button
           type="button"
           className={botao}
@@ -523,7 +602,7 @@ export function VisualizadorPdf({
       </div>
 
       {/* ferramentas de marcação (tablet e computador) */}
-      {marca && (
+      {marca && marcasVisiveis && (
         <div
           className="flex shrink-0 items-center gap-1 overflow-x-auto bg-obra-verde-claro px-2 py-1"
           role="toolbar"
@@ -852,6 +931,16 @@ export function VisualizadorPdf({
               {estado.mensagem}
             </p>
           )}
+          {!marcasVisiveis && marcacoes.length > 0 && (
+            <button
+              type="button"
+              className="absolute left-2 top-2 z-20 inline-flex min-h-9 items-center gap-1 rounded-full bg-obra-marca px-3 text-xs font-bold text-obra-dourado-claro shadow-obra"
+              onClick={alternarMarcas}
+            >
+              <EyeOff className="h-4 w-4" aria-hidden /> {marcacoes.length}{" "}
+              {marcacoes.length === 1 ? "marcação oculta" : "marcações ocultas"} · mostrar
+            </button>
+          )}
           {pronto && iniciado && (
             <ColunaPdf
               ref={coluna}
@@ -867,7 +956,7 @@ export function VisualizadorPdf({
             />
           )}
         </div>
-        {lateral && (
+        {lateral && painelAberto && (
           <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-obra-borda bg-obra-superficie md:block">
             {lateral}
           </aside>
