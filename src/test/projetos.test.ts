@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  CORES_ETIQUETA,
+  corNovaPasta,
+  lerArrastoDocs,
+  validarNomePasta,
   abertosPorDisciplina,
   agruparPorDisciplina,
   apontamentosPorSemana,
@@ -287,5 +291,29 @@ describe("visões e revisões", () => {
     expect(caminhoProjeto("e", "m", "cartao", "Planta Baixa ç.pdf")).toMatch(
       /^e\/m\/cartao\/\d+-Planta_Baixa_c\.pdf$/,
     );
+  });
+});
+
+describe("pastas da aba Documentos", () => {
+  it("valida o nome da pasta nova", () => {
+    const existentes = [{ nome: "Arquitetura" }, { nome: "Estrutura " }];
+    expect(validarNomePasta("  ", existentes)).toBe("Dê um nome à pasta.");
+    expect(validarNomePasta("x".repeat(81), existentes)).toMatch(/longo/);
+    expect(validarNomePasta(" arquitetura", existentes)).toBe("Já existe a pasta “arquitetura”.");
+    expect(validarNomePasta("ESTRUTURA", existentes)).toMatch(/Já existe/);
+    expect(validarNomePasta("Hidráulica", existentes)).toBe("");
+  });
+
+  it("escolhe uma cor ainda não usada", () => {
+    expect(corNovaPasta([])).toBe(CORES_ETIQUETA[0]);
+    expect(corNovaPasta([CORES_ETIQUETA[0].toUpperCase()])).toBe(CORES_ETIQUETA[1]);
+    expect(corNovaPasta([...CORES_ETIQUETA])).toBe(CORES_ETIQUETA[0]);
+  });
+
+  it("lê os documentos arrastados e ignora lixo", () => {
+    const id = "0b9c7a52-1f2e-4c3d-9a8b-7c6d5e4f3a2b";
+    expect(lerArrastoDocs(JSON.stringify([id, "x", 3]))).toEqual([id]);
+    expect(lerArrastoDocs("{x")).toEqual([]);
+    expect(lerArrastoDocs('{"a":1}')).toEqual([]);
   });
 });

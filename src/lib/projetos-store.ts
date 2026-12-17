@@ -438,6 +438,19 @@ export async function apagarDisciplina(id: string) {
   falhou(error);
 }
 
+// Move documentos para outra pasta (disciplina): muda todas as revisões passadas. null = sem
+// disciplina. Devolve quantas revisões o banco alterou.
+export async function moverParaDisciplina(revisaoIds: string[], disciplinaId: string | null) {
+  if (!revisaoIds.length) return 0;
+  const { data, error } = await supabase
+    .from("proj_revisoes")
+    .update({ disciplina_id: disciplinaId })
+    .in("id", revisaoIds)
+    .select("id");
+  falhou(error);
+  return data?.length ?? 0;
+}
+
 // ───────────── revisões de arquivos ─────────────
 
 export async function listarRevisoes(empreendimentoId: string): Promise<RevisaoRow[]> {
