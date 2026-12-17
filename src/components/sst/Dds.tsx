@@ -7,6 +7,7 @@ import { listarPessoasSup } from "@/lib/suprimentos-store";
 import { baixarArquivo } from "@/lib/pdf";
 import { usePerfil } from "@/components/PerfilContext";
 import {
+  AreaSelecao,
   BarraSelecao,
   BotaoSelecionar,
   ConfirmarExclusao,
@@ -111,45 +112,47 @@ export function Dds() {
       ) : !lista.length ? (
         <p className="obra-card p-4 text-sm text-obra-suave">Nenhum DDS registrado nesta obra.</p>
       ) : (
-        <ul className="space-y-2">
-          {lista.map((d) => (
-            <ItemSelecionavel
-              key={d.id}
-              selecao={selecao}
-              id={d.id}
-              rotulo={`DDS ${d.tema} · ${dataBr(d.data)}`}
-              podeExcluir={pode(d)}
-              onExcluir={() => setExcluir([d.id])}
-            >
-              <button
-                type="button"
-                className={`obra-card flex w-full items-center gap-3 p-3 text-left hover:border-obra-laranja ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
-                onClick={() => setAberto(d.id)}
+        <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+          <ul className="space-y-2">
+            {lista.map((d) => (
+              <ItemSelecionavel
+                key={d.id}
+                selecao={selecao}
+                id={d.id}
+                rotulo={`DDS ${d.tema} · ${dataBr(d.data)}`}
+                podeExcluir={pode(d)}
+                onExcluir={() => setExcluir([d.id])}
               >
-                {d.foto_path && fotos[d.foto_path] ? (
-                  <img
-                    src={fotos[d.foto_path]}
-                    alt=""
-                    className="h-14 w-14 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-obra-fundo">
-                    <Users className="h-6 w-6 text-obra-suave" aria-hidden />
+                <button
+                  type="button"
+                  className={`obra-card flex w-full items-center gap-3 p-3 text-left hover:border-obra-laranja ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
+                  onClick={() => setAberto(d.id)}
+                >
+                  {d.foto_path && fotos[d.foto_path] ? (
+                    <img
+                      src={fotos[d.foto_path]}
+                      alt=""
+                      className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-obra-fundo">
+                      <Users className="h-6 w-6 text-obra-suave" aria-hidden />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-bold text-obra-grafite [overflow-wrap:anywhere]">
+                      {d.tema}
+                    </span>
+                    <span className="text-xs text-obra-suave">
+                      {dataBr(d.data)} · {d.duracao_min} min · {d.presentes.length}{" "}
+                      {d.presentes.length === 1 ? "presente" : "presentes"}
+                    </span>
                   </span>
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words font-bold text-obra-grafite [overflow-wrap:anywhere]">
-                    {d.tema}
-                  </span>
-                  <span className="text-xs text-obra-suave">
-                    {dataBr(d.data)} · {d.duracao_min} min · {d.presentes.length}{" "}
-                    {d.presentes.length === 1 ? "presente" : "presentes"}
-                  </span>
-                </span>
-              </button>
-            </ItemSelecionavel>
-          ))}
-        </ul>
+                </button>
+              </ItemSelecionavel>
+            ))}
+          </ul>
+        </AreaSelecao>
       )}
       {excluir && (
         <ConfirmarExclusao

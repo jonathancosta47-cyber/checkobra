@@ -6,6 +6,7 @@ import { AlertOctagon, Plus, Trash2 } from "lucide-react";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import {
+  AreaSelecao,
   BarraSelecao,
   BotaoSelecionar,
   ConfirmarExclusao,
@@ -182,55 +183,57 @@ function ListaInspecoes({
       ) : !lista.length ? (
         <p className="obra-card p-4 text-sm text-obra-suave">Nenhuma inspeção nesta obra.</p>
       ) : (
-        <ul className="space-y-2">
-          {lista.map((i) => (
-            <ItemSelecionavel
-              key={i.id}
-              selecao={selecao}
-              id={i.id}
-              rotulo={`INS-${String(i.numero).padStart(4, "0")} · ${i.modelo_nome}`}
-              podeExcluir={pode(i)}
-              onExcluir={() => setExcluir([i.id])}
-            >
-              <button
-                type="button"
-                className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
-                onClick={() => onAbrir(i.id)}
+        <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+          <ul className="space-y-2">
+            {lista.map((i) => (
+              <ItemSelecionavel
+                key={i.id}
+                selecao={selecao}
+                id={i.id}
+                rotulo={`INS-${String(i.numero).padStart(4, "0")} · ${i.modelo_nome}`}
+                podeExcluir={pode(i)}
+                onExcluir={() => setExcluir([i.id])}
               >
-                <span
-                  className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode(i) && !selecao.ativo ? "pr-12" : ""}`}
+                <button
+                  type="button"
+                  className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
+                  onClick={() => onAbrir(i.id)}
                 >
-                  <span>INS-{String(i.numero).padStart(4, "0")}</span>
-                  <span>· {dataBr(i.data)}</span>
-                  <span className="ml-auto flex gap-1">
-                    {i.graves > 0 && <Etiqueta tom="nc">{i.graves} grave(s)</Etiqueta>}
-                    <Etiqueta
-                      tom={
-                        i.status === "aprovada"
-                          ? "ok"
+                  <span
+                    className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode(i) && !selecao.ativo ? "pr-12" : ""}`}
+                  >
+                    <span>INS-{String(i.numero).padStart(4, "0")}</span>
+                    <span>· {dataBr(i.data)}</span>
+                    <span className="ml-auto flex gap-1">
+                      {i.graves > 0 && <Etiqueta tom="nc">{i.graves} grave(s)</Etiqueta>}
+                      <Etiqueta
+                        tom={
+                          i.status === "aprovada"
+                            ? "ok"
+                            : i.status === "concluida"
+                              ? "andamento"
+                              : "aberta"
+                        }
+                      >
+                        {i.status === "aprovada"
+                          ? "Aprovada"
                           : i.status === "concluida"
-                            ? "andamento"
-                            : "aberta"
-                      }
-                    >
-                      {i.status === "aprovada"
-                        ? "Aprovada"
-                        : i.status === "concluida"
-                          ? "Concluída"
-                          : "Em andamento"}
-                    </Etiqueta>
+                            ? "Concluída"
+                            : "Em andamento"}
+                      </Etiqueta>
+                    </span>
                   </span>
-                </span>
-                <span className="block font-bold text-obra-grafite">{i.modelo_nome}</span>
-                <span className="block text-xs text-obra-suave">
-                  {[i.local_texto, nomeEmp(i.empreiteiro_id)].filter(Boolean).join(" · ")}
-                  {i.nota !== null ? ` · nota ${i.nota.toLocaleString("pt-BR")}%` : ""}
-                  {i.nc ? ` · ${i.nc} não conforme(s)` : ""}
-                </span>
-              </button>
-            </ItemSelecionavel>
-          ))}
-        </ul>
+                  <span className="block font-bold text-obra-grafite">{i.modelo_nome}</span>
+                  <span className="block text-xs text-obra-suave">
+                    {[i.local_texto, nomeEmp(i.empreiteiro_id)].filter(Boolean).join(" · ")}
+                    {i.nota !== null ? ` · nota ${i.nota.toLocaleString("pt-BR")}%` : ""}
+                    {i.nc ? ` · ${i.nc} não conforme(s)` : ""}
+                  </span>
+                </button>
+              </ItemSelecionavel>
+            ))}
+          </ul>
+        </AreaSelecao>
       )}
       {excluir && (
         <ConfirmarExclusao

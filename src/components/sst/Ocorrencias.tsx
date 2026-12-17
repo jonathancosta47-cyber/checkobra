@@ -8,6 +8,7 @@ import { Download, FileText, Plus, Trash2, X } from "lucide-react";
 import { Etiqueta, Pilulas } from "@/components/modulos";
 import { usePerfil } from "@/components/PerfilContext";
 import {
+  AreaSelecao,
   BarraSelecao,
   BotaoSelecionar,
   ConfirmarExclusao,
@@ -175,51 +176,53 @@ export function Ocorrencias({
       ) : !visiveis.length ? (
         <p className="obra-card p-4 text-sm text-obra-suave">Nenhuma ocorrência.</p>
       ) : (
-        <ul className="space-y-2">
-          {visiveis.map((o) => (
-            <ItemSelecionavel
-              key={o.id}
-              selecao={selecao}
-              id={o.id}
-              rotulo={`OC-${String(o.numero).padStart(4, "0")} · ${dataBr(o.data)}`}
-              podeExcluir={pode}
-              onExcluir={() => setExcluir([o.id])}
-            >
-              <button
-                type="button"
-                className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
-                onClick={() => onAbrir(o.id)}
+        <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+          <ul className="space-y-2">
+            {visiveis.map((o) => (
+              <ItemSelecionavel
+                key={o.id}
+                selecao={selecao}
+                id={o.id}
+                rotulo={`OC-${String(o.numero).padStart(4, "0")} · ${dataBr(o.data)}`}
+                podeExcluir={pode}
+                onExcluir={() => setExcluir([o.id])}
               >
-                <span
-                  className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode && !selecao.ativo ? "pr-12" : ""}`}
+                <button
+                  type="button"
+                  className="obra-card block w-full space-y-1 p-3 text-left hover:border-obra-laranja"
+                  onClick={() => onAbrir(o.id)}
                 >
-                  <span>OC-{String(o.numero).padStart(4, "0")}</span>
-                  <span>· {dataBr(o.data)}</span>
-                  <span className="ml-auto flex gap-1">
-                    <Etiqueta tom={TOM_TIPO[o.tipo as TipoOcorrencia] ?? "aberta"}>
-                      {TIPOS_OCORRENCIA.find((t) => t.v === o.tipo)?.l ?? o.tipo}
-                    </Etiqueta>
-                    <Etiqueta tom={o.status === "encerrada" ? "ok" : "andamento"}>
-                      {ROTULO_STATUS[o.status] ?? o.status}
-                    </Etiqueta>
+                  <span
+                    className={`flex flex-wrap items-center gap-2 text-[11px] font-bold text-obra-suave ${pode && !selecao.ativo ? "pr-12" : ""}`}
+                  >
+                    <span>OC-{String(o.numero).padStart(4, "0")}</span>
+                    <span>· {dataBr(o.data)}</span>
+                    <span className="ml-auto flex gap-1">
+                      <Etiqueta tom={TOM_TIPO[o.tipo as TipoOcorrencia] ?? "aberta"}>
+                        {TIPOS_OCORRENCIA.find((t) => t.v === o.tipo)?.l ?? o.tipo}
+                      </Etiqueta>
+                      <Etiqueta tom={o.status === "encerrada" ? "ok" : "andamento"}>
+                        {ROTULO_STATUS[o.status] ?? o.status}
+                      </Etiqueta>
+                    </span>
                   </span>
-                </span>
-                <span className="block break-words text-sm font-bold text-obra-grafite [overflow-wrap:anywhere]">
-                  {o.descricao}
-                </span>
-                <span className="block text-xs text-obra-suave">
-                  {[
-                    o.trabalhador_id && nomeTrab.get(o.trabalhador_id),
-                    o.local_texto,
-                    o.dias_perdidos ? `${o.dias_perdidos} dia(s) perdido(s)` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </button>
-            </ItemSelecionavel>
-          ))}
-        </ul>
+                  <span className="block break-words text-sm font-bold text-obra-grafite [overflow-wrap:anywhere]">
+                    {o.descricao}
+                  </span>
+                  <span className="block text-xs text-obra-suave">
+                    {[
+                      o.trabalhador_id && nomeTrab.get(o.trabalhador_id),
+                      o.local_texto,
+                      o.dias_perdidos ? `${o.dias_perdidos} dia(s) perdido(s)` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </button>
+              </ItemSelecionavel>
+            ))}
+          </ul>
+        </AreaSelecao>
       )}
       {excluir && (
         <ConfirmarExclusao

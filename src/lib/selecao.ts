@@ -1,24 +1,70 @@
 // Seleção em listas (hook) e as mensagens da exclusão em lote (pura, testada).
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+// ids dos itens selecionáveis na ordem da tela (ItemSelecionavel marca com data-sel-id).
+export function idsNaTela(
+  raiz: ParentNode | null = typeof document === "undefined" ? null : document,
+) {
+  if (!raiz) return [];
+  return [...raiz.querySelectorAll<HTMLElement>("[data-sel-id]")].map((el) => el.dataset["selId"]!);
+}
 
 export function useSelecao() {
   const [ativo, setAtivo] = useState(false);
   const [ids, setIds] = useState<Set<string>>(new Set());
+  const ancora = useRef<string | null>(null); // último marcado (Shift + clique)
+  const pularClique = useRef(false); // o clique do toque longo não abre nem desmarca
+  const sair = useCallback(() => {
+    setAtivo(false);
+    setIds(new Set());
+    ancora.current = null;
+  }, []);
+  // Ctrl+A (⌘+A) marca todos os da tela; Esc sai (fora de campos e de janelas abertas)
+  useEffect(() => {
+    if (!ativo) return;
+    const tecla = (e: KeyboardEvent) => {
+      const alvo = e.target;
+      if (
+        alvo instanceof Element &&
+        alvo.closest("input, textarea, select, [contenteditable], [role=dialog]")
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setIds(new Set(idsNaTela(document.querySelector("[data-sel-area]") ?? document)));
+      } else if (e.key === "Escape") sair();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [ativo, sair]);
   return {
     ativo,
     ids,
+    ancora,
+    pularClique,
     iniciar: () => setAtivo(true),
-    sair: () => {
-      setAtivo(false);
-      setIds(new Set());
+    sair,
+    // entra na seleção já com este item marcado (toque longo)
+    iniciarCom: (id: string) => {
+      setAtivo(true);
+      setIds(new Set([id]));
+      ancora.current = id;
     },
-    alternar: (id: string) =>
+    alternar: (id: string) => {
+      ancora.current = id;
       setIds((s) => {
         const n = new Set(s);
         if (n.has(id)) n.delete(id);
         else n.add(id);
         return n;
-      }),
+      });
+    },
+    // Shift + clique: soma o intervalo entre o último marcado e este
+    marcarIntervalo: (ordem: string[], id: string) => {
+      const faixa = intervaloSelecao(ordem, ancora.current, id);
+      ancora.current = id;
+      setIds((s) => new Set([...s, ...faixa]));
+    },
     definir: (lista: string[]) => setIds(new Set(lista)),
   };
 }

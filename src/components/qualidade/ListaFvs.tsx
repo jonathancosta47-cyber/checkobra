@@ -3,7 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { excluirInspecao, listarInspecoes, listarModelos } from "@/lib/fvs-store";
 import { usePerfil } from "@/components/PerfilContext";
-import { BarraSelecao, BotaoSelecionar, ConfirmarExclusao } from "@/components/Selecao";
+import {
+  AreaSelecao,
+  BarraSelecao,
+  BotaoSelecionar,
+  ConfirmarExclusao,
+} from "@/components/Selecao";
 import { useSelecao } from "@/lib/selecao";
 import { atividadePrincipal, modeloCobre } from "@/lib/fvs-planejamento";
 import { agruparPorSequencia, rotuloAtividade } from "@/lib/sequenciamento";
@@ -183,103 +188,105 @@ export function ListaFvs({
               {mensagem}
             </p>
           )}
-          {lista.length === 0 ? (
-            <Vazio
-              modulo="fvs"
-              titulo={list.length ? "Nenhuma FVS com esses filtros" : "Nenhuma FVS ainda"}
-              texto={
-                list.length
-                  ? "Limpe a busca ou escolha outro filtro."
-                  : "Toque no + para preencher a primeira."
-              }
-            />
-          ) : visao === "atividade" ? (
-            <div className="space-y-5">
-              {(() => {
-                const g = agruparPorSequencia(lista, (i) =>
-                  atividadePrincipal(codigosDoModelo.get(i.modelo)),
-                );
-                const cards = (xs: typeof lista) => (
-                  <ul className="grid gap-4 sm:grid-cols-2">
-                    {xs.map((i) => (
-                      <CardItem
-                        key={i.id}
-                        modulo="fvs"
-                        id={i.id}
-                        numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
-                        titulo={i.modelo || "Sem modelo"}
-                        detalhe={i.local || "—"}
-                        etiqueta={
-                          i.nc ? (
-                            <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
-                          ) : i.status === "rascunho" ? (
-                            <Etiqueta tom="andamento">Em andamento</Etiqueta>
-                          ) : (
-                            <Etiqueta tom="ok">Conforme</Etiqueta>
-                          )
-                        }
-                        progresso={progressoFvs(i)}
-                        selecao={selecao}
-                        podeExcluir={pode(i)}
-                        onExcluir={() => setExcluir([i.id])}
-                      />
-                    ))}
-                  </ul>
-                );
-                return (
-                  <>
-                    {g.grupos.map((f) => (
-                      <section key={f.frente} className="space-y-3" aria-label={f.nome}>
-                        <h2 className="text-base font-extrabold text-obra-grafite">{f.nome}</h2>
-                        {f.atividades.map((a) => (
-                          <div key={a.codigo} className="space-y-2">
-                            <p className="text-sm font-bold text-obra-suave">
-                              {a.nome} ({a.itens.length})
-                            </p>
-                            {cards(a.itens)}
-                          </div>
-                        ))}
-                      </section>
-                    ))}
-                    {g.semAtividade.length > 0 && (
-                      <section className="space-y-2" aria-label="Sem atividade">
-                        <h2 className="text-base font-extrabold text-obra-grafite">
-                          Modelos sem atividade
-                        </h2>
-                        {cards(g.semAtividade)}
-                      </section>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {lista.map((i) => (
-                <CardItem
-                  key={i.id}
-                  modulo="fvs"
-                  id={i.id}
-                  numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
-                  titulo={i.modelo || "Sem modelo"}
-                  detalhe={i.local || "—"}
-                  etiqueta={
-                    i.nc ? (
-                      <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
-                    ) : i.status === "rascunho" ? (
-                      <Etiqueta tom="andamento">Em andamento</Etiqueta>
-                    ) : (
-                      <Etiqueta tom="ok">Conforme</Etiqueta>
-                    )
-                  }
-                  progresso={progressoFvs(i)}
-                  selecao={selecao}
-                  podeExcluir={pode(i)}
-                  onExcluir={() => setExcluir([i.id])}
-                />
-              ))}
-            </ul>
-          )}
+          <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+            {lista.length === 0 ? (
+              <Vazio
+                modulo="fvs"
+                titulo={list.length ? "Nenhuma FVS com esses filtros" : "Nenhuma FVS ainda"}
+                texto={
+                  list.length
+                    ? "Limpe a busca ou escolha outro filtro."
+                    : "Toque no + para preencher a primeira."
+                }
+              />
+            ) : visao === "atividade" ? (
+              <div className="space-y-5">
+                {(() => {
+                  const g = agruparPorSequencia(lista, (i) =>
+                    atividadePrincipal(codigosDoModelo.get(i.modelo)),
+                  );
+                  const cards = (xs: typeof lista) => (
+                    <ul className="grid gap-4 sm:grid-cols-2">
+                      {xs.map((i) => (
+                        <CardItem
+                          key={i.id}
+                          modulo="fvs"
+                          id={i.id}
+                          numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
+                          titulo={i.modelo || "Sem modelo"}
+                          detalhe={i.local || "—"}
+                          etiqueta={
+                            i.nc ? (
+                              <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
+                            ) : i.status === "rascunho" ? (
+                              <Etiqueta tom="andamento">Em andamento</Etiqueta>
+                            ) : (
+                              <Etiqueta tom="ok">Conforme</Etiqueta>
+                            )
+                          }
+                          progresso={progressoFvs(i)}
+                          selecao={selecao}
+                          podeExcluir={pode(i)}
+                          onExcluir={() => setExcluir([i.id])}
+                        />
+                      ))}
+                    </ul>
+                  );
+                  return (
+                    <>
+                      {g.grupos.map((f) => (
+                        <section key={f.frente} className="space-y-3" aria-label={f.nome}>
+                          <h2 className="text-base font-extrabold text-obra-grafite">{f.nome}</h2>
+                          {f.atividades.map((a) => (
+                            <div key={a.codigo} className="space-y-2">
+                              <p className="text-sm font-bold text-obra-suave">
+                                {a.nome} ({a.itens.length})
+                              </p>
+                              {cards(a.itens)}
+                            </div>
+                          ))}
+                        </section>
+                      ))}
+                      {g.semAtividade.length > 0 && (
+                        <section className="space-y-2" aria-label="Sem atividade">
+                          <h2 className="text-base font-extrabold text-obra-grafite">
+                            Modelos sem atividade
+                          </h2>
+                          {cards(g.semAtividade)}
+                        </section>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {lista.map((i) => (
+                  <CardItem
+                    key={i.id}
+                    modulo="fvs"
+                    id={i.id}
+                    numero={`${numeroFvs(i.numero)} · ${new Date(i.criadaEm).toLocaleDateString("pt-BR")}`}
+                    titulo={i.modelo || "Sem modelo"}
+                    detalhe={i.local || "—"}
+                    etiqueta={
+                      i.nc ? (
+                        <Etiqueta tom="nc">{i.nc} NC</Etiqueta>
+                      ) : i.status === "rascunho" ? (
+                        <Etiqueta tom="andamento">Em andamento</Etiqueta>
+                      ) : (
+                        <Etiqueta tom="ok">Conforme</Etiqueta>
+                      )
+                    }
+                    progresso={progressoFvs(i)}
+                    selecao={selecao}
+                    podeExcluir={pode(i)}
+                    onExcluir={() => setExcluir([i.id])}
+                  />
+                ))}
+              </ul>
+            )}
+          </AreaSelecao>
         </>
       )}
       {excluir && (

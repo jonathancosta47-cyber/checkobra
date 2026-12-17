@@ -10,6 +10,7 @@ import { apagarDiarios, listarDiarios } from "@/lib/diario-store";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import {
+  AreaSelecao,
   BarraSelecao,
   BotaoSelecionar,
   ConfirmarExclusao,
@@ -225,43 +226,45 @@ function Diario({ emp }: { emp: Empreendimento }) {
             Nenhum RDO neste mês. Toque em “RDO de hoje” para começar.
           </p>
         ) : (
-          <ul className="space-y-2">
-            {doMes.map((d) => {
-              const c = lerClima(d.clima);
-              return (
-                <ItemSelecionavel
-                  key={d.id}
-                  selecao={selecao}
-                  id={d.id}
-                  rotulo={`RDO nº ${d.numero} · ${dataBr(d.data)}`}
-                  podeExcluir={pode(d)}
-                  onExcluir={() => setExcluir([d.id])}
-                >
-                  <Link
-                    to="/diario/$data"
-                    params={{ data: d.data }}
-                    className={`obra-card flex items-center gap-3 p-3 ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
+          <AreaSelecao selecao={selecao} habilitado={selecionaveis.length > 0}>
+            <ul className="space-y-2">
+              {doMes.map((d) => {
+                const c = lerClima(d.clima);
+                return (
+                  <ItemSelecionavel
+                    key={d.id}
+                    selecao={selecao}
+                    id={d.id}
+                    rotulo={`RDO nº ${d.numero} · ${dataBr(d.data)}`}
+                    podeExcluir={pode(d)}
+                    onExcluir={() => setExcluir([d.id])}
                   >
-                    <IconeClima
-                      codigo={c.turnos[1]?.condicao ?? null}
-                      className="h-6 w-6 shrink-0 text-obra-grafite"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-obra-grafite">
-                        RDO nº {d.numero} · {dataBr(d.data)}
+                    <Link
+                      to="/diario/$data"
+                      params={{ data: d.data }}
+                      className={`obra-card flex items-center gap-3 p-3 ${pode(d) && !selecao.ativo ? "pr-14" : ""}`}
+                    >
+                      <IconeClima
+                        codigo={c.turnos[1]?.condicao ?? null}
+                        className="h-6 w-6 shrink-0 text-obra-grafite"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold text-obra-grafite">
+                          RDO nº {d.numero} · {dataBr(d.data)}
+                        </span>
+                        <span className="block text-xs text-obra-suave">
+                          {diaImpraticavel(c) ? "Com turno impraticável" : "Praticável"}
+                        </span>
                       </span>
-                      <span className="block text-xs text-obra-suave">
-                        {diaImpraticavel(c) ? "Com turno impraticável" : "Praticável"}
-                      </span>
-                    </span>
-                    <Etiqueta tom={d.status === "fechado" ? "ok" : "andamento"}>
-                      {d.status === "fechado" ? "Fechado" : "Rascunho"}
-                    </Etiqueta>
-                  </Link>
-                </ItemSelecionavel>
-              );
-            })}
-          </ul>
+                      <Etiqueta tom={d.status === "fechado" ? "ok" : "andamento"}>
+                        {d.status === "fechado" ? "Fechado" : "Rascunho"}
+                      </Etiqueta>
+                    </Link>
+                  </ItemSelecionavel>
+                );
+              })}
+            </ul>
+          </AreaSelecao>
         )}
       </section>
       {excluir && (
