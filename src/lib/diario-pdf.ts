@@ -36,6 +36,7 @@ export interface ContextoPdfRdo {
 export interface RdoParaPdf extends DiarioCompleto {
   fotosData: { data: string; legenda: string }[]; // JPEG quadrado em data URL (quadradoJpeg)
   estoqueDia?: import("./estoque").LinhaEstoqueDia[]; // do módulo Estoque (automático)
+  agendaDia?: { compromissos: string[]; concluidas: string[] }; // da Agenda e Tarefas (automático)
 }
 
 const ROTULO_TURNO = Object.fromEntries(TURNOS.map((t) => [t.turno, t.rotulo])) as Record<
@@ -246,6 +247,21 @@ function desenharRdo(d: Desenho, r: RdoParaPdf, ctx: ContextoPdfRdo) {
       r.estoqueDia,
       { titulo: "Estoque do dia (automático)" },
     );
+  }
+
+  if (r.agendaDia && (r.agendaDia.compromissos.length || r.agendaDia.concluidas.length)) {
+    d.titulo("Agenda e Tarefas do dia (automático)", "", 20);
+    d.fonte(9);
+    for (const texto of [
+      ...r.agendaDia.compromissos,
+      ...r.agendaDia.concluidas.map((t) => `Tarefa concluída: ${t}`),
+    ])
+      for (const l of d.linhas(`• ${texto}`, L)) {
+        d.garantir(5);
+        pdf.text(l, m, d.y + 3.5);
+        d.y += 4.2;
+      }
+    d.y += 4;
   }
 
   for (const [titulo, texto] of [

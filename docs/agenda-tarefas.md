@@ -88,6 +88,18 @@ Quadro de gestão das tarefas administrativas da equipe da obra (`/tarefas`, mó
 - Sem `RESEND_API_KEY`/`EMAIL_REMETENTE`, nada sai por e-mail: os avisos ficam no sino e as telas
   dizem "e-mail ainda não configurado".
 
-## Próximas etapas
+## Etapa 4 (integrações)
 
-4. "Criar tarefa" nos outros módulos (com o link de volta) e compromissos/tarefas no RDO.
+- **"Tarefas ligadas" + "Criar tarefa"** (`src/components/tarefas/TarefasDoItem.tsx`) nas telas:
+  chamado de AT, FVS, inspeção de SST, cartão de Projetos (apontamento), tarefa do Prazo (e
+  "Criar tarefa" em cada restrição em aberto) e requisição de Suprimentos. A tarefa nasce com o
+  vínculo (`vinculo_tipo`, `vinculo_id`, `vinculo_rotulo`, origem "Outro módulo"), no quadro da
+  obra do item (ou no pessoal); o item mostra as tarefas ligadas com a situação do prazo.
+- **Link de volta**: no detalhe da tarefa, "Abrir …" leva ao item (`destinoDoVinculo`).
+- **RDO**: bloco "Da Agenda e Tarefas (automático)" em Atividades e a seção no PDF do RDO, com os
+  compromissos da obra no dia e as tarefas da obra concluídas no dia. Opção em Configurações ›
+  Diário de obra (`rdo_configuracoes.agenda_tarefas`, ligada por padrão; migration
+  `20261228000300`).
+- Card "Agenda e Tarefas" na Início (etapa 1).
+- Medição (`vinculo_tipo = 'medicao'`) já tem o vínculo e o link de volta, mas o botão ainda não
+  foi posto na tela da medição.

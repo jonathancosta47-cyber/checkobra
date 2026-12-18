@@ -6639,6 +6639,7 @@ export type Database = {
       };
       rdo_configuracoes: {
         Row: {
+          agenda_tarefas: boolean;
           chuva_impraticavel_mm: number;
           empresa_id: string;
           frentes_externas: string[];
@@ -6647,6 +6648,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          agenda_tarefas?: boolean;
           chuva_impraticavel_mm?: number;
           empresa_id?: string;
           frentes_externas?: string[];
@@ -6654,6 +6656,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          agenda_tarefas?: boolean;
           chuva_impraticavel_mm?: number;
           empresa_id?: string;
           frentes_externas?: string[];

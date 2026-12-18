@@ -1242,3 +1242,51 @@ export async function responderConviteExterno(
   falhou(error);
   return data === true;
 }
+
+// ───────────── vínculos com os outros módulos ─────────────
+
+export async function tarefasDoVinculo(tipo: string, id: string): Promise<TarefaRow[]> {
+  const { data, error } = await supabase
+    .from("tar_tarefas")
+    .select("*")
+    .eq("vinculo_tipo", tipo)
+    .eq("vinculo_id", id)
+    .eq("arquivada", false)
+    .order("created_at");
+  falhou(error);
+  return data ?? [];
+}
+export async function quadroDoCartaoProjeto(cartaoId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("proj_cartoes")
+    .select("quadro_id")
+    .eq("id", cartaoId)
+    .maybeSingle();
+  return data?.quadro_id ?? null;
+}
+
+// Agenda e Tarefas no RDO do dia: compromissos da obra no dia e tarefas da obra concluídas no dia.
+export async function agendaDoDiaDaObra(empreendimentoId: string, dia: string) {
+  const ini = new Date(`${dia}T00:00:00-03:00`).toISOString();
+  const fim = new Date(`${dia}T23:59:59-03:00`).toISOString();
+  const [e, t] = await Promise.all([
+    supabase
+      .from("tar_eventos")
+      .select("id, titulo, tipo, inicio, fim, dia_inteiro, local")
+      .eq("empreendimento_id", empreendimentoId)
+      .eq("cancelado", false)
+      .lt("inicio", fim)
+      .gt("fim", ini)
+      .order("inicio"),
+    supabase
+      .from("tar_tarefas")
+      .select("id, titulo, responsavel_id, concluida_em")
+      .eq("empreendimento_id", empreendimentoId)
+      .gte("concluida_em", ini)
+      .lte("concluida_em", fim)
+      .order("concluida_em"),
+  ]);
+  falhou(e.error);
+  falhou(t.error);
+  return { eventos: e.data ?? [], concluidas: t.data ?? [] };
+}

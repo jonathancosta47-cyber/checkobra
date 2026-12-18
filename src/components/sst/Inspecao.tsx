@@ -39,6 +39,7 @@ import {
   type RespostaRow,
 } from "@/lib/sst-store";
 import { AvisoModelo } from "./comum";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 const STATUS: Record<string, { l: string; tom: "aberta" | "andamento" | "ok" }> = {
   rascunho: { l: "Em andamento", tom: "aberta" },
@@ -394,6 +395,13 @@ export function Inspecao({
                   {erro}
                 </p>
               )}
+              <TarefasDoItem
+                tipo="sst_inspecao"
+                id={ins.id}
+                rotulo={`INS-${String(ins.numero).padStart(4, "0")} · ${ins.modelo_nome}`}
+                titulo={`Tratar não conformidades da INS-${String(ins.numero).padStart(4, "0")} (${ins.modelo_nome})`}
+                empreendimentoId={ins.empreendimento_id}
+              />
               <div className="flex flex-wrap gap-2">
                 {editavel && (
                   <button

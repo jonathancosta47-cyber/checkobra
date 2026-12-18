@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendaParaRdo,
+  destinoDoVinculo,
   cargaPorPessoa,
   dataEmBrasilia,
   diasDeAtraso,
@@ -180,5 +182,50 @@ describe("filtros, Hoje, carga e indicadores", () => {
       "Compras",
       "Urgente cliente",
     ]);
+  });
+});
+
+describe("link de volta para o item de origem", () => {
+  it("cada módulo abre o próprio item", () => {
+    expect(destinoDoVinculo("at", "x")).toBe("/at/x");
+    expect(destinoDoVinculo("sst_inspecao", "x")).toBe("/seguranca/inspecoes?i=x");
+    expect(destinoDoVinculo("requisicao", "x")).toBe("/suprimentos/requisicoes?req=x");
+    expect(destinoDoVinculo("projeto", "c", { quadroId: "q" })).toBe("/projetos/q?cartao=c");
+    expect(destinoDoVinculo("projeto", "c")).toBe("/projetos");
+    expect(destinoDoVinculo(null, "x")).toBeNull();
+    expect(destinoDoVinculo("pedido", "x")).toBeNull();
+  });
+});
+
+describe("Agenda e Tarefas no RDO", () => {
+  it("compromissos com hora de Brasília e tarefas concluídas com o responsável", () => {
+    const r = agendaParaRdo(
+      [
+        {
+          titulo: "Vistoria da prefeitura",
+          tipo: "vistoria",
+          inicio: "2027-01-06T17:00:00Z",
+          dia_inteiro: false,
+          local: "Torre A",
+        },
+        {
+          titulo: "Concretagem",
+          tipo: "compromisso",
+          inicio: "2027-01-06T03:00:00Z",
+          dia_inteiro: true,
+          local: "",
+        },
+      ],
+      [
+        { titulo: "Enviar medição", responsavel_id: "u" },
+        { titulo: "Sem dono", responsavel_id: null },
+      ],
+      (id) => (id === "u" ? "Ana" : ""),
+    );
+    expect(r.compromissos).toEqual([
+      "14:00 · Vistoria: Vistoria da prefeitura (Torre A)",
+      "Dia inteiro · Compromisso: Concretagem",
+    ]);
+    expect(r.concluidas).toEqual(["Enviar medição — Ana", "Sem dono"]);
   });
 });

@@ -55,6 +55,7 @@ import { AcoesPdf } from "@/components/AcoesPdf";
 import { VerNoModelo } from "@/components/bim/VerNoModelo";
 import { FvsRelatorio } from "@/components/FvsRelatorio";
 import { usePerfil } from "@/components/PerfilContext";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 export const Route = createFileRoute("/fvs/$id")({
   head: () => ({
@@ -501,6 +502,14 @@ function Ficha({ id }: { id: string }) {
           </button>
         </section>
       )}
+
+      <TarefasDoItem
+        tipo="fvs"
+        id={f.id}
+        rotulo={`${numeroFvs(f.numero)} · ${f.modelo}${f.local ? ` · ${f.local}` : ""}`}
+        titulo={`Tratar NC da ${numeroFvs(f.numero)} (${f.modelo}${f.local ? `, ${f.local}` : ""})`}
+        empreendimentoId={f.empreendimentoId ?? null}
+      />
 
       {podeExcluir(perfil, f) && (
         <section className="pt-2 text-center">

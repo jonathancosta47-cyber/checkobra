@@ -2,13 +2,15 @@
 // equipe, seguidores, prioridade, etiquetas, início, prazo e hora, estimativa, recorrência,
 // privada), mover de lista, checklist, anexos, comentários com @menção e histórico.
 import { useEffect, useMemo, useState } from "react";
-import { History, Lock, Repeat, Trash2, X } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ExternalLink, History, Lock, Repeat, Trash2, X } from "lucide-react";
 import { Anexos, Checklist, Comentarios } from "@/components/cartao/SecoesCartao";
 import { EtiquetaCor } from "@/components/projetos/comum";
 import { usePerfil } from "@/components/PerfilContext";
 import { gerencia } from "@/lib/fvs-db";
 import { porOrdem } from "@/lib/projetos";
 import {
+  destinoDoVinculo,
   lerRecorrencia,
   normalizarEtiquetasTarefa,
   PRIORIDADES,
@@ -31,6 +33,7 @@ import {
   comentar,
   criarItemChecklist,
   marcarItemChecklist,
+  quadroDoCartaoProjeto,
   urlParaBaixar,
   urlsDosArquivos,
   type CamposTarefa,
@@ -98,6 +101,18 @@ export function DetalheTarefa({
     return () => window.removeEventListener("keydown", esc);
   }, [onFechar]);
 
+  const navigate = useNavigate();
+  const abrirOrigem = async () => {
+    const quadroId =
+      tarefa.vinculo_tipo === "projeto" && tarefa.vinculo_id
+        ? await quadroDoCartaoProjeto(tarefa.vinculo_id).catch(() => null)
+        : null;
+    const destino = destinoDoVinculo(tarefa.vinculo_tipo, tarefa.vinculo_id, { quadroId });
+    if (!destino) return;
+    const u = new URL(destino, window.location.origin);
+    void navigate({ to: u.pathname, search: Object.fromEntries(u.searchParams) as never });
+  };
+
   const salvar = async () => {
     if (!f.titulo.trim()) return setErro("Dê um título à tarefa.");
     if (f.inicio && f.prazo && f.prazo < f.inicio) return setErro("O prazo é antes do início.");
@@ -138,6 +153,21 @@ export function DetalheTarefa({
                   tarefa.vinculo_rotulo ? `: ${tarefa.vinculo_rotulo}` : ""
                 }`}
             </p>
+            {tarefa.vinculo_tipo && tarefa.vinculo_id && (
+              <button
+                type="button"
+                className="mt-1 inline-flex min-h-9 items-center gap-1 text-sm font-bold text-obra-acao"
+                onClick={() => void abrirOrigem()}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden /> Abrir{" "}
+                {ROTULO_VINCULO[tarefa.vinculo_tipo as TipoVinculo]?.toLowerCase() ?? "a origem"}
+              </button>
+            )}
+            {tarefa.origem === "ata" && (
+              <p className="text-xs text-obra-suave">
+                Veio de um item de ação de ata (aba Reuniões e atas).
+              </p>
+            )}
           </div>
           <button type="button" className="obra-icone-btn" aria-label="Fechar" onClick={onFechar}>
             <X className="h-5 w-5" aria-hidden />

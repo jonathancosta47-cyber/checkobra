@@ -313,7 +313,7 @@ export async function diariosComEfetivo(empreendimentoId: string, de: string, at
 export async function lerConfigRdo(): Promise<ConfigRdo> {
   const { data } = await supabase
     .from("rdo_configuracoes")
-    .select("frentes_externas, chuva_impraticavel_mm, tempestade_impraticavel")
+    .select("frentes_externas, chuva_impraticavel_mm, tempestade_impraticavel, agenda_tarefas")
     .maybeSingle();
   if (!data) return CONFIG_RDO_PADRAO;
   return {
@@ -322,6 +322,7 @@ export async function lerConfigRdo(): Promise<ConfigRdo> {
       chuvaMm: Number(data.chuva_impraticavel_mm),
       tempestade: data.tempestade_impraticavel,
     },
+    agendaTarefas: data.agenda_tarefas,
   };
 }
 
@@ -332,6 +333,7 @@ export async function salvarConfigRdo(empresaId: string, c: ConfigRdo) {
       frentes_externas: c.frentesExternas,
       chuva_impraticavel_mm: c.regra.chuvaMm,
       tempestade_impraticavel: c.regra.tempestade,
+      agenda_tarefas: c.agendaTarefas,
     },
     { onConflict: "empresa_id" },
   );

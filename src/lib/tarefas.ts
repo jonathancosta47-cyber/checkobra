@@ -491,3 +491,66 @@ export function normalizarEtiquetasTarefa(texto: string) {
   }
   return out.slice(0, 10);
 }
+
+// ───────────── vínculos com os outros módulos ─────────────
+
+// Endereço do item de origem (o "link de volta" da tarefa). Apontamento de Projetos precisa do
+// quadro do cartão; sem ele, vai para Projetos.
+export function destinoDoVinculo(
+  tipo: string | null,
+  id: string | null,
+  extra: { quadroId?: string | null } = {},
+): string | null {
+  if (!tipo || !id) return null;
+  switch (tipo as TipoVinculo) {
+    case "at":
+      return `/at/${id}`;
+    case "fvs":
+      return `/fvs/${id}`;
+    case "prazo":
+      return `/planejamento/${id}`;
+    case "sst_inspecao":
+      return `/seguranca/inspecoes?i=${id}`;
+    case "requisicao":
+      return `/suprimentos/requisicoes?req=${id}`;
+    case "medicao":
+      return `/orcamento/medicoes/${id}`;
+    case "projeto":
+      return extra.quadroId ? `/projetos/${extra.quadroId}?cartao=${id}` : "/projetos";
+    default:
+      return null;
+  }
+}
+
+// ───────────── RDO do dia ─────────────
+
+const TIPO_EVENTO_RDO: Record<string, string> = {
+  reuniao: "Reunião",
+  compromisso: "Compromisso",
+  visita: "Visita",
+  vistoria: "Vistoria",
+  prazo: "Prazo",
+  lembrete: "Lembrete",
+};
+// Linhas da seção "Agenda e Tarefas" do RDO: compromissos do dia (com hora) e tarefas concluídas.
+export function agendaParaRdo(
+  eventos: { titulo: string; tipo: string; inicio: string; dia_inteiro: boolean; local: string }[],
+  concluidas: { titulo: string; responsavel_id: string | null }[],
+  nome: (id: string | null) => string,
+) {
+  const hora = (iso: string) =>
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  return {
+    compromissos: eventos.map(
+      (e) =>
+        `${e.dia_inteiro ? "Dia inteiro" : hora(e.inicio)} · ${TIPO_EVENTO_RDO[e.tipo] ?? e.tipo}: ${e.titulo}${e.local ? ` (${e.local})` : ""}`,
+    ),
+    concluidas: concluidas.map(
+      (t) => `${t.titulo}${nome(t.responsavel_id) ? ` — ${nome(t.responsavel_id)}` : ""}`,
+    ),
+  };
+}

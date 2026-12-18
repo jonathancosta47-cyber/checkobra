@@ -59,6 +59,7 @@ import {
   salvarTarefa,
 } from "@/lib/last-planner-store";
 import { Pagina } from "@/components/modulos";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 export const Route = createFileRoute("/planejamento/$id")({
   head: () => ({ meta: [{ title: "Tarefa — Last Planner — CheckObra" }] }),
@@ -209,6 +210,14 @@ function Detalhe({
       <SuprimentosDaTarefa tarefaId={t.id} />
 
       <MateriaisDaTarefa tarefaId={t.id} />
+
+      <TarefasDoItem
+        tipo="prazo"
+        id={t.id}
+        rotulo={t.nome}
+        titulo={t.nome}
+        empreendimentoId={t.empreendimento_id}
+      />
 
       <Restricoes
         tarefa={t}
@@ -487,6 +496,17 @@ function Restricoes({
                 >
                   {r.concluida_em ? "Reabrir" : "Marcar como resolvida"}
                 </button>
+                {!r.concluida_em && (
+                  <TarefasDoItem
+                    compacto
+                    tipo="prazo"
+                    id={t.id}
+                    rotulo={`${t.nome} · restrição: ${r.descricao}`}
+                    titulo={`Resolver restrição: ${r.descricao}`.slice(0, 200)}
+                    descricao={`Restrição da tarefa "${t.nome}" (${rotuloTipo(r.tipo)}), prazo ${dataBr(r.data_limite)}.`}
+                    empreendimentoId={t.empreendimento_id}
+                  />
+                )}
                 {podeApagar && (
                   <button
                     type="button"

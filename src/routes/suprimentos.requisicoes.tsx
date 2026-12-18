@@ -43,6 +43,7 @@ import {
   type LigacoesReq,
   type QuantidadesReq,
 } from "@/lib/requisicoes-store";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 // "abertas" = tudo que não terminou; "caixa" = esperando quem está vendo agir
 type FiltroStatus = "abertas" | "caixa" | "todas" | StatusReq;
@@ -655,6 +656,15 @@ function DetalheRequisicao({
         <p role="alert" className="obra-alerta-erro">
           {erro}
         </p>
+      )}
+      {s !== "rascunho" && (
+        <TarefasDoItem
+          tipo="requisicao"
+          id={d.id}
+          rotulo={`Requisição ${numeroSup(d.numero)} · ${d.titulo}`}
+          titulo={`${numeroSup(d.numero)}: ${d.titulo}`.slice(0, 200)}
+          empreendimentoId={d.empreendimento_id}
+        />
       )}
     </div>
   );

@@ -32,6 +32,7 @@ import { ehPdf } from "@/lib/pdf-projetos";
 import { usePerfil } from "@/components/PerfilContext";
 import { Avatar, EtiquetaCor, SeloPrazo } from "./comum";
 import { Anexos, Checklist, Comentarios } from "@/components/cartao/SecoesCartao";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -459,6 +460,14 @@ export function DetalheCartao({
               setDetalhe((d) => (d ? { ...d, anexos } : d));
               onMudou({ id: cartao.id, anexos: anexos.length });
             }}
+          />
+
+          <TarefasDoItem
+            tipo="projeto"
+            id={cartao.id}
+            rotulo={cartao.titulo}
+            titulo={cartao.titulo}
+            empreendimentoId={cartao.empreendimento_id}
           />
 
           <Comentarios
