@@ -19,10 +19,12 @@ export const FRENTES_EXTERNAS_PADRAO = [
 export interface ConfigRdo {
   frentesExternas: string[];
   regra: RegraPraticavel;
+  agendaTarefas: boolean; // compromissos e tarefas concluídas do dia (Agenda e Tarefas) no RDO
 }
 export const CONFIG_RDO_PADRAO: ConfigRdo = {
   frentesExternas: FRENTES_EXTERNAS_PADRAO,
   regra: REGRA_PADRAO,
+  agendaTarefas: true,
 };
 
 export interface DiarioResumo {

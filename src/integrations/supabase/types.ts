@@ -6639,6 +6639,7 @@ export type Database = {
       };
       rdo_configuracoes: {
         Row: {
+          agenda_tarefas: boolean;
           chuva_impraticavel_mm: number;
           empresa_id: string;
           frentes_externas: string[];
@@ -6647,6 +6648,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          agenda_tarefas?: boolean;
           chuva_impraticavel_mm?: number;
           empresa_id?: string;
           frentes_externas?: string[];
@@ -6654,6 +6656,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          agenda_tarefas?: boolean;
           chuva_impraticavel_mm?: number;
           empresa_id?: string;
           frentes_externas?: string[];
@@ -10685,6 +10688,1300 @@ export type Database = {
         };
         Relationships: [];
       };
+      tar_anexos: {
+        Row: {
+          caminho: string;
+          created_at: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          nome: string;
+          tamanho: number;
+          tarefa_id: string;
+          tipo_mime: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          caminho: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome: string;
+          tamanho?: number;
+          tarefa_id: string;
+          tipo_mime?: string;
+        };
+        Update: {
+          caminho?: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome?: string;
+          tamanho?: number;
+          tarefa_id?: string;
+          tipo_mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_anexos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_anexos_empresa_id_tarefa_id_fkey";
+            columns: ["empresa_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      tar_ata_anexos: {
+        Row: {
+          ata_id: string;
+          caminho: string;
+          created_at: string;
+          empresa_id: string;
+          enviado_por: string | null;
+          id: string;
+          nome: string;
+          tamanho: number;
+          tipo_mime: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ata_id: string;
+          caminho: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Update: {
+          ata_id?: string;
+          caminho?: string;
+          created_at?: string;
+          empresa_id?: string;
+          enviado_por?: string | null;
+          id?: string;
+          nome?: string;
+          tamanho?: number;
+          tipo_mime?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_ata_anexos_empresa_id_ata_id_fkey";
+            columns: ["empresa_id", "ata_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_atas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_ata_anexos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_ata_itens: {
+        Row: {
+          ata_id: string;
+          created_at: string;
+          descricao: string;
+          empresa_id: string;
+          id: string;
+          ordem: number;
+          prazo: string | null;
+          responsavel_id: string | null;
+          tarefa_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ata_id: string;
+          created_at?: string;
+          descricao: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          prazo?: string | null;
+          responsavel_id?: string | null;
+          tarefa_id?: string | null;
+        };
+        Update: {
+          ata_id?: string;
+          created_at?: string;
+          descricao?: string;
+          empresa_id?: string;
+          id?: string;
+          ordem?: number;
+          prazo?: string | null;
+          responsavel_id?: string | null;
+          tarefa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_ata_itens_empresa_id_ata_id_fkey";
+            columns: ["empresa_id", "ata_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_atas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_ata_itens_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_ata_itens_empresa_id_tarefa_id_fkey";
+            columns: ["empresa_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_ata_itens_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_atas: {
+        Row: {
+          aprovada_em: string | null;
+          aprovada_por: string | null;
+          assuntos: NonNullable<Json>;
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          enviada_revisao_em: string | null;
+          evento_id: string;
+          id: string;
+          modelo: string | null;
+          presencas: NonNullable<Json>;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          assuntos?: NonNullable<Json>;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          enviada_revisao_em?: string | null;
+          evento_id: string;
+          id?: string;
+          modelo?: string | null;
+          presencas?: NonNullable<Json>;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          aprovada_em?: string | null;
+          aprovada_por?: string | null;
+          assuntos?: NonNullable<Json>;
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          enviada_revisao_em?: string | null;
+          evento_id?: string;
+          id?: string;
+          modelo?: string | null;
+          presencas?: NonNullable<Json>;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_atas_aprovada_por_fkey";
+            columns: ["aprovada_por"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_atas_empresa_id_evento_id_fkey";
+            columns: ["empresa_id", "evento_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_eventos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_atas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_checklist: {
+        Row: {
+          created_at: string;
+          criado_por: string | null;
+          empresa_id: string;
+          feito: boolean;
+          id: string;
+          ordem: number;
+          tarefa_id: string;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          feito?: boolean;
+          id?: string;
+          ordem?: number;
+          tarefa_id: string;
+          texto: string;
+        };
+        Update: {
+          created_at?: string;
+          criado_por?: string | null;
+          empresa_id?: string;
+          feito?: boolean;
+          id?: string;
+          ordem?: number;
+          tarefa_id?: string;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_checklist_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_checklist_empresa_id_tarefa_id_fkey";
+            columns: ["empresa_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      tar_comentarios: {
+        Row: {
+          autor_id: string | null;
+          created_at: string;
+          editado_em: string | null;
+          empresa_id: string;
+          id: string;
+          mencoes: string[];
+          tarefa_id: string;
+          texto: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          created_at?: string;
+          editado_em?: string | null;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          tarefa_id: string;
+          texto: string;
+        };
+        Update: {
+          autor_id?: string | null;
+          created_at?: string;
+          editado_em?: string | null;
+          empresa_id?: string;
+          id?: string;
+          mencoes?: string[];
+          tarefa_id?: string;
+          texto?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_comentarios_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_comentarios_empresa_id_tarefa_id_fkey";
+            columns: ["empresa_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      tar_convites_externos: {
+        Row: {
+          created_at: string;
+          empresa_id: string;
+          participante_id: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          empresa_id: string;
+          participante_id: string;
+          token?: string;
+        };
+        Update: {
+          created_at?: string;
+          empresa_id?: string;
+          participante_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_convites_externos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_convites_externos_participante_id_fkey";
+            columns: ["participante_id"];
+            isOneToOne: true;
+            referencedRelation: "tar_evento_participantes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_envios_email: {
+        Row: {
+          assunto: string;
+          created_at: string;
+          destinatarios: string[];
+          empresa_id: string;
+          erro: string;
+          id: string;
+          referencia: string | null;
+          status: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assunto?: string;
+          created_at?: string;
+          destinatarios?: string[];
+          empresa_id: string;
+          erro?: string;
+          id?: string;
+          referencia?: string | null;
+          status: string;
+          tipo: string;
+        };
+        Update: {
+          assunto?: string;
+          created_at?: string;
+          destinatarios?: string[];
+          empresa_id?: string;
+          erro?: string;
+          id?: string;
+          referencia?: string | null;
+          status?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_envios_email_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_envios_pdf: {
+        Row: {
+          ativo: boolean;
+          created_at: string;
+          criado_por: string | null;
+          destinatarios: string[];
+          dia_semana: number;
+          empresa_id: string;
+          hora: number;
+          id: string;
+          recorte_id: string;
+          recorte_tipo: string;
+          rotulo: string;
+          ultimo_envio: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          destinatarios: string[];
+          dia_semana?: number;
+          empresa_id?: string;
+          hora?: number;
+          id?: string;
+          recorte_id: string;
+          recorte_tipo: string;
+          rotulo?: string;
+          ultimo_envio?: string | null;
+        };
+        Update: {
+          ativo?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          destinatarios?: string[];
+          dia_semana?: number;
+          empresa_id?: string;
+          hora?: number;
+          id?: string;
+          recorte_id?: string;
+          recorte_tipo?: string;
+          rotulo?: string;
+          ultimo_envio?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_envios_pdf_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_equipe_membros: {
+        Row: {
+          created_at: string;
+          empresa_id: string;
+          equipe_id: string;
+          perfil_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          empresa_id?: string;
+          equipe_id: string;
+          perfil_id: string;
+        };
+        Update: {
+          created_at?: string;
+          empresa_id?: string;
+          equipe_id?: string;
+          perfil_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_equipe_membros_empresa_id_equipe_id_fkey";
+            columns: ["empresa_id", "equipe_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_equipes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_equipe_membros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_equipe_membros_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_equipes: {
+        Row: {
+          ativo: boolean;
+          cor: string;
+          created_at: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          id: string;
+          lider_id: string | null;
+          nome: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          cor?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          lider_id?: string | null;
+          nome: string;
+          updated_at?: string;
+        };
+        Update: {
+          ativo?: boolean;
+          cor?: string;
+          created_at?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          id?: string;
+          lider_id?: string | null;
+          nome?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_equipes_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_equipes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_equipes_lider_id_fkey";
+            columns: ["lider_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_evento_participantes: {
+        Row: {
+          created_at: string;
+          email: string;
+          empresa_id: string;
+          equipe_id: string | null;
+          evento_id: string;
+          id: string;
+          nome: string;
+          perfil_id: string | null;
+          respondido_em: string | null;
+          resposta: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email?: string;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          evento_id: string;
+          id?: string;
+          nome?: string;
+          perfil_id?: string | null;
+          respondido_em?: string | null;
+          resposta?: string;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          evento_id?: string;
+          id?: string;
+          nome?: string;
+          perfil_id?: string | null;
+          respondido_em?: string | null;
+          resposta?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_evento_participantes_empresa_id_equipe_id_fkey";
+            columns: ["empresa_id", "equipe_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_equipes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_evento_participantes_empresa_id_evento_id_fkey";
+            columns: ["empresa_id", "evento_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_eventos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_evento_participantes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_evento_participantes_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_eventos: {
+        Row: {
+          cancelado: boolean;
+          created_at: string;
+          dia_inteiro: boolean;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          fim: string;
+          id: string;
+          inicio: string;
+          lembretes: number[];
+          link: string;
+          local: string;
+          modelo_reuniao: string | null;
+          organizador_id: string | null;
+          pauta: string;
+          recorrencia: Json | null;
+          sequencia: number;
+          tipo: string;
+          titulo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelado?: boolean;
+          created_at?: string;
+          dia_inteiro?: boolean;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          fim: string;
+          id?: string;
+          inicio: string;
+          lembretes?: number[];
+          link?: string;
+          local?: string;
+          modelo_reuniao?: string | null;
+          organizador_id?: string | null;
+          pauta?: string;
+          recorrencia?: Json | null;
+          sequencia?: number;
+          tipo?: string;
+          titulo: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancelado?: boolean;
+          created_at?: string;
+          dia_inteiro?: boolean;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          fim?: string;
+          id?: string;
+          inicio?: string;
+          lembretes?: number[];
+          link?: string;
+          local?: string;
+          modelo_reuniao?: string | null;
+          organizador_id?: string | null;
+          pauta?: string;
+          recorrencia?: Json | null;
+          sequencia?: number;
+          tipo?: string;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_eventos_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_eventos_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_eventos_organizador_id_fkey";
+            columns: ["organizador_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_historico: {
+        Row: {
+          de: string;
+          em: string;
+          empresa_id: string;
+          id: string;
+          para: string;
+          tarefa_id: string;
+          tipo: string;
+          usuario_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          de?: string;
+          em?: string;
+          empresa_id: string;
+          id?: string;
+          para?: string;
+          tarefa_id: string;
+          tipo: string;
+          usuario_id?: string | null;
+        };
+        Update: {
+          de?: string;
+          em?: string;
+          empresa_id?: string;
+          id?: string;
+          para?: string;
+          tarefa_id?: string;
+          tipo?: string;
+          usuario_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_historico_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_historico_empresa_id_tarefa_id_fkey";
+            columns: ["empresa_id", "tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      tar_lembretes_enviados: {
+        Row: {
+          dia: string;
+          empresa_id: string;
+          enviado_em: string;
+          evento_id: string;
+          minutos: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          dia: string;
+          empresa_id: string;
+          enviado_em?: string;
+          evento_id: string;
+          minutos: number;
+        };
+        Update: {
+          dia?: string;
+          empresa_id?: string;
+          enviado_em?: string;
+          evento_id?: string;
+          minutos?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_lembretes_enviados_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_lembretes_enviados_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_eventos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_listas: {
+        Row: {
+          conclusao: boolean;
+          created_at: string;
+          empresa_id: string;
+          id: string;
+          limite_wip: number | null;
+          nome: string;
+          ordem: number;
+          quadro_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conclusao?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          limite_wip?: number | null;
+          nome: string;
+          ordem?: number;
+          quadro_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          conclusao?: boolean;
+          created_at?: string;
+          empresa_id?: string;
+          id?: string;
+          limite_wip?: number | null;
+          nome?: string;
+          ordem?: number;
+          quadro_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_listas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_listas_empresa_id_quadro_id_fkey";
+            columns: ["empresa_id", "quadro_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_quadros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+        ];
+      };
+      tar_notificacoes: {
+        Row: {
+          ator_id: string | null;
+          corpo: string;
+          created_at: string;
+          email_enviado_em: string | null;
+          empresa_id: string;
+          evento_id: string | null;
+          id: string;
+          lida_em: string | null;
+          link: string;
+          perfil_id: string;
+          tarefa_id: string | null;
+          tipo: string;
+          titulo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ator_id?: string | null;
+          corpo?: string;
+          created_at?: string;
+          email_enviado_em?: string | null;
+          empresa_id: string;
+          evento_id?: string | null;
+          id?: string;
+          lida_em?: string | null;
+          link?: string;
+          perfil_id: string;
+          tarefa_id?: string | null;
+          tipo: string;
+          titulo: string;
+        };
+        Update: {
+          ator_id?: string | null;
+          corpo?: string;
+          created_at?: string;
+          email_enviado_em?: string | null;
+          empresa_id?: string;
+          evento_id?: string | null;
+          id?: string;
+          lida_em?: string | null;
+          link?: string;
+          perfil_id?: string;
+          tarefa_id?: string | null;
+          tipo?: string;
+          titulo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_notificacoes_ator_id_fkey";
+            columns: ["ator_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_notificacoes_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_notificacoes_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_eventos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_notificacoes_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_notificacoes_tarefa_id_fkey";
+            columns: ["tarefa_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_tarefas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_pendencias: {
+        Row: {
+          audio_path: string | null;
+          created_at: string;
+          destino_id: string | null;
+          dono_id: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          foto_path: string | null;
+          id: string;
+          status: string;
+          texto: string;
+          triada_em: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          audio_path?: string | null;
+          created_at?: string;
+          destino_id?: string | null;
+          dono_id?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          foto_path?: string | null;
+          id?: string;
+          status?: string;
+          texto?: string;
+          triada_em?: string | null;
+        };
+        Update: {
+          audio_path?: string | null;
+          created_at?: string;
+          destino_id?: string | null;
+          dono_id?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          foto_path?: string | null;
+          id?: string;
+          status?: string;
+          texto?: string;
+          triada_em?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_pendencias_dono_id_fkey";
+            columns: ["dono_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_pendencias_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_pendencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_preferencias: {
+        Row: {
+          agenda_mostra_prazos: boolean;
+          emails: string[];
+          empresa_id: string;
+          ics_token: string;
+          perfil_id: string;
+          resumo_diario: boolean;
+          resumo_enviado_em: string | null;
+          resumo_hora: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agenda_mostra_prazos?: boolean;
+          emails?: string[];
+          empresa_id?: string;
+          ics_token?: string;
+          perfil_id: string;
+          resumo_diario?: boolean;
+          resumo_enviado_em?: string | null;
+          resumo_hora?: number;
+          updated_at?: string;
+        };
+        Update: {
+          agenda_mostra_prazos?: boolean;
+          emails?: string[];
+          empresa_id?: string;
+          ics_token?: string;
+          perfil_id?: string;
+          resumo_diario?: boolean;
+          resumo_enviado_em?: string | null;
+          resumo_hora?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_preferencias_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_preferencias_perfil_id_fkey";
+            columns: ["perfil_id"];
+            isOneToOne: true;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_quadros: {
+        Row: {
+          arquivado: boolean;
+          created_at: string;
+          criado_por: string | null;
+          dono_id: string | null;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          equipe_id: string | null;
+          id: string;
+          nome: string;
+          tipo: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivado?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          dono_id?: string | null;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          id?: string;
+          nome: string;
+          tipo: string;
+          updated_at?: string;
+        };
+        Update: {
+          arquivado?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          dono_id?: string | null;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          id?: string;
+          nome?: string;
+          tipo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_quadros_dono_id_fkey";
+            columns: ["dono_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_quadros_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_quadros_empresa_id_equipe_id_fkey";
+            columns: ["empresa_id", "equipe_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_equipes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_quadros_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_tarefas: {
+        Row: {
+          arquivada: boolean;
+          concluida_em: string | null;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string;
+          empreendimento_id: string | null;
+          empresa_id: string;
+          equipe_id: string | null;
+          estimativa_horas: number | null;
+          etiquetas: string[];
+          id: string;
+          inicio: string | null;
+          lista_id: string;
+          ordem: number;
+          origem: string;
+          origem_id: string | null;
+          prazo: string | null;
+          prazo_hora: string | null;
+          prioridade: string;
+          privada: boolean;
+          quadro_id: string;
+          recorrencia: Json | null;
+          responsavel_id: string | null;
+          seguidores: string[];
+          solicitante_id: string | null;
+          titulo: string;
+          updated_at: string;
+          vinculo_id: string | null;
+          vinculo_rotulo: string;
+          vinculo_tipo: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivada?: boolean;
+          concluida_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          estimativa_horas?: number | null;
+          etiquetas?: string[];
+          id?: string;
+          inicio?: string | null;
+          lista_id: string;
+          ordem?: number;
+          origem?: string;
+          origem_id?: string | null;
+          prazo?: string | null;
+          prazo_hora?: string | null;
+          prioridade?: string;
+          privada?: boolean;
+          quadro_id: string;
+          recorrencia?: Json | null;
+          responsavel_id?: string | null;
+          seguidores?: string[];
+          solicitante_id?: string | null;
+          titulo: string;
+          updated_at?: string;
+          vinculo_id?: string | null;
+          vinculo_rotulo?: string;
+          vinculo_tipo?: string | null;
+        };
+        Update: {
+          arquivada?: boolean;
+          concluida_em?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string;
+          empreendimento_id?: string | null;
+          empresa_id?: string;
+          equipe_id?: string | null;
+          estimativa_horas?: number | null;
+          etiquetas?: string[];
+          id?: string;
+          inicio?: string | null;
+          lista_id?: string;
+          ordem?: number;
+          origem?: string;
+          origem_id?: string | null;
+          prazo?: string | null;
+          prazo_hora?: string | null;
+          prioridade?: string;
+          privada?: boolean;
+          quadro_id?: string;
+          recorrencia?: Json | null;
+          responsavel_id?: string | null;
+          seguidores?: string[];
+          solicitante_id?: string | null;
+          titulo?: string;
+          updated_at?: string;
+          vinculo_id?: string | null;
+          vinculo_rotulo?: string;
+          vinculo_tipo?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_tarefas_empresa_id_empreendimento_id_fkey";
+            columns: ["empresa_id", "empreendimento_id"];
+            isOneToOne: false;
+            referencedRelation: "empreendimentos";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_tarefas_empresa_id_equipe_id_fkey";
+            columns: ["empresa_id", "equipe_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_equipes";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_tarefas_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_tarefas_empresa_id_quadro_id_lista_id_fkey";
+            columns: ["empresa_id", "quadro_id", "lista_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_listas";
+            referencedColumns: ["empresa_id", "quadro_id", "id"];
+          },
+          {
+            foreignKeyName: "tar_tarefas_responsavel_id_fkey";
+            columns: ["responsavel_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_tarefas_solicitante_id_fkey";
+            columns: ["solicitante_id"];
+            isOneToOne: false;
+            referencedRelation: "perfis";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -11286,6 +12583,83 @@ export type Database = {
       sup_subtotal_vencedores: {
         Args: { p_pedido: string; p_vencedores: Json };
         Returns: number;
+      };
+      tar_convidado: { Args: { p_evento: string }; Returns: boolean };
+      tar_convite_por_token: {
+        Args: { p_token: string };
+        Returns: {
+          cancelado: boolean;
+          dia_inteiro: boolean;
+          empresa: string;
+          fim: string;
+          inicio: string;
+          link: string;
+          local: string;
+          nome: string;
+          organizador: string;
+          resposta: string;
+          titulo: string;
+        }[];
+      };
+      tar_criar_quadro: {
+        Args: {
+          p_empreendimento?: string;
+          p_equipe?: string;
+          p_nome: string;
+          p_tipo: string;
+        };
+        Returns: string;
+      };
+      tar_gestor: { Args: Record<PropertyKey, never>; Returns: boolean };
+      tar_lider_equipe: { Args: { p_equipe: string }; Returns: boolean };
+      tar_membro_equipe: { Args: { p_equipe: string }; Returns: boolean };
+      tar_meu_quadro: { Args: Record<PropertyKey, never>; Returns: string };
+      tar_nome_perfil: { Args: { p: string }; Returns: string };
+      tar_notificar: {
+        Args: {
+          p_corpo: string;
+          p_empresa: string;
+          p_evento?: string;
+          p_link: string;
+          p_pessoa: string;
+          p_tarefa?: string;
+          p_tipo: string;
+          p_titulo: string;
+        };
+        Returns: undefined;
+      };
+      tar_ocupados: {
+        Args: { p_fim: string; p_inicio: string; p_pessoas: string[] };
+        Returns: {
+          fim: string;
+          inicio: string;
+          perfil_id: string;
+        }[];
+      };
+      tar_pode_arquivo: { Args: { p_nome: string }; Returns: boolean };
+      tar_pode_gerir_evento: { Args: { p_evento: string }; Returns: boolean };
+      tar_pode_gerir_quadro: { Args: { p_quadro: string }; Returns: boolean };
+      tar_pode_ver_ata: { Args: { p_ata: string }; Returns: boolean };
+      tar_pode_ver_evento: { Args: { p_evento: string }; Returns: boolean };
+      tar_pode_ver_quadro: { Args: { p_quadro: string }; Returns: boolean };
+      tar_pode_ver_tarefa: { Args: { p_tarefa: string }; Returns: boolean };
+      tar_rebalancear: { Args: { p_lista: string }; Returns: undefined };
+      tar_responder_convite: {
+        Args: { p_evento: string; p_resposta: string };
+        Returns: undefined;
+      };
+      tar_responder_convite_externo: {
+        Args: { p_resposta: string; p_token: string };
+        Returns: boolean;
+      };
+      tar_ve_quadro: {
+        Args: {
+          p_dono: string;
+          p_empreendimento: string;
+          p_equipe: string;
+          p_tipo: string;
+        };
+        Returns: boolean;
       };
       tem_papel: {
         Args: { papeis: Database["public"]["Enums"]["papel_usuario"][] };

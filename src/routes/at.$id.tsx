@@ -98,6 +98,7 @@ import { centavos, reais } from "@/lib/moeda";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { rotuloAtividade } from "@/lib/sequenciamento";
 import { SeloSla } from "@/components/SeloSla";
+import { TarefasDoItem } from "@/components/tarefas/TarefasDoItem";
 
 export const Route = createFileRoute("/at/$id")({
   head: () => ({
@@ -322,6 +323,14 @@ function TelaChamado({ id }: { id: string }) {
           await apagarFotoAt(f);
           await recarregarFotos();
         }}
+      />
+
+      <TarefasDoItem
+        tipo="at"
+        id={c.id}
+        rotulo={`${numeroAt(c.numero)} · ${nomeLocal}`}
+        titulo={`${numeroAt(c.numero)} (${nomeLocal}): ${c.descricao.trim().slice(0, 120)}`}
+        empreendimentoId={c.empreendimento_id}
       />
 
       {podeGerir && <CustosChamado chamadoId={c.id} />}

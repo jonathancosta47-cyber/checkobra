@@ -18,6 +18,7 @@ import {
   type LucideIcon,
   HardHat,
   Users,
+  ListTodo,
 } from "lucide-react";
 import { progressoDosEmpreendimentos, urlsDasFotos } from "@/lib/empreendimentos-store";
 import type { Empreendimento } from "@/lib/empreendimentos";
@@ -37,6 +38,8 @@ import { resumoInicioSup } from "@/lib/suprimentos";
 import { indicadoresSst, type IndicadoresSst } from "@/lib/sst-store";
 import { efetivoAgregado } from "@/lib/gp-store";
 import { useAssinatura } from "@/components/assinatura-contexto";
+import { agoraLocal, statusTarefa } from "@/lib/tarefas";
+import { eventosComParticipantes, listarPendencias, minhasTarefas } from "@/lib/tarefas-store";
 import { usePendenciasQualidade } from "@/components/pendencias-qualidade";
 
 export const Route = createFileRoute("/")({
@@ -268,6 +271,7 @@ function GradeModulos({ emp }: { emp: Empreendimento }) {
       {algum("projetos", "bim") && (
         <CardProjetos emp={emp} quadros={liberado("projetos")} modelos={liberado("bim")} />
       )}
+      {algum("tarefas") && <CardTarefas emp={emp} />}
       {algum("assistencia_tecnica") && <CardAt emp={emp} />}
       {algum("suprimentos") && <CardSuprimentos emp={emp} />}
       {algum("sst") && <CardSeguranca emp={emp} />}
@@ -297,6 +301,7 @@ function CardModulo({
     | "/orcamento"
     | "/qualidade"
     | "/projetos"
+    | "/tarefas"
     | "/at"
     | "/suprimentos"
     | "/seguranca"
@@ -405,6 +410,53 @@ function CardProjetos({
       titulo="Projetos"
       resumo={partes.join(" · ")}
       alerta={!!n?.atrasados}
+    />
+  );
+}
+
+// Agenda e Tarefas: meus compromissos hoje, minhas tarefas atrasadas e a caixa de entrada.
+function CardTarefas({ emp }: { emp: Empreendimento }) {
+  const perfil = usePerfil();
+  const [n, setN] = useState<{ hoje: number; atrasadas: number; caixa: number } | null>(null);
+  useEffect(() => {
+    setN(null);
+    const agora = agoraLocal();
+    const ini = new Date(`${agora.data}T00:00:00`).toISOString();
+    const fim = new Date(`${agora.data}T23:59:59`).toISOString();
+    Promise.all([
+      eventosComParticipantes(ini, fim).catch(() => []),
+      minhasTarefas(perfil.id).catch(() => []),
+      listarPendencias().catch(() => []),
+    ]).then(([ev, ts, ps]) =>
+      setN({
+        hoje: ev.filter(
+          (e) =>
+            e.organizador_id === perfil.id ||
+            e.participantes.some((p) => p.perfil_id === perfil.id) ||
+            e.empreendimento_id === emp.id,
+        ).length,
+        atrasadas: ts.filter((t) => statusTarefa(t, agora) === "atrasada").length,
+        caixa: ps.filter((p) => p.status === "caixa").length,
+      }),
+    );
+  }, [emp.id, perfil.id]);
+  const partes =
+    n === null
+      ? ["…"]
+      : [
+          `${n.hoje} ${n.hoje === 1 ? "compromisso hoje" : "compromissos hoje"}`,
+          ...(n.atrasadas
+            ? [`${n.atrasadas} ${n.atrasadas === 1 ? "atrasada" : "atrasadas"}`]
+            : []),
+          ...(n.caixa ? [`${n.caixa} na caixa`] : []),
+        ];
+  return (
+    <CardModulo
+      to="/tarefas"
+      Icone={ListTodo}
+      titulo="Agenda e Tarefas"
+      resumo={partes.join(" · ")}
+      alerta={!!n?.atrasadas}
     />
   );
 }

@@ -33,10 +33,25 @@ async function prepararRdo(c: DiarioCompleto): Promise<RdoParaPdf> {
   const estoqueDia = await estoqueDoDiaDaObra(c.diario.empreendimento_id, c.diario.data).catch(
     () => [],
   );
+  // Agenda e Tarefas (se ligado em Configurações › Diário de obra e o módulo estiver no plano)
+  const agendaDia = await (async () => {
+    const { lerConfigRdo } = await import("@/lib/diario-store");
+    if (!(await lerConfigRdo().catch(() => null))?.agendaTarefas) return undefined;
+    const [{ agendaDoDiaDaObra, listarPessoas }, { agendaParaRdo }] = await Promise.all([
+      import("@/lib/tarefas-store"),
+      import("@/lib/tarefas"),
+    ]);
+    const [d, ps] = await Promise.all([
+      agendaDoDiaDaObra(c.diario.empreendimento_id, c.diario.data),
+      listarPessoas().catch(() => []),
+    ]);
+    return agendaParaRdo(d.eventos, d.concluidas, (id) => ps.find((p) => p.id === id)?.nome ?? "");
+  })().catch(() => undefined);
   return {
     ...c,
     fotosData: fotos.filter((f): f is { data: string; legenda: string } => !!f.data),
     estoqueDia,
+    ...(agendaDia ? { agendaDia } : {}),
   };
 }
 

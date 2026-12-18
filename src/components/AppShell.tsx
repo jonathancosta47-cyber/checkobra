@@ -13,6 +13,7 @@ import {
   Settings,
   ShieldCheck,
   SquareKanban,
+  ListTodo,
   ShoppingCart,
   X,
   type LucideIcon,
@@ -34,6 +35,7 @@ import {
   ORCAMENTO,
   PLANEJAMENTO,
   PROJETOS,
+  TAREFAS,
   SUPRIMENTOS,
 } from "@/lib/modules";
 import { ICONE_MODULO } from "@/components/modulos";
@@ -55,6 +57,7 @@ import {
   EscolherEmpreendimento,
   useEmpreendimentos,
 } from "@/components/EmpreendimentoContext";
+import { SinoNotificacoes } from "@/components/tarefas/SinoNotificacoes";
 
 // Títulos do cabeçalho por rota (só apresentação).
 const TITULOS: [prefixo: string, titulo: string][] = [
@@ -78,6 +81,7 @@ const TITULOS: [prefixo: string, titulo: string][] = [
   ["/projetos/anexo/", "Anexo em PDF"],
   ["/projetos/", "Quadro de projetos"],
   ["/projetos", "Projetos"],
+  ["/tarefas", "Agenda e Tarefas"],
   ["/qualidade", "Qualidade"],
   ["/suprimentos", "Gestão de Suprimentos"],
   ["/seguranca", "Segurança do Trabalho"],
@@ -162,6 +166,7 @@ export function AppShell({ session, children }: { session: FieldSession; childre
                       seletor={<SeletorEmpreendimento />}
                       configuracoes={gerencia(perfil.papel)}
                       master={master}
+                      sino={<SinoNotificacoes />}
                     />
                   </>
                 }
@@ -248,12 +253,14 @@ function AppHeader({
   seletor,
   configuracoes,
   master,
+  sino,
 }: {
   title: string;
   subtitulo: string;
   seletor?: ReactNode;
   configuracoes?: boolean;
   master?: boolean;
+  sino?: ReactNode; // notificações (só com perfil e assinatura carregados)
 }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -293,6 +300,7 @@ function AppHeader({
               <ShieldCheck className="h-5 w-5" aria-hidden />
             </a>
           )}
+          {sino}
           <button
             type="button"
             className="obra-icone-btn"
@@ -494,6 +502,7 @@ const MODULO_DO_MENU: Record<string, string> = {
   at: "assistencia_tecnica",
   rdo: "diario_obra",
   proj: "projetos",
+  tar: "tarefas",
   sup: "suprimentos",
   sst: "sst",
   vistorias: "vistorias",
@@ -525,6 +534,7 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       | "/empreendimentos/novo"
       | "/orcamento"
       | "/projetos"
+      | "/tarefas"
       | "/suprimentos"
       | "/seguranca/inspecoes"
       | "/diario/hoje";
@@ -563,6 +573,13 @@ function MenuNovo({ onClose }: { onClose: () => void }) {
       rotulo: PROJETOS.nome,
       desc: `${PROJETOS.descricao}${onde}`,
       Icone: SquareKanban,
+    },
+    {
+      chave: "tar",
+      to: "/tarefas",
+      rotulo: TAREFAS.nome,
+      desc: `${TAREFAS.descricao}${onde}`,
+      Icone: ListTodo,
     },
     {
       chave: "sup",

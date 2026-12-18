@@ -99,6 +99,20 @@ function Config() {
         </label>
       </section>
 
+      <section className="obra-card space-y-3 p-4" aria-label="Agenda e Tarefas no RDO">
+        <h2 className="font-extrabold text-obra-grafite">Agenda e Tarefas no RDO</h2>
+        <label className="flex min-h-11 items-center gap-3 text-obra-grafite">
+          <input
+            type="checkbox"
+            className="h-6 w-6 accent-obra-laranja"
+            checked={cfg.agendaTarefas}
+            onChange={(e) => setCfg({ ...cfg, agendaTarefas: e.target.checked })}
+          />
+          Mostrar no RDO os compromissos do dia (visitas, vistorias, reuniões) e as tarefas da obra
+          concluídas
+        </label>
+      </section>
+
       <section className="obra-card space-y-3 p-4" aria-label="Frentes externas">
         <h2 className="font-extrabold text-obra-grafite">Frentes expostas ao tempo</h2>
         <p className="text-sm text-obra-suave">

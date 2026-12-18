@@ -36,6 +36,7 @@ import {
   inserirFilhos,
   salvarAssinatura,
   type DiarioCompleto,
+  lerConfigRdo,
 } from "@/lib/diario-store";
 import { lerNumero } from "@/lib/importar-cronograma";
 import { useAssinatura } from "@/components/assinatura-contexto";
@@ -49,6 +50,8 @@ const ROTULO_OCORRENCIA_SST: Record<string, string> = Object.fromEntries(
 );
 import type { LinhaEstoqueDia } from "@/lib/estoque";
 import { dataBr } from "@/lib/last-planner";
+import { agendaParaRdo } from "@/lib/tarefas";
+import { agendaDoDiaDaObra, listarPessoas as listarPessoasTarefas } from "@/lib/tarefas-store";
 
 export type Atualizar = (f: (d: DiarioCompleto) => DiarioCompleto) => void;
 type Erro = (msg: string) => void;
@@ -633,6 +636,7 @@ export function SecaoAtividades({
       aberta={!somenteLeitura}
       resumo={`${rdo.atividades.length} registrada(s), ${executadas} executada(s)${faltando.length && !somenteLeitura ? ` · ${faltando.length} prevista(s) no Planejar` : ""}`}
     >
+      <AgendaDoDia empreendimentoId={rdo.diario.empreendimento_id} data={rdo.diario.data} />
       {!somenteLeitura && faltando.length > 0 && (
         <div className="space-y-2 rounded-2xl bg-obra-bege p-3">
           <p className="text-sm font-bold text-obra-grafite">
@@ -804,6 +808,49 @@ function EfetivoDoPonto({ empreendimentoId, data }: { empreendimentoId: string; 
               {x.empresa} · {x.funcao}
             </span>
             <span className="shrink-0 font-bold tabular-nums">{x.quantidade}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Da Agenda e Tarefas: compromissos da obra no dia e tarefas da obra concluídas (automático, só
+// leitura; opção em Configurações › Diário de obra).
+function AgendaDoDia({ empreendimentoId, data }: { empreendimentoId: string; data: string }) {
+  const { liberado } = useAssinatura();
+  const ativo = liberado("tarefas");
+  const [linhas, setLinhas] = useState<ReturnType<typeof agendaParaRdo> | null>(null);
+  useEffect(() => {
+    if (!ativo) return;
+    let vivo = true;
+    void (async () => {
+      const cfg = await lerConfigRdo().catch(() => null);
+      if (cfg && !cfg.agendaTarefas) return;
+      const [d, ps] = await Promise.all([
+        agendaDoDiaDaObra(empreendimentoId, data),
+        listarPessoasTarefas().catch(() => []),
+      ]);
+      const nome = (id: string | null) => ps.find((p) => p.id === id)?.nome ?? "";
+      if (vivo) setLinhas(agendaParaRdo(d.eventos, d.concluidas, nome));
+    })().catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [ativo, empreendimentoId, data]);
+  if (!linhas || (!linhas.compromissos.length && !linhas.concluidas.length)) return null;
+  return (
+    <div className="space-y-1 rounded-2xl border border-obra-borda p-3">
+      <p className="text-xs font-bold text-obra-suave">Da Agenda e Tarefas (automático)</p>
+      <ul className="divide-y divide-obra-borda text-sm">
+        {linhas.compromissos.map((l) => (
+          <li key={l} className="py-1">
+            {l}
+          </li>
+        ))}
+        {linhas.concluidas.map((l) => (
+          <li key={l} className="py-1">
+            Tarefa concluída: {l}
           </li>
         ))}
       </ul>

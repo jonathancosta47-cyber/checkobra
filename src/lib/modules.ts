@@ -101,6 +101,16 @@ export const emProjetos = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
   return p === PROJETOS.lista || p.startsWith(PROJETOS.lista + "/");
 };
+// Agenda e Tarefas (Kanban da equipe, agenda, pendências, reuniões e atas): início, sino e "+".
+export const TAREFAS = {
+  nome: "Agenda e Tarefas",
+  lista: "/tarefas",
+  descricao: "Tarefas da equipe, agenda, pendências e reuniões",
+} as const;
+export const emTarefas = (pathname: string) => {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === TAREFAS.lista || p.startsWith(TAREFAS.lista + "/");
+};
 // Gestão de Suprimentos (demandas de compra, lead time e pedidos): início e menu do "+".
 export const SUPRIMENTOS = {
   nome: "Gestão de Suprimentos",

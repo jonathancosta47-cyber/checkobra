@@ -13,6 +13,7 @@
 //          cada empreiteiro responsável, com prazo das ações; marca as ações como notificadas)
 //   POST { tipo: "diario" } com o cabeçalho x-cron-secret                      (pg_cron, 7h)
 //   POST { tipo: "convite", proposta_id, mensagem? }  (link da proposta ao fornecedor; suprimentos/admin)
+//   GET ?ics=<token> e POST { tipo: "tarefas_*" }: Agenda e Tarefas (ver tarefas.ts)
 // Secrets: RESEND_API_KEY, EMAIL_REMETENTE, APP_URL (opcional) e SUP_CRON_SECRET. As chamadas da
 // tela usam a sessão de quem clicou (a função confere se a pessoa vê a demanda); verify_jwt fica
 // desligado no config.toml porque o cron entra com o segredo próprio.
@@ -33,6 +34,7 @@ import {
   type EmailMontado,
 } from "../_shared/suprimentos-email.ts";
 import { montarEmailNcEmpreiteiro } from "../_shared/sst-email.ts";
+import { feedIcs, tratarTarefas, type Ctx } from "./tarefas.ts";
 
 declare const Deno: {
   env: { get(nome: string): string | undefined };
@@ -51,7 +53,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-cron-secret",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), {
@@ -211,6 +213,22 @@ const iguais = (a: string, b: string) => {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const ctx = (admin: SupabaseClient): Ctx => ({
+    admin,
+    appUrl: APP_URL,
+    configurado,
+    enviar: enviarResend,
+    json,
+  });
+  // Agenda e Tarefas: agenda da pessoa para assinar no Google/Outlook (link com token)
+  if (req.method === "GET") {
+    const token = new URL(req.url).searchParams.get("ics");
+    if (!token) return json({ erro: "Use POST." }, 405);
+    return feedIcs(
+      ctx(createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false } })),
+      token,
+    );
+  }
   if (req.method !== "POST") return json({ erro: "Use POST." }, 405);
   let corpo: Record<string, unknown>;
   try {
@@ -220,6 +238,17 @@ Deno.serve(async (req) => {
   }
   const admin = createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false } });
   const tipo = String(corpo["tipo"] ?? "");
+
+  // ── Agenda e Tarefas ──
+  if (tipo.startsWith("tarefas_")) {
+    if (tipo === "tarefas_ciclo") {
+      const segredo = env("SUP_CRON_SECRET");
+      if (!segredo || !iguais(req.headers.get("x-cron-secret") ?? "", segredo))
+        return json({ erro: "Não autorizado." }, 401);
+      return tratarTarefas(ctx(admin), tipo, corpo, null);
+    }
+    return tratarTarefas(ctx(admin), tipo, corpo, await usuarioDaRequisicao(req));
+  }
 
   // ── aviso diário (pg_cron) ──
   if (tipo === "diario") {
