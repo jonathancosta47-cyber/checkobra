@@ -850,18 +850,25 @@ export interface NovoParticipante {
   nome?: string;
   email?: string;
 }
-export async function adicionarParticipantes(eventoId: string, ps: NovoParticipante[]) {
-  if (!ps.length) return;
-  const { error } = await supabase.from("tar_evento_participantes").insert(
-    ps.map((p) => ({
-      evento_id: eventoId,
-      perfil_id: p.perfil_id ?? null,
-      equipe_id: p.equipe_id ?? null,
-      nome: (p.nome ?? "").trim(),
-      email: (p.email ?? "").trim().toLowerCase(),
-    })),
-  );
+export async function adicionarParticipantes(
+  eventoId: string,
+  ps: NovoParticipante[],
+): Promise<ParticipanteRow[]> {
+  if (!ps.length) return [];
+  const { data, error } = await supabase
+    .from("tar_evento_participantes")
+    .insert(
+      ps.map((p) => ({
+        evento_id: eventoId,
+        perfil_id: p.perfil_id ?? null,
+        equipe_id: p.equipe_id ?? null,
+        nome: (p.nome ?? "").trim(),
+        email: (p.email ?? "").trim().toLowerCase(),
+      })),
+    )
+    .select("*");
   falhou(error);
+  return data ?? [];
 }
 export async function removerParticipante(id: string) {
   const { error } = await supabase.from("tar_evento_participantes").delete().eq("id", id);
@@ -1100,4 +1107,138 @@ export async function eventosDaAgenda(de: string, ate: string): Promise<EventoCo
   }));
   const vistos = new Set(noPeriodo.map((e) => e.id));
   return [...noPeriodo, ...extra.filter((e) => !vistos.has(e.id))];
+}
+
+// ───────────── e-mails (Edge Function "enviar-email-suprimentos") ─────────────
+
+export interface ResultadoEmail {
+  ok?: boolean;
+  configurado?: boolean;
+  enviados?: number;
+  erro?: string;
+}
+async function chamarEmail(corpo: Record<string, unknown>): Promise<ResultadoEmail> {
+  const { data, error } = await supabase.functions.invoke("enviar-email-suprimentos", {
+    body: corpo,
+  });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    let msg = error.message;
+    try {
+      const j = ctx ? await ctx.json() : null;
+      if (j?.erro) msg = j.erro;
+    } catch {
+      /* sem corpo */
+    }
+    if (/Failed to send a request|FunctionsFetchError|404/i.test(msg))
+      msg = "A função de e-mail ainda não foi publicada no Supabase.";
+    throw new Error(msg);
+  }
+  return (data ?? {}) as ResultadoEmail;
+}
+// Texto curto para a tela depois de um envio.
+export function avisoDoEnvio(r: ResultadoEmail, oQue: string) {
+  if (r.configurado === false) return `${oQue}: e-mail ainda não configurado (só aviso no app).`;
+  if (r.enviados === 0) return "";
+  return r.enviados
+    ? `${oQue} por e-mail para ${r.enviados} ${r.enviados === 1 ? "pessoa" : "pessoas"}.`
+    : "";
+}
+
+export const enviarConvites = (
+  eventoId: string,
+  situacao: "novo" | "remarcado" | "cancelado",
+  participantes?: string[],
+) =>
+  chamarEmail({
+    tipo: "tarefas_convite",
+    evento_id: eventoId,
+    situacao,
+    ...(participantes ? { participantes } : {}),
+  });
+export const enviarAtaAprovada = (eventoId: string, pdfBase64: string) =>
+  chamarEmail({ tipo: "tarefas_ata", evento_id: eventoId, pdf: pdfBase64 });
+export const enviarPdfSemanaEmail = (p: {
+  pdf: string;
+  emails: string[];
+  rotulo: string;
+  inicio: string;
+  fim: string;
+  mensagem: string;
+}) => chamarEmail({ tipo: "tarefas_pdf", ...p });
+
+export async function paraBase64(blob: Blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000)
+    bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+// envio automático da semana
+export type EnvioPdfRow = Tabelas["tar_envios_pdf"]["Row"];
+export async function listarEnviosPdf(): Promise<EnvioPdfRow[]> {
+  const { data, error } = await supabase.from("tar_envios_pdf").select("*").order("created_at");
+  falhou(error);
+  return data ?? [];
+}
+export async function criarEnvioPdf(
+  e: Pick<
+    EnvioPdfRow,
+    "recorte_tipo" | "recorte_id" | "rotulo" | "dia_semana" | "hora" | "destinatarios"
+  >,
+) {
+  const { error } = await supabase.from("tar_envios_pdf").insert(e);
+  falhou(error);
+}
+export async function alterarEnvioPdf(id: string, campos: Partial<Pick<EnvioPdfRow, "ativo">>) {
+  const { error } = await supabase.from("tar_envios_pdf").update(campos).eq("id", id);
+  falhou(error);
+}
+export async function apagarEnvioPdf(id: string) {
+  const { error } = await supabase.from("tar_envios_pdf").delete().eq("id", id);
+  falhou(error);
+}
+
+// link .ics privado (assinar no Google/Outlook)
+export const linkIcs = (token: string) =>
+  `${String(import.meta.env["VITE_SUPABASE_URL"] ?? "").replace(/\/+$/, "")}/functions/v1/enviar-email-suprimentos?ics=${token}`;
+export async function novoLinkIcs(eu: string) {
+  const token = crypto.randomUUID();
+  const { error } = await supabase
+    .from("tar_preferencias")
+    .upsert({ perfil_id: eu, ics_token: token }, { onConflict: "perfil_id" });
+  falhou(error);
+  return token;
+}
+
+// convite externo (página pública, sem login)
+export interface ConvitePublico {
+  titulo: string;
+  inicio: string;
+  fim: string;
+  dia_inteiro: boolean;
+  local: string;
+  link: string;
+  organizador: string;
+  empresa: string;
+  nome: string;
+  resposta: string;
+  cancelado: boolean;
+}
+export async function lerConvite(token: string): Promise<ConvitePublico | null> {
+  const { data, error } = await supabase.rpc("tar_convite_por_token", { p_token: token });
+  if (error) return null;
+  return ((data ?? []) as ConvitePublico[])[0] ?? null;
+}
+export async function responderConviteExterno(
+  token: string,
+  resposta: "aceito" | "recusado" | "talvez",
+) {
+  const { data, error } = await supabase.rpc("tar_responder_convite_externo", {
+    p_token: token,
+    p_resposta: resposta,
+  });
+  falhou(error);
+  return data === true;
 }

@@ -1,8 +1,9 @@
 // "PDF da semana": escolher a semana e o recorte (a obra, uma equipe ou uma pessoa) e gerar o PDF
-// com agenda, tarefas, reuniões e indicadores. Baixa ou compartilha (o envio por e-mail e o
-// agendamento entram com os e-mails).
-import { useState } from "react";
-import { FileDown, Share2, X } from "lucide-react";
+// com agenda, tarefas, reuniões e indicadores. Baixa, compartilha ou envia por e-mail; a gerência
+// agenda o envio automático (resumo por e-mail com o link para o PDF).
+import { useEffect, useState } from "react";
+import { CalendarClock, FileDown, Mail, Share2, Trash2, X } from "lucide-react";
+import { gerencia } from "@/lib/fvs-db";
 import { usePerfil } from "@/components/PerfilContext";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { inicioDaSemana, somarDias } from "@/lib/last-planner";
@@ -12,6 +13,13 @@ import { decisoesDaAta, lerAssuntos } from "@/lib/atas";
 import { montarSemana, nomeArquivoSemana, type TarefaSemana } from "@/lib/semana-tarefas";
 import { agoraLocal } from "@/lib/tarefas";
 import {
+  alterarEnvioPdf,
+  apagarEnvioPdf,
+  criarEnvioPdf,
+  enviarPdfSemanaEmail,
+  listarEnviosPdf,
+  paraBase64,
+  type EnvioPdfRow,
   atasDoPeriodo,
   eventosDaAgenda,
   tarefasParaSemana,
@@ -36,7 +44,7 @@ export function PdfSemana({
   const agora = agoraLocal();
   const [semana, setSemana] = useState(inicioDaSemana(agora.data));
   const [recorte, setRecorte] = useState<Recorte>({ tipo: "obra" });
-  const [ocupado, setOcupado] = useState<"" | "baixar" | "compartilhar">("");
+  const [ocupado, setOcupado] = useState<"" | "baixar" | "compartilhar" | "email">("");
   const [erro, setErro] = useState("");
   const nome = (id: string | null) => pessoas.find((p) => p.id === id)?.nome ?? "";
   const nomeEquipe = (id: string | null) => equipes.find((e) => e.id === id)?.nome ?? "";
@@ -112,6 +120,54 @@ export function PdfSemana({
       recorte: rotulo,
       emissao: agora.data,
     });
+  };
+
+  const [para, setPara] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [envios, setEnvios] = useState<EnvioPdfRow[] | null>(null);
+  const [diaAuto, setDiaAuto] = useState(5);
+  const [horaAuto, setHoraAuto] = useState(17);
+  const [paraAuto, setParaAuto] = useState("");
+  useEffect(() => {
+    if (!gerencia(perfil.papel)) return;
+    void listarEnviosPdf()
+      .then(setEnvios)
+      .catch(() => setEnvios([]));
+  }, [perfil.papel]);
+  const mudarEnvio = async (p: Promise<unknown>) => {
+    setErro("");
+    try {
+      await p;
+      setEnvios(await listarEnviosPdf());
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível salvar o envio.");
+    }
+  };
+  const enviarEmail = async () => {
+    setOcupado("email");
+    setErro("");
+    setAviso("");
+    try {
+      const blob = await gerar();
+      const r = await enviarPdfSemanaEmail({
+        pdf: await paraBase64(blob),
+        emails: emailsValidos(para),
+        rotulo,
+        inicio: semana,
+        fim: somarDias(semana, 6),
+        mensagem,
+      });
+      setAviso(
+        r.configurado === false
+          ? "O envio de e-mail ainda não está configurado (Resend). Baixe o PDF e envie por outro meio."
+          : "PDF enviado por e-mail.",
+      );
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível enviar.");
+    } finally {
+      setOcupado("");
+    }
   };
 
   const executar = async (qual: "baixar" | "compartilhar") => {
@@ -216,11 +272,153 @@ export function PdfSemana({
             {ocupado === "compartilhar" ? "Gerando…" : "Compartilhar"}
           </button>
         </div>
-        <p className="text-xs text-obra-suave">
-          Envio por e-mail e envio automático (ex.: toda sexta às 17h) entram com a etapa dos
-          e-mails.
-        </p>
+        <details className="rounded-2xl bg-obra-fundo p-3">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-bold text-obra-grafite">
+            <Mail className="h-4 w-4" aria-hidden /> Enviar por e-mail
+          </summary>
+          <div className="mt-2 space-y-2">
+            <label className="obra-label text-sm">
+              Para (e-mails separados por vírgula)
+              <input
+                className="obra-input mt-1"
+                type="email"
+                multiple
+                value={para}
+                placeholder="diretoria@empresa.com.br, cliente@…"
+                onChange={(e) => setPara(e.target.value)}
+              />
+            </label>
+            <label className="obra-label text-sm">
+              Mensagem (opcional)
+              <textarea
+                className="obra-input mt-1 min-h-16"
+                value={mensagem}
+                maxLength={2000}
+                onChange={(e) => setMensagem(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="obra-btn min-h-11 w-full"
+              disabled={!!ocupado || !emailsValidos(para).length}
+              onClick={() => void enviarEmail()}
+            >
+              {ocupado === "email" ? "Enviando…" : "Gerar e enviar o PDF"}
+            </button>
+          </div>
+        </details>
+        {gerencia(perfil.papel) && (
+          <details className="rounded-2xl bg-obra-fundo p-3">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-bold text-obra-grafite">
+              <CalendarClock className="h-4 w-4" aria-hidden /> Envio automático
+            </summary>
+            <div className="mt-2 space-y-2">
+              {(envios ?? []).length > 0 && (
+                <ul className="space-y-1 text-sm">
+                  {(envios ?? []).map((e) => (
+                    <li
+                      key={e.id}
+                      className="flex flex-wrap items-center gap-2 rounded-xl bg-obra-card p-2"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <b>{e.rotulo}</b> · toda {DIAS[e.dia_semana]} às {e.hora}h
+                        <span className="block truncate text-xs text-obra-suave">
+                          {e.destinatarios.join(", ")}
+                        </span>
+                      </span>
+                      <label className="flex items-center gap-1 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={e.ativo}
+                          onChange={(x) =>
+                            void mudarEnvio(alterarEnvioPdf(e.id, { ativo: x.target.checked }))
+                          }
+                        />
+                        ativo
+                      </label>
+                      <button
+                        type="button"
+                        className="obra-icone-btn"
+                        aria-label={`Excluir o envio de ${e.rotulo}`}
+                        onClick={() => void mudarEnvio(apagarEnvioPdf(e.id))}
+                      >
+                        <Trash2 className="h-4 w-4 text-obra-nc" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-obra-suave">
+                Novo envio de “{rotulo}”: um resumo da semana por e-mail (concluídas, atrasadas e
+                próxima semana) com o botão para abrir o PDF completo no app.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  className="obra-input"
+                  aria-label="Dia da semana"
+                  value={diaAuto}
+                  onChange={(e) => setDiaAuto(Number(e.target.value))}
+                >
+                  {DIAS.map((d, i) => (
+                    <option key={d} value={i}>
+                      Toda {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="obra-input"
+                  aria-label="Hora"
+                  value={horaAuto}
+                  onChange={(e) => setHoraAuto(Number(e.target.value))}
+                >
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h} value={h}>
+                      às {h}h
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <input
+                className="obra-input"
+                aria-label="Destinatários do envio automático"
+                placeholder="E-mails (separados por vírgula)"
+                value={paraAuto}
+                onChange={(e) => setParaAuto(e.target.value)}
+              />
+              <button
+                type="button"
+                className="obra-btn-claro min-h-11 w-full"
+                disabled={!emailsValidos(paraAuto).length}
+                onClick={() =>
+                  void mudarEnvio(
+                    criarEnvioPdf({
+                      recorte_tipo: recorte.tipo,
+                      recorte_id: recorte.tipo === "obra" ? emp.id : recorte.id,
+                      rotulo,
+                      dia_semana: diaAuto,
+                      hora: horaAuto,
+                      destinatarios: emailsValidos(paraAuto),
+                    }),
+                  ).then(() => setParaAuto(""))
+                }
+              >
+                Agendar envio
+              </button>
+            </div>
+          </details>
+        )}
+        {aviso && (
+          <p role="status" className="obra-aviso">
+            {aviso}
+          </p>
+        )}
       </div>
     </div>
   );
 }
+
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const emailsValidos = (t: string) =>
+  [...new Set(t.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()))].filter((x) =>
+    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x),
+  );

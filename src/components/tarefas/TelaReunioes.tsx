@@ -43,6 +43,9 @@ import {
   salvarItensAta,
   tarefasDaObra,
   triarPendencia,
+  avisoDoEnvio,
+  enviarAtaAprovada,
+  paraBase64,
   type AtaRow,
   type Equipe,
   type EventoComParticipantes,
@@ -88,6 +91,7 @@ export function TelaReunioes({
   const [lista, setLista] = useState<ReuniaoComAta[] | null>(null);
   const [erro, setErro] = useState("");
   const [nova, setNova] = useState(false);
+  const [avisoLista, setAvisoLista] = useState("");
   const [soObra, setSoObra] = useState(true);
 
   const carregar = useCallback(async () => {
@@ -154,6 +158,11 @@ export function TelaReunioes({
           {erro}
         </p>
       )}
+      {avisoLista && (
+        <p role="status" className="obra-aviso">
+          {avisoLista}
+        </p>
+      )}
       {lista === null && (
         <p role="status" className="obra-card p-4 text-center text-obra-suave">
           Carregando…
@@ -185,8 +194,9 @@ export function TelaReunioes({
           hoje={ctx.agora.data}
           reuniao
           onCancelar={() => setNova(false)}
-          onSalvo={() => {
+          onSalvo={(_e, msg) => {
             setNova(false);
+            setAvisoLista(msg ?? "");
             void carregar();
           }}
         />
@@ -491,19 +501,56 @@ function TelaAta({
         })),
       );
       setAta({ ...ata, ...campos } as AtaRow);
+      // aprovada: o PDF vai por e-mail aos convidados (internos e de fora)
+      let envio = "";
+      if (novoStatus === "aprovada") {
+        try {
+          const blob = await blobDaAta("aprovada", perfil.id, campos.aprovada_em ?? null);
+          envio = avisoDoEnvio(
+            await enviarAtaAprovada(evento.id, await paraBase64(blob)),
+            " PDF enviado",
+          );
+        } catch (x) {
+          envio = ` O envio por e-mail falhou: ${x instanceof Error ? x.message : ""}`;
+        }
+      }
       setAviso(
         novoStatus === "revisao"
-          ? "Ata enviada para revisão."
+          ? "Ata enviada para revisão (os convidados são avisados)."
           : novoStatus === "aprovada"
-            ? "Ata aprovada."
+            ? `Ata aprovada.${envio ? ` ${envio.trim()}` : ""}`
             : `Ata salva${novos.length ? `; ${novos.length} ${novos.length === 1 ? "item virou tarefa" : "itens viraram tarefas"}` : ""}.`,
       );
-      setTimeout(() => setAviso(""), 3000);
+      setTimeout(() => setAviso(""), 8000);
     } catch (x) {
       setErro(x instanceof Error ? x.message : "Não foi possível salvar a ata.");
     } finally {
       setOcupado("");
     }
+  };
+
+  const blobDaAta = async (
+    st: StatusAta,
+    aprovadaPor: string | null,
+    aprovadaEm: string | null,
+  ) => {
+    const { gerarPdfAta } = await import("@/lib/tarefas-pdf");
+    return gerarPdfAta({
+      empresa: perfil.empresaNome,
+      empreendimento: evento.empreendimento_id === emp.id ? emp.nome : "",
+      titulo: evento.titulo,
+      inicio: evento.inicio,
+      fim: evento.fim,
+      dia_inteiro: evento.dia_inteiro,
+      local: evento.local,
+      organizador: nome(evento.organizador_id),
+      status: st,
+      aprovadaPor: nome(aprovadaPor),
+      aprovadaEm,
+      presencas,
+      assuntos,
+      itens: itens.filter(itemValido).map((i) => ({ ...i, responsavel: nome(i.responsavel_id) })),
+    });
   };
 
   const mudarStatus = (acao: "enviar" | "aprovar" | "voltar") => {
@@ -518,23 +565,7 @@ function TelaAta({
   const pdf = async () => {
     setOcupado("pdf");
     try {
-      const { gerarPdfAta } = await import("@/lib/tarefas-pdf");
-      const blob = await gerarPdfAta({
-        empresa: perfil.empresaNome,
-        empreendimento: evento.empreendimento_id === emp.id ? emp.nome : "",
-        titulo: evento.titulo,
-        inicio: evento.inicio,
-        fim: evento.fim,
-        dia_inteiro: evento.dia_inteiro,
-        local: evento.local,
-        organizador: nome(evento.organizador_id),
-        status,
-        aprovadaPor: nome(ata?.aprovada_por ?? null),
-        aprovadaEm: ata?.aprovada_em ?? null,
-        presencas,
-        assuntos,
-        itens: itens.filter(itemValido).map((i) => ({ ...i, responsavel: nome(i.responsavel_id) })),
-      });
+      const blob = await blobDaAta(status, ata?.aprovada_por ?? null, ata?.aprovada_em ?? null);
       baixarArquivo(
         blob,
         `ata-${dia}-${evento.titulo

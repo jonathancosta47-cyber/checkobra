@@ -11061,6 +11061,105 @@ export type Database = {
           },
         ];
       };
+      tar_envios_email: {
+        Row: {
+          assunto: string;
+          created_at: string;
+          destinatarios: string[];
+          empresa_id: string;
+          erro: string;
+          id: string;
+          referencia: string | null;
+          status: string;
+          tipo: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assunto?: string;
+          created_at?: string;
+          destinatarios?: string[];
+          empresa_id: string;
+          erro?: string;
+          id?: string;
+          referencia?: string | null;
+          status: string;
+          tipo: string;
+        };
+        Update: {
+          assunto?: string;
+          created_at?: string;
+          destinatarios?: string[];
+          empresa_id?: string;
+          erro?: string;
+          id?: string;
+          referencia?: string | null;
+          status?: string;
+          tipo?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_envios_email_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tar_envios_pdf: {
+        Row: {
+          ativo: boolean;
+          created_at: string;
+          criado_por: string | null;
+          destinatarios: string[];
+          dia_semana: number;
+          empresa_id: string;
+          hora: number;
+          id: string;
+          recorte_id: string;
+          recorte_tipo: string;
+          rotulo: string;
+          ultimo_envio: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ativo?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          destinatarios: string[];
+          dia_semana?: number;
+          empresa_id?: string;
+          hora?: number;
+          id?: string;
+          recorte_id: string;
+          recorte_tipo: string;
+          rotulo?: string;
+          ultimo_envio?: string | null;
+        };
+        Update: {
+          ativo?: boolean;
+          created_at?: string;
+          criado_por?: string | null;
+          destinatarios?: string[];
+          dia_semana?: number;
+          empresa_id?: string;
+          hora?: number;
+          id?: string;
+          recorte_id?: string;
+          recorte_tipo?: string;
+          rotulo?: string;
+          ultimo_envio?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_envios_pdf_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tar_equipe_membros: {
         Row: {
           created_at: string;
@@ -11371,6 +11470,46 @@ export type Database = {
           },
         ];
       };
+      tar_lembretes_enviados: {
+        Row: {
+          dia: string;
+          empresa_id: string;
+          enviado_em: string;
+          evento_id: string;
+          minutos: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          dia: string;
+          empresa_id: string;
+          enviado_em?: string;
+          evento_id: string;
+          minutos: number;
+        };
+        Update: {
+          dia?: string;
+          empresa_id?: string;
+          enviado_em?: string;
+          evento_id?: string;
+          minutos?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tar_lembretes_enviados_empresa_id_fkey";
+            columns: ["empresa_id"];
+            isOneToOne: false;
+            referencedRelation: "empresas";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tar_lembretes_enviados_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_eventos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tar_listas: {
         Row: {
           conclusao: boolean;
@@ -11581,6 +11720,7 @@ export type Database = {
           ics_token: string;
           perfil_id: string;
           resumo_diario: boolean;
+          resumo_enviado_em: string | null;
           resumo_hora: number;
           updated_at: string;
         };
@@ -11592,6 +11732,7 @@ export type Database = {
           ics_token?: string;
           perfil_id: string;
           resumo_diario?: boolean;
+          resumo_enviado_em?: string | null;
           resumo_hora?: number;
           updated_at?: string;
         };
@@ -11602,6 +11743,7 @@ export type Database = {
           ics_token?: string;
           perfil_id?: string;
           resumo_diario?: boolean;
+          resumo_enviado_em?: string | null;
           resumo_hora?: number;
           updated_at?: string;
         };

@@ -78,6 +78,7 @@ export function TelaAgenda({
   const [eventos, setEventos] = useState<EventoComParticipantes[] | null>(null);
   const [prazos, setPrazos] = useState<TarefaRow[]>([]);
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
   const [form, setForm] = useState<EventoComParticipantes | "novo" | null>(null);
   const [clicada, setClicada] = useState<{ inicio: string; fim: string } | null>(null);
 
@@ -273,6 +274,11 @@ export function TelaAgenda({
           {erro}
         </p>
       )}
+      {aviso && (
+        <p role="status" className="obra-aviso">
+          {aviso}
+        </p>
+      )}
       {eventos === null && (
         <p role="status" className="obra-card p-4 text-center text-obra-suave">
           Carregando…
@@ -336,8 +342,9 @@ export function TelaAgenda({
           eu={perfil.id}
           hoje={ref}
           onCancelar={() => setForm(null)}
-          onSalvo={(e) => {
+          onSalvo={(e, msg) => {
             setForm(null);
+            setAviso(msg ?? "");
             void carregar().then(() => onAbrirEvento(e.id));
           }}
         />

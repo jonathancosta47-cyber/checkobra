@@ -13,6 +13,7 @@ import { TelaEquipes } from "@/components/tarefas/TelaEquipes";
 import { TelaAgenda } from "@/components/tarefas/TelaAgenda";
 import { TelaReunioes } from "@/components/tarefas/TelaReunioes";
 import { PdfSemana } from "@/components/tarefas/PdfSemana";
+import { PreferenciasTarefas } from "@/components/tarefas/Preferencias";
 import { NovaTarefa, type OrigemNovaTarefa } from "@/components/tarefas/NovaTarefa";
 import { NovoCompromisso } from "@/components/tarefas/NovoCompromisso";
 import type { CtxTarefas } from "@/components/tarefas/comum";
@@ -46,7 +47,13 @@ const VALIDAS = ABAS.map((a) => a.v);
 export const Route = createFileRoute("/tarefas/")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { aba?: AbaT | undefined; tarefa?: string | undefined; evento?: string | undefined } => ({
+  ): {
+    aba?: AbaT | undefined;
+    tarefa?: string | undefined;
+    evento?: string | undefined;
+    pdf?: boolean | undefined;
+  } => ({
+    ...(s["pdf"] === 1 || s["pdf"] === "1" || s["pdf"] === true ? { pdf: true } : {}),
     ...(VALIDAS.includes(s["aba"] as AbaT) ? { aba: s["aba"] as AbaT } : {}),
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
     ...(typeof s["evento"] === "string" ? { evento: s["evento"] } : {}),
@@ -74,7 +81,7 @@ function Page() {
 function Tarefas({ emp }: { emp: Empreendimento }) {
   const perfil = usePerfil();
   const navigate = useNavigate({ from: "/tarefas/" });
-  const { aba: pedida, tarefa, evento } = Route.useSearch();
+  const { aba: pedida, tarefa, evento, pdf } = Route.useSearch();
   const listaObras = useEmpreendimentos().lista;
   const obras = useMemo(() => listaObras ?? [], [listaObras]);
   const aba: AbaT =
@@ -99,7 +106,9 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
     pendencia?: PendenciaRow;
   } | null>(null);
   const [focarPendencia, setFocarPendencia] = useState(false);
-  const [pdfSemana, setPdfSemana] = useState(false);
+  const [pdfSemana, setPdfSemana] = useState(!!pdf);
+  const [preferencias, setPreferencias] = useState(false);
+  const [avisoGeral, setAvisoGeral] = useState("");
 
   const carregarBase = useCallback(async () => {
     try {
@@ -158,6 +167,11 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
           {erro}
         </p>
       )}
+      {avisoGeral && (
+        <p role="status" className="obra-aviso">
+          {avisoGeral}
+        </p>
+      )}
 
       {abaValida === "hoje" && (
         <TelaHoje
@@ -173,6 +187,7 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
           onAbrirTarefa={(id) => abrirTarefa(id)}
           onIrPara={(a) => irPara(a)}
           onPdfSemana={() => setPdfSemana(true)}
+          onPreferencias={() => setPreferencias(true)}
         />
       )}
       {abaValida === "agenda" && (
@@ -262,6 +277,7 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
           }}
         />
       )}
+      {preferencias && <PreferenciasTarefas onFechar={() => setPreferencias(false)} />}
       {pdfSemana && (
         <PdfSemana
           emp={emp}
@@ -278,9 +294,10 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
           hoje={ctx.agora.data}
           inicial={novoCompromisso.titulo ? { titulo: novoCompromisso.titulo } : {}}
           onCancelar={() => setNovoCompromisso(null)}
-          onCriado={(e) => {
+          onCriado={(e, msg) => {
             const p = novoCompromisso.pendencia;
             setNovoCompromisso(null);
+            setAvisoGeral(msg ?? "");
             void (p ? triarPendencia(p.id, "compromisso", e.id) : Promise.resolve()).finally(() =>
               setVersao((v) => v + 1),
             );

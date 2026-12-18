@@ -11,6 +11,8 @@ import { dataEmBrasilia, rotuloRecorrencia, lerRecorrencia } from "@/lib/tarefas
 import {
   apagarEvento,
   atualizarEvento,
+  avisoDoEnvio,
+  enviarConvites,
   responderConvite,
   type Equipe,
   type EventoComParticipantes,
@@ -46,6 +48,7 @@ export function DetalheEvento({
 }) {
   const perfil = usePerfil();
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
   const pode = evento.organizador_id === perfil.id || gerencia(perfil.papel);
   const eu = evento.participantes.find((p) => p.perfil_id === perfil.id);
   const nome = (id: string | null) => pessoas.find((p) => p.id === id)?.nome ?? "";
@@ -176,6 +179,11 @@ export function DetalheEvento({
               {erro}
             </p>
           )}
+          {aviso && (
+            <p role="status" className="obra-aviso">
+              {aviso}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2 border-t border-obra-borda p-3">
           {evento.tipo === "reuniao" && (
@@ -207,7 +215,20 @@ export function DetalheEvento({
                         : "Cancelar este compromisso? Os convidados são avisados.",
                     )
                   )
-                    void fazer(atualizarEvento(evento.id, { cancelado: !evento.cancelado }));
+                    void fazer(
+                      atualizarEvento(evento.id, { cancelado: !evento.cancelado }).then(() =>
+                        enviarConvites(evento.id, evento.cancelado ? "remarcado" : "cancelado")
+                          .then((r) =>
+                            setAviso(
+                              avisoDoEnvio(
+                                r,
+                                evento.cancelado ? "Reativação avisada" : "Cancelamento avisado",
+                              ),
+                            ),
+                          )
+                          .catch(() => setAviso("Salvo, mas o aviso por e-mail falhou.")),
+                      ),
+                    );
                 }}
               >
                 {evento.cancelado ? "Reativar" : "Cancelar"}

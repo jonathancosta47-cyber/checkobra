@@ -60,8 +60,34 @@ Quadro de gestão das tarefas administrativas da equipe da obra (`/tarefas`, mó
 - Testes: `src/test/agenda-atas.test.ts` (regras), `src/test/tarefas-pdf.test.ts` (gera os dois
   PDFs; `ATA_PDF_SAIDA`/`SEMANA_PDF_SAIDA` gravam o arquivo), `src/test/agenda-telas.test.tsx`.
 
+## Etapa 3 (e-mails)
+
+- **Edge Function** `enviar-email-suprimentos` (a de e-mail que já existia; mesmos secrets), parte
+  de Tarefas em `supabase/functions/enviar-email-suprimentos/tarefas.ts`; textos, `.ics` e regras
+  de horário em `supabase/functions/_shared/tarefas-email.ts` (testes em
+  `src/test/tarefas-email.test.ts`).
+  - `tarefas_ciclo` (pg_cron a cada 10 min, `supabase/sql/agendar-tarefas.sql`): avisos "vence
+    amanhã" e "atrasada" (1º dia de atraso) a partir das 7h, lembretes dos compromissos (internos
+    pelo sino; externos por e-mail), e-mail de cada notificação pelas preferências da pessoa (uma
+    vez: `email_enviado_em`), resumo diário na hora escolhida (dia sem nada não manda) e o envio
+    automático da semana (`tar_envios_pdf`: resumo por e-mail com o link `/tarefas?pdf=1` para
+    gerar o PDF completo no app).
+  - `tarefas_convite`: convite com `.ics` (Google/Outlook) para convidados internos e de fora;
+    externos recebem "Vou / Talvez / Não vou" com o token (`/convite/<token>`, página pública).
+    Remarcação manda de novo para todos (SEQUENCE sobe); cancelamento manda o `.ics` CANCEL.
+  - `tarefas_ata`: ata aprovada vai com o PDF anexo a todos os convidados (a ata em revisão avisa
+    pelo sino e o e-mail sai no ciclo).
+  - `tarefas_pdf`: o PDF da semana por e-mail para os destinatários escolhidos.
+  - `GET ?ics=<token>`: agenda da pessoa para assinar (só leitura; link em Preferências,
+    revogável gerando outro).
+- **Banco** (`20261228000200_tarefas_emails.sql`): `tar_envios_pdf`, `tar_lembretes_enviados`,
+  `tar_envios_email` (registro; a gerência consulta), `tar_preferencias.resumo_enviado_em` e o
+  aviso de ata em revisão/aprovada por trigger.
+- **Preferências** (botão no "Hoje"): quais avisos chegam por e-mail (no sino chegam sempre),
+  resumo diário e horário, link da agenda.
+- Sem `RESEND_API_KEY`/`EMAIL_REMETENTE`, nada sai por e-mail: os avisos ficam no sino e as telas
+  dizem "e-mail ainda não configurado".
+
 ## Próximas etapas
 
-3. E-mails (Edge Function existente), convite com .ics e resposta do externo, lembretes, resumo
-   diário, preferências, envio e agendamento do PDF semanal, .ics privado por pessoa.
 4. "Criar tarefa" nos outros módulos (com o link de volta) e compromissos/tarefas no RDO.

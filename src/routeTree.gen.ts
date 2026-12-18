@@ -44,6 +44,7 @@ import { Route as ConfiguracoesSegurancaRouteImport } from './routes/configuraco
 import { Route as ConfiguracoesSequenciamentoRouteImport } from './routes/configuracoes.sequenciamento'
 import { Route as ConfiguracoesSinapiRouteImport } from './routes/configuracoes.sinapi'
 import { Route as ConfiguracoesSuprimentosRouteImport } from './routes/configuracoes.suprimentos'
+import { Route as ConviteTokenRouteImport } from './routes/convite.$token'
 import { Route as DiarioIndexRouteImport } from './routes/diario.index'
 import { Route as DiarioDataRouteImport } from './routes/diario.$data'
 import { Route as DiarioHojeRouteImport } from './routes/diario.hoje'
@@ -300,6 +301,11 @@ const ConfiguracoesSuprimentosRoute =
     path: '/configuracoes/suprimentos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ConviteTokenRoute = ConviteTokenRouteImport.update({
+  id: '/convite/$token',
+  path: '/convite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiarioIndexRoute = DiarioIndexRouteImport.update({
   id: '/diario/',
   path: '/diario/',
@@ -722,6 +728,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -835,6 +842,7 @@ export interface FileRoutesByTo {
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -949,6 +957,7 @@ export interface FileRoutesById {
   '/configuracoes/sequenciamento': typeof ConfiguracoesSequenciamentoRoute
   '/configuracoes/sinapi': typeof ConfiguracoesSinapiRoute
   '/configuracoes/suprimentos': typeof ConfiguracoesSuprimentosRoute
+  '/convite/$token': typeof ConviteTokenRoute
   '/diario/$data': typeof DiarioDataRoute
   '/diario/hoje': typeof DiarioHojeRoute
   '/empreendimentos/novo': typeof EmpreendimentosNovoRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
+    | '/convite/$token'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -1177,6 +1187,7 @@ export interface FileRouteTypes {
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
+    | '/convite/$token'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -1290,6 +1301,7 @@ export interface FileRouteTypes {
     | '/configuracoes/sequenciamento'
     | '/configuracoes/sinapi'
     | '/configuracoes/suprimentos'
+    | '/convite/$token'
     | '/diario/$data'
     | '/diario/hoje'
     | '/empreendimentos/novo'
@@ -1404,6 +1416,7 @@ export interface RootRouteChildren {
   ConfiguracoesSequenciamentoRoute: typeof ConfiguracoesSequenciamentoRoute
   ConfiguracoesSinapiRoute: typeof ConfiguracoesSinapiRoute
   ConfiguracoesSuprimentosRoute: typeof ConfiguracoesSuprimentosRoute
+  ConviteTokenRoute: typeof ConviteTokenRoute
   DiarioDataRoute: typeof DiarioDataRoute
   DiarioHojeRoute: typeof DiarioHojeRoute
   EmpreendimentosNovoRoute: typeof EmpreendimentosNovoRoute
@@ -1731,6 +1744,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes/suprimentos'
       fullPath: '/configuracoes/suprimentos'
       preLoaderRoute: typeof ConfiguracoesSuprimentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convite/$token': {
+      id: '/convite/$token'
+      path: '/convite/$token'
+      fullPath: '/convite/$token'
+      preLoaderRoute: typeof ConviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diario/': {
@@ -2300,6 +2320,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesSequenciamentoRoute: ConfiguracoesSequenciamentoRoute,
   ConfiguracoesSinapiRoute: ConfiguracoesSinapiRoute,
   ConfiguracoesSuprimentosRoute: ConfiguracoesSuprimentosRoute,
+  ConviteTokenRoute: ConviteTokenRoute,
   DiarioDataRoute: DiarioDataRoute,
   DiarioHojeRoute: DiarioHojeRoute,
   EmpreendimentosNovoRoute: EmpreendimentosNovoRoute,

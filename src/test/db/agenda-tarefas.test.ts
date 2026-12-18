@@ -394,6 +394,64 @@ describe("agenda e convite externo", () => {
     expect(await conta(ADMIN_B, "select id from tar_eventos where id = $1", [evento])).toBe(0);
   });
 
+  it("ata em revisão e aprovada avisa os convidados (não quem mudou)", async () => {
+    const ata = (
+      await asUser(db, ENG_A, (tx) =>
+        um<{ id: string }>(tx, "insert into tar_atas (evento_id) values ($1) returning id", [
+          evento,
+        ]),
+      )
+    ).id;
+    await q(ENG_A, "update tar_atas set status = 'revisao' where id = $1", [ata]);
+    await q(ENG_A, "update tar_atas set status = 'aprovada' where id = $1", [ata]);
+    const tipos = (
+      await q<{ tipo: string }>(
+        INSP_A,
+        "select tipo from tar_notificacoes where evento_id = $1 and tipo like 'ata_%' order by created_at",
+        [evento],
+      )
+    ).rows.map((r) => r.tipo);
+    expect(tipos).toEqual(["ata_revisao", "ata_aprovada"]);
+    expect(
+      await conta(
+        ENG_A,
+        "select id from tar_notificacoes where evento_id = $1 and tipo like 'ata_%'",
+        [evento],
+      ),
+    ).toBe(0);
+  });
+
+  it("envio automático da semana: a gerência cadastra; lembretes e registros fora da API", async () => {
+    expect(
+      await resultado(
+        q(
+          ENG_A,
+          "insert into tar_envios_pdf (recorte_tipo, recorte_id, destinatarios) values ('obra', $1, '{diretoria@x.com}')",
+          [emp],
+        ),
+      ),
+    ).toBe("ok");
+    expect(
+      await resultado(
+        q(
+          INSP_A,
+          "insert into tar_envios_pdf (recorte_tipo, recorte_id, destinatarios) values ('obra', $1, '{a@x.com}')",
+          [emp],
+        ),
+      ),
+    ).toBe("42501");
+    expect(await resultado(q(ENG_A, "select * from tar_lembretes_enviados"))).toBe("42501");
+    expect(
+      await resultado(
+        q(
+          ENG_A,
+          "insert into tar_envios_email (empresa_id, tipo, status) values ($1, 'x', 'enviado')",
+          [EMPRESA_A],
+        ),
+      ),
+    ).toBe("42501");
+  });
+
   it("disponibilidade: mostra o horário ocupado do convidado", async () => {
     const ocup = (
       await q<{ perfil_id: string }>(

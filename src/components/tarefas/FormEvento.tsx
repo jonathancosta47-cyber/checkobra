@@ -12,6 +12,8 @@ import { MODELOS_REUNIAO, modelo, type ModeloReuniao } from "@/lib/atas";
 import {
   adicionarParticipantes,
   atualizarEvento,
+  avisoDoEnvio,
+  enviarConvites,
   criarEvento,
   ocupados,
   removerParticipante,
@@ -51,7 +53,7 @@ export function FormEvento({
   hoje: string;
   reuniao?: boolean; // novo: já começa como reunião (aba Reuniões)
   onCancelar: () => void;
-  onSalvo: (e: EventoRow) => void;
+  onSalvo: (e: EventoRow, aviso?: string) => void; // aviso: resultado do envio dos convites
 }) {
   const rec = lerRecorrencia(evento?.recorrencia);
   const [titulo, setTitulo] = useState(evento?.titulo ?? "");
@@ -186,8 +188,36 @@ export function FormEvento({
           .map((equipe_id) => ({ equipe_id })),
         ...externos.filter((x) => !x.id).map((x) => ({ nome: x.nome, email: x.email })),
       ];
-      await adicionarParticipantes(salvo.id, novos);
-      onSalvo(salvo);
+      const inseridos = await adicionarParticipantes(salvo.id, novos);
+      // convites por e-mail (com .ics): novo → todos; mudou dia/horário/repetição → remarcado para
+      // todos; só convidados novos → convite para eles
+      const mudouHorario =
+        !!evento &&
+        (evento.inicio !== campos.inicio ||
+          evento.fim !== campos.fim ||
+          evento.dia_inteiro !== campos.dia_inteiro ||
+          JSON.stringify(evento.recorrencia ?? null) !== JSON.stringify(campos.recorrencia));
+      let aviso = "";
+      try {
+        if (!evento) {
+          if (inseridos.length)
+            aviso = avisoDoEnvio(await enviarConvites(salvo.id, "novo"), "Convite enviado");
+        } else if (mudouHorario) {
+          aviso = avisoDoEnvio(await enviarConvites(salvo.id, "remarcado"), "Remarcação avisada");
+        } else if (inseridos.length) {
+          aviso = avisoDoEnvio(
+            await enviarConvites(
+              salvo.id,
+              "novo",
+              inseridos.map((p) => p.id),
+            ),
+            "Convite enviado",
+          );
+        }
+      } catch (x) {
+        aviso = `Salvo, mas o convite por e-mail falhou: ${x instanceof Error ? x.message : ""}`;
+      }
+      onSalvo(salvo, aviso);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível salvar.");
       setOcupado(false);

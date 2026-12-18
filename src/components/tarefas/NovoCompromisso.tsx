@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import { TriangleAlert, X } from "lucide-react";
 import type { Empreendimento } from "@/lib/empreendimentos";
-import { criarCompromisso, ocupados, type EventoRow, type Pessoa } from "@/lib/tarefas-store";
+import {
+  avisoDoEnvio,
+  criarCompromisso,
+  enviarConvites,
+  ocupados,
+  type EventoRow,
+  type Pessoa,
+} from "@/lib/tarefas-store";
 
 export const TIPOS_EVENTO = [
   { v: "compromisso", l: "Compromisso" },
@@ -31,7 +38,7 @@ export function NovoCompromisso({
   hoje: string;
   inicial?: { titulo?: string; tipo?: string };
   onCancelar: () => void;
-  onCriado: (e: EventoRow) => void;
+  onCriado: (e: EventoRow, aviso?: string) => void;
 }) {
   const [titulo, setTitulo] = useState(inicial?.titulo ?? "");
   const [tipo, setTipo] = useState<string>(inicial?.tipo ?? "compromisso");
@@ -77,7 +84,15 @@ export function NovoCompromisso({
         organizador_id: eu,
         participantes: convidados,
       });
-      onCriado(e);
+      let aviso = "";
+      if (convidados.length)
+        aviso = await enviarConvites(e.id, "novo")
+          .then((r) => avisoDoEnvio(r, "Convite enviado"))
+          .catch(
+            (x: unknown) =>
+              `Criado, mas o convite por e-mail falhou: ${x instanceof Error ? x.message : ""}`,
+          );
+      onCriado(e, aviso);
     } catch (x) {
       setErro(x instanceof Error ? x.message : "Não foi possível criar.");
       setOcupado(false);

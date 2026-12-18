@@ -9,6 +9,7 @@ import {
   Inbox,
   ListPlus,
   MapPin,
+  Settings,
   Users,
 } from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
@@ -39,6 +40,7 @@ export function TelaHoje({
   onAbrirTarefa,
   onIrPara,
   onPdfSemana,
+  onPreferencias,
 }: {
   emp: Empreendimento;
   ctx: CtxTarefas;
@@ -49,6 +51,7 @@ export function TelaHoje({
   onAbrirTarefa: (id: string) => void;
   onIrPara: (aba: "pendencias" | "reunioes" | "agenda") => void;
   onPdfSemana: () => void;
+  onPreferencias: () => void;
 }) {
   const perfil = usePerfil();
   const [tarefas, setTarefas] = useState<TarefaComLocal[] | null>(null);
@@ -123,6 +126,13 @@ export function TelaHoje({
           onClick={onPdfSemana}
         >
           <FileDown className="h-4 w-4" aria-hidden /> PDF da semana
+        </button>
+        <button
+          type="button"
+          className="obra-btn-claro min-h-11 px-3 text-sm"
+          onClick={onPreferencias}
+        >
+          <Settings className="h-4 w-4" aria-hidden /> Preferências
         </button>
       </div>
 
