@@ -708,8 +708,9 @@ export async function lerTarefa(id: string): Promise<Tarefa | null> {
 
 // ───────────── compromissos (criação rápida; a agenda completa vem depois) ─────────────
 
+export type ParticipanteRow = Tabelas["tar_evento_participantes"]["Row"];
 export interface EventoComParticipantes extends EventoRow {
-  participantes: { perfil_id: string | null; equipe_id: string | null; resposta: string }[];
+  participantes: ParticipanteRow[];
 }
 export async function eventosComParticipantes(
   de: string,
@@ -717,7 +718,7 @@ export async function eventosComParticipantes(
 ): Promise<EventoComParticipantes[]> {
   const { data, error } = await supabase
     .from("tar_eventos")
-    .select("*, tar_evento_participantes(perfil_id, equipe_id, resposta)")
+    .select("*, tar_evento_participantes(*)")
     .eq("cancelado", false)
     .lt("inicio", ate)
     .gt("fim", de)
@@ -791,4 +792,312 @@ export async function ocupados(pessoas: string[], inicio: string, fim: string) {
   });
   falhou(error);
   return (data ?? []) as { perfil_id: string; inicio: string; fim: string }[];
+}
+
+// ───────────── agenda ─────────────
+
+export type CamposEvento = Partial<
+  Pick<
+    EventoRow,
+    | "titulo"
+    | "tipo"
+    | "inicio"
+    | "fim"
+    | "dia_inteiro"
+    | "local"
+    | "link"
+    | "pauta"
+    | "lembretes"
+    | "cancelado"
+    | "empreendimento_id"
+    | "modelo_reuniao"
+  > & { recorrencia: Json | null }
+>;
+export async function lerEvento(id: string): Promise<EventoComParticipantes | null> {
+  const { data, error } = await supabase
+    .from("tar_eventos")
+    .select("*, tar_evento_participantes(*)")
+    .eq("id", id)
+    .maybeSingle();
+  falhou(error);
+  if (!data) return null;
+  const { tar_evento_participantes, ...e } = data;
+  return { ...e, participantes: tar_evento_participantes ?? [] };
+}
+export async function criarEvento(
+  e: Pick<EventoRow, "titulo" | "inicio" | "fim"> & CamposEvento & { organizador_id: string },
+): Promise<EventoRow> {
+  const { data, error } = await supabase
+    .from("tar_eventos")
+    .insert({ ...e, titulo: e.titulo.trim() })
+    .select("*")
+    .single();
+  falhou(error);
+  return data!;
+}
+export async function atualizarEvento(id: string, campos: CamposEvento) {
+  const { error } = await supabase.from("tar_eventos").update(campos).eq("id", id);
+  falhou(error);
+}
+export async function apagarEvento(id: string) {
+  const { error } = await supabase.from("tar_eventos").delete().eq("id", id);
+  falhou(error);
+}
+
+export interface NovoParticipante {
+  perfil_id?: string;
+  equipe_id?: string;
+  nome?: string;
+  email?: string;
+}
+export async function adicionarParticipantes(eventoId: string, ps: NovoParticipante[]) {
+  if (!ps.length) return;
+  const { error } = await supabase.from("tar_evento_participantes").insert(
+    ps.map((p) => ({
+      evento_id: eventoId,
+      perfil_id: p.perfil_id ?? null,
+      equipe_id: p.equipe_id ?? null,
+      nome: (p.nome ?? "").trim(),
+      email: (p.email ?? "").trim().toLowerCase(),
+    })),
+  );
+  falhou(error);
+}
+export async function removerParticipante(id: string) {
+  const { error } = await supabase.from("tar_evento_participantes").delete().eq("id", id);
+  falhou(error);
+}
+export async function responderConvite(
+  eventoId: string,
+  resposta: "aceito" | "recusado" | "talvez",
+) {
+  const { error } = await supabase.rpc("tar_responder_convite", {
+    p_evento: eventoId,
+    p_resposta: resposta,
+  });
+  falhou(error);
+}
+
+// Prazos das tarefas que aparecem na agenda (opção liga/desliga): as abertas com prazo no período.
+export async function prazosNoPeriodo(de: string, ate: string): Promise<TarefaRow[]> {
+  const { data, error } = await supabase
+    .from("tar_tarefas")
+    .select("*")
+    .is("concluida_em", null)
+    .eq("arquivada", false)
+    .gte("prazo", de)
+    .lte("prazo", ate)
+    .limit(500);
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── reuniões e atas ─────────────
+
+export type AtaRow = Tabelas["tar_atas"]["Row"];
+export type ItemAtaRow = Tabelas["tar_ata_itens"]["Row"];
+export interface ReuniaoComAta extends EventoRow {
+  ata: Pick<AtaRow, "id" | "status"> | null;
+}
+export async function listarReunioes(de: string, ate: string): Promise<ReuniaoComAta[]> {
+  const { data, error } = await supabase
+    .from("tar_eventos")
+    .select("*, tar_atas(id, status)")
+    .eq("tipo", "reuniao")
+    .gte("inicio", de)
+    .lte("inicio", ate)
+    .order("inicio", { ascending: false });
+  falhou(error);
+  return ((data ?? []) as unknown as (EventoRow & { tar_atas: AtaRow[] | AtaRow | null })[]).map(
+    ({ tar_atas, ...e }) => {
+      const a = Array.isArray(tar_atas) ? tar_atas[0] : tar_atas;
+      return { ...e, ata: a ? { id: a.id, status: a.status } : null };
+    },
+  );
+}
+
+export interface AtaCompleta {
+  ata: AtaRow;
+  itens: ItemAtaRow[];
+}
+export async function lerAta(eventoId: string): Promise<AtaCompleta | null> {
+  const { data, error } = await supabase
+    .from("tar_atas")
+    .select("*, tar_ata_itens(*)")
+    .eq("evento_id", eventoId)
+    .maybeSingle();
+  falhou(error);
+  if (!data) return null;
+  const { tar_ata_itens, ...ata } = data;
+  return { ata, itens: (tar_ata_itens ?? []).sort((a, b) => a.ordem - b.ordem) };
+}
+export async function criarAta(
+  eventoId: string,
+  campos: Pick<AtaRow, "modelo"> & { presencas: NonNullable<Json>; assuntos: NonNullable<Json> },
+): Promise<AtaRow> {
+  const { data, error } = await supabase
+    .from("tar_atas")
+    .insert({ evento_id: eventoId, ...campos })
+    .select("*")
+    .single();
+  falhou(error);
+  return data!;
+}
+export async function salvarAta(
+  id: string,
+  campos: Partial<{
+    presencas: NonNullable<Json>;
+    assuntos: NonNullable<Json>;
+    status: string;
+    enviada_revisao_em: string | null;
+    aprovada_por: string | null;
+    aprovada_em: string | null;
+  }>,
+) {
+  const { error } = await supabase.from("tar_atas").update(campos).eq("id", id);
+  falhou(error);
+}
+
+// Grava os itens de ação: apaga os removidos, atualiza os existentes e insere os novos.
+export async function salvarItensAta(
+  ataId: string,
+  itens: {
+    id?: string;
+    descricao: string;
+    responsavel_id: string | null;
+    prazo: string | null;
+    tarefa_id?: string | null;
+  }[],
+  antigos: string[],
+): Promise<ItemAtaRow[]> {
+  const manter = new Set(itens.map((i) => i.id).filter(Boolean));
+  const sair = antigos.filter((id) => !manter.has(id));
+  if (sair.length) falhou((await supabase.from("tar_ata_itens").delete().in("id", sair)).error);
+  const out: ItemAtaRow[] = [];
+  for (const [ordem, i] of itens.entries()) {
+    const campos = {
+      descricao: i.descricao.trim(),
+      responsavel_id: i.responsavel_id,
+      prazo: i.prazo,
+      ordem,
+      tarefa_id: i.tarefa_id ?? null,
+    };
+    const r = i.id
+      ? await supabase.from("tar_ata_itens").update(campos).eq("id", i.id).select("*").single()
+      : await supabase
+          .from("tar_ata_itens")
+          .insert({ ata_id: ataId, ...campos })
+          .select("*")
+          .single();
+    falhou(r.error);
+    out.push(r.data!);
+  }
+  return out;
+}
+
+// Pendências marcadas "para a próxima reunião" na obra (as minhas e as dos outros que eu vejo).
+export async function pendenciasParaReuniao(empreendimentoId: string): Promise<PendenciaRow[]> {
+  const { data, error } = await supabase
+    .from("tar_pendencias")
+    .select("*")
+    .eq("status", "reuniao")
+    .eq("empreendimento_id", empreendimentoId)
+    .order("created_at");
+  falhou(error);
+  return data ?? [];
+}
+
+// Tarefas abertas dos quadros da obra (para a pauta e o PDF da semana).
+export async function tarefasDaObra(empreendimentoId: string): Promise<TarefaRow[]> {
+  const { data, error } = await supabase
+    .from("tar_tarefas")
+    .select("*")
+    .eq("empreendimento_id", empreendimentoId)
+    .eq("arquivada", false)
+    .limit(2000);
+  falhou(error);
+  return data ?? [];
+}
+
+// ───────────── PDF da semana ─────────────
+
+// Tarefas que podem entrar no PDF (abertas e concluídas a partir de `desde`), com lista e quadro.
+export async function tarefasParaSemana(
+  desde: string,
+): Promise<(TarefaRow & { quadro: string; tipo_quadro: string })[]> {
+  const { data, error } = await supabase
+    .from("tar_tarefas")
+    .select("*, tar_quadros(nome, tipo)")
+    .eq("arquivada", false)
+    .or(`concluida_em.is.null,concluida_em.gte.${desde}`)
+    .limit(3000);
+  falhou(error);
+  return (
+    (data ?? []) as unknown as (TarefaRow & {
+      tar_quadros: { nome: string; tipo: string } | null;
+    })[]
+  ).map(({ tar_quadros, ...t }) => ({
+    ...t,
+    quadro: tar_quadros?.nome ?? "",
+    tipo_quadro: tar_quadros?.tipo ?? "",
+  }));
+}
+export async function atasDoPeriodo(de: string, ate: string) {
+  const { data, error } = await supabase
+    .from("tar_eventos")
+    .select(
+      "id, titulo, inicio, empreendimento_id, tar_atas(status, assuntos, tar_ata_itens(descricao, responsavel_id, prazo))",
+    )
+    .eq("tipo", "reuniao")
+    .eq("cancelado", false)
+    .gte("inicio", de)
+    .lte("inicio", ate);
+  falhou(error);
+  return (data ?? []) as unknown as {
+    id: string;
+    titulo: string;
+    inicio: string;
+    empreendimento_id: string | null;
+    tar_atas:
+      | {
+          status: string;
+          assuntos: Json;
+          tar_ata_itens: {
+            descricao: string;
+            responsavel_id: string | null;
+            prazo: string | null;
+          }[];
+        }[]
+      | {
+          status: string;
+          assuntos: Json;
+          tar_ata_itens: {
+            descricao: string;
+            responsavel_id: string | null;
+            prazo: string | null;
+          }[];
+        }
+      | null;
+  }[];
+}
+
+// Eventos para a agenda do período: os que tocam o período e os recorrentes que começaram antes
+// (as repetições são calculadas na tela).
+export async function eventosDaAgenda(de: string, ate: string): Promise<EventoComParticipantes[]> {
+  const [noPeriodo, recorrentes] = await Promise.all([
+    eventosComParticipantes(de, ate),
+    supabase
+      .from("tar_eventos")
+      .select("*, tar_evento_participantes(*)")
+      .eq("cancelado", false)
+      .not("recorrencia", "is", null)
+      .lt("inicio", de),
+  ]);
+  falhou(recorrentes.error);
+  const extra = (recorrentes.data ?? []).map(({ tar_evento_participantes, ...e }) => ({
+    ...e,
+    participantes: tar_evento_participantes ?? [],
+  }));
+  const vistos = new Set(noPeriodo.map((e) => e.id));
+  return [...noPeriodo, ...extra.filter((e) => !vistos.has(e.id))];
 }

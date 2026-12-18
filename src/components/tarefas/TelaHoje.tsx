@@ -2,7 +2,15 @@
 // nesta semana, pendências na caixa de entrada e reuniões com ata pendente; botões grandes
 // "+ Tarefa", "+ Pendência" e "+ Compromisso".
 import { useCallback, useEffect, useState } from "react";
-import { CalendarPlus, ClipboardList, Inbox, ListPlus, MapPin, Users } from "lucide-react";
+import {
+  CalendarPlus,
+  ClipboardList,
+  FileDown,
+  Inbox,
+  ListPlus,
+  MapPin,
+  Users,
+} from "lucide-react";
 import { usePerfil } from "@/components/PerfilContext";
 import type { Empreendimento } from "@/lib/empreendimentos";
 import { dataEmBrasilia, separarHoje } from "@/lib/tarefas";
@@ -30,6 +38,7 @@ export function TelaHoje({
   onNovoCompromisso,
   onAbrirTarefa,
   onIrPara,
+  onPdfSemana,
 }: {
   emp: Empreendimento;
   ctx: CtxTarefas;
@@ -39,6 +48,7 @@ export function TelaHoje({
   onNovoCompromisso: () => void;
   onAbrirTarefa: (id: string) => void;
   onIrPara: (aba: "pendencias" | "reunioes" | "agenda") => void;
+  onPdfSemana: () => void;
 }) {
   const perfil = usePerfil();
   const [tarefas, setTarefas] = useState<TarefaComLocal[] | null>(null);
@@ -96,6 +106,23 @@ export function TelaHoje({
         <button type="button" className={botao} onClick={onNovoCompromisso}>
           <CalendarPlus className="h-7 w-7 text-obra-dourado-texto" aria-hidden />
           <span className="text-sm">+ Compromisso</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          className="obra-btn-claro min-h-11 px-3 text-sm"
+          onClick={() => onIrPara("agenda")}
+        >
+          Ver a agenda
+        </button>
+        <button
+          type="button"
+          className="obra-btn-claro min-h-11 px-3 text-sm"
+          onClick={onPdfSemana}
+        >
+          <FileDown className="h-4 w-4" aria-hidden /> PDF da semana
         </button>
       </div>
 

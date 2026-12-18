@@ -1,5 +1,6 @@
-// Agenda e Tarefas (/tarefas): abas Hoje | Kanban | Pendências | Equipes (lembra a última).
-// ?tarefa=<id> abre a tarefa (links das notificações e dos e-mails).
+// Agenda e Tarefas (/tarefas): abas Hoje | Kanban | Agenda | Pendências | Reuniões e atas | Equipes
+// (lembra a última). ?tarefa=<id> abre a tarefa; ?evento=<id> abre o compromisso (Agenda) ou a ata
+// (Reuniões) — links das notificações e dos e-mails.
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pagina, Pilulas } from "@/components/modulos";
@@ -9,6 +10,9 @@ import { TelaHoje } from "@/components/tarefas/TelaHoje";
 import { TelaKanban } from "@/components/tarefas/TelaKanban";
 import { TelaPendencias } from "@/components/tarefas/TelaPendencias";
 import { TelaEquipes } from "@/components/tarefas/TelaEquipes";
+import { TelaAgenda } from "@/components/tarefas/TelaAgenda";
+import { TelaReunioes } from "@/components/tarefas/TelaReunioes";
+import { PdfSemana } from "@/components/tarefas/PdfSemana";
 import { NovaTarefa, type OrigemNovaTarefa } from "@/components/tarefas/NovaTarefa";
 import { NovoCompromisso } from "@/components/tarefas/NovoCompromisso";
 import type { CtxTarefas } from "@/components/tarefas/comum";
@@ -28,11 +32,13 @@ import {
   type QuadroRow,
 } from "@/lib/tarefas-store";
 
-type AbaT = "hoje" | "kanban" | "pendencias" | "equipes";
+type AbaT = "hoje" | "kanban" | "agenda" | "pendencias" | "reunioes" | "equipes";
 const ABAS: { v: AbaT; l: string }[] = [
   { v: "hoje", l: "Hoje" },
   { v: "kanban", l: "Kanban" },
+  { v: "agenda", l: "Agenda" },
   { v: "pendencias", l: "Pendências" },
+  { v: "reunioes", l: "Reuniões e atas" },
   { v: "equipes", l: "Equipes" },
 ];
 const VALIDAS = ABAS.map((a) => a.v);
@@ -40,9 +46,10 @@ const VALIDAS = ABAS.map((a) => a.v);
 export const Route = createFileRoute("/tarefas/")({
   validateSearch: (
     s: Record<string, unknown>,
-  ): { aba?: AbaT | undefined; tarefa?: string | undefined } => ({
+  ): { aba?: AbaT | undefined; tarefa?: string | undefined; evento?: string | undefined } => ({
     ...(VALIDAS.includes(s["aba"] as AbaT) ? { aba: s["aba"] as AbaT } : {}),
     ...(typeof s["tarefa"] === "string" ? { tarefa: s["tarefa"] } : {}),
+    ...(typeof s["evento"] === "string" ? { evento: s["evento"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -67,11 +74,12 @@ function Page() {
 function Tarefas({ emp }: { emp: Empreendimento }) {
   const perfil = usePerfil();
   const navigate = useNavigate({ from: "/tarefas/" });
-  const { aba: pedida, tarefa } = Route.useSearch();
+  const { aba: pedida, tarefa, evento } = Route.useSearch();
   const listaObras = useEmpreendimentos().lista;
   const obras = useMemo(() => listaObras ?? [], [listaObras]);
   const aba: AbaT =
-    pedida ?? (tarefa ? "kanban" : ((lerUltimaAba("tarefas") as AbaT | null) ?? "hoje"));
+    pedida ??
+    (tarefa ? "kanban" : evento ? "agenda" : ((lerUltimaAba("tarefas") as AbaT | null) ?? "hoje"));
   const abaValida = VALIDAS.includes(aba) ? aba : "hoje";
   useEffect(() => gravarUltimaAba("tarefas", abaValida), [abaValida]);
 
@@ -91,6 +99,7 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
     pendencia?: PendenciaRow;
   } | null>(null);
   const [focarPendencia, setFocarPendencia] = useState(false);
+  const [pdfSemana, setPdfSemana] = useState(false);
 
   const carregarBase = useCallback(async () => {
     try {
@@ -127,8 +136,10 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
     [equipes, obras],
   );
 
-  const irPara = (a: AbaT, extra: { tarefa?: string } = {}) =>
+  const irPara = (a: AbaT, extra: { tarefa?: string; evento?: string } = {}) =>
     void navigate({ search: { aba: a, ...extra } });
+  const abrirEvento = (aba: "agenda" | "reunioes", id: string | null) =>
+    void navigate({ search: { aba, evento: id ?? undefined } });
   const abrirTarefa = (id: string | null) =>
     void navigate({ search: (s) => ({ ...s, aba: "kanban" as const, tarefa: id ?? undefined }) });
 
@@ -160,7 +171,31 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
           }}
           onNovoCompromisso={() => setNovoCompromisso({})}
           onAbrirTarefa={(id) => abrirTarefa(id)}
-          onIrPara={(a) => irPara(a === "pendencias" ? "pendencias" : "hoje")}
+          onIrPara={(a) => irPara(a)}
+          onPdfSemana={() => setPdfSemana(true)}
+        />
+      )}
+      {abaValida === "agenda" && (
+        <TelaAgenda
+          emp={emp}
+          pessoas={pessoas}
+          equipes={equipes}
+          ctx={ctx}
+          eventoAberto={evento ?? null}
+          onAbrirEvento={(id) => abrirEvento("agenda", id)}
+          onAbrirTarefa={(id) => abrirTarefa(id)}
+          onAta={(id) => abrirEvento("reunioes", id)}
+        />
+      )}
+      {abaValida === "reunioes" && (
+        <TelaReunioes
+          emp={emp}
+          pessoas={pessoas}
+          equipes={equipes}
+          ctx={ctx}
+          eventoAberto={evento ?? null}
+          onAbrir={(id) => abrirEvento("reunioes", id)}
+          onAbrirTarefa={(id) => abrirTarefa(id)}
         />
       )}
       {abaValida === "kanban" && (
@@ -225,6 +260,14 @@ function Tarefas({ emp }: { emp: Empreendimento }) {
               setVersao((v) => v + 1),
             );
           }}
+        />
+      )}
+      {pdfSemana && (
+        <PdfSemana
+          emp={emp}
+          pessoas={pessoas}
+          equipes={equipes}
+          onFechar={() => setPdfSemana(false)}
         />
       )}
       {novoCompromisso && (

@@ -32,10 +32,36 @@ Quadro de gestão das tarefas administrativas da equipe da obra (`/tarefas`, mó
 - Tarefa recorrente: ao concluir, a próxima é criada na primeira lista do quadro com o novo prazo.
   "Só dias úteis" pula sábado e domingo (feriados ainda não entram).
 
+## Etapa 2
+
+- **Agenda** (aba Agenda): visões dia, semana, mês e lista (padrão no celular); minha agenda, da
+  obra ou de uma equipe; prazos das tarefas na agenda (liga/desliga, vai para as preferências).
+  No computador, arrastar o compromisso remarca (semana/dia: dia e hora; mês: o dia, mantendo a
+  hora e a duração); os convidados internos são avisados e a sequência do .ics sobe. Repetições
+  semanais são calculadas na tela (`ocorrencias` em `src/lib/agenda.ts`); só o evento original
+  é arrastado.
+- **Compromisso/reunião completos** (`FormEvento`): tipo, modelo de reunião, dia e horário ou dia
+  inteiro, local, link, obra, pauta, repete toda semana (dias e "até"), lembretes, convidados da
+  empresa (pessoas e equipes) e de fora (nome + e-mail). Aviso de conflito pelos horários ocupados
+  dos convidados internos (`tar_ocupados`). Detalhe com a resposta de cada um e "Vou / Talvez /
+  Não vou".
+- **Reuniões e atas**: modelos (reunião de obra semanal, com projetistas, com cliente, de
+  segurança) com pauta padrão. "Começar a ata" puxa: tarefas atrasadas da obra, restrições do
+  Prazo (pendentes até a próxima semana) e atividades atrasadas do Prazo, e as pendências marcadas
+  "para a próxima reunião". Presença pelos convidados (+ avulsos), anotações e decisões por
+  assunto, itens de ação (o quê, responsável, prazo) que viram tarefas ao salvar (origem "ata",
+  no quadro da obra; sem obra, no quadro pessoal) com o link de volta. Rascunho → enviar para
+  revisão (confere presença, conteúdo e responsáveis) → aprovar (organizador ou gerência); ao
+  aprovar, as pendências trazidas saem da fila. PDF da ata.
+- **PDF da semana** (botão no "Hoje"): semana, recorte (obra, equipe ou pessoa); agenda dia a dia,
+  concluídas (no prazo?), em andamento, atrasadas com dias de atraso, programadas para a próxima
+  semana, reuniões com decisões e itens de ação, indicadores e tabela por equipe
+  (`src/lib/semana-tarefas.ts` + `src/lib/tarefas-pdf.ts`, A4 retrato). Baixar ou compartilhar.
+- Testes: `src/test/agenda-atas.test.ts` (regras), `src/test/tarefas-pdf.test.ts` (gera os dois
+  PDFs; `ATA_PDF_SAIDA`/`SEMANA_PDF_SAIDA` gravam o arquivo), `src/test/agenda-telas.test.tsx`.
+
 ## Próximas etapas
 
-2. Agenda (dia, semana, mês, lista no celular; arrastar para remarcar), reuniões e atas (modelos,
-   itens puxados do Prazo e das pendências, aprovação, PDF), PDF da semana.
 3. E-mails (Edge Function existente), convite com .ics e resposta do externo, lembretes, resumo
    diário, preferências, envio e agendamento do PDF semanal, .ics privado por pessoa.
 4. "Criar tarefa" nos outros módulos (com o link de volta) e compromissos/tarefas no RDO.
