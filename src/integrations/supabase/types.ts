@@ -11967,6 +11967,13 @@ export type Database = {
             referencedColumns: ["empresa_id", "quadro_id", "id"];
           },
           {
+            foreignKeyName: "tar_tarefas_quadro_fk";
+            columns: ["empresa_id", "quadro_id"];
+            isOneToOne: false;
+            referencedRelation: "tar_quadros";
+            referencedColumns: ["empresa_id", "id"];
+          },
+          {
             foreignKeyName: "tar_tarefas_responsavel_id_fkey";
             columns: ["responsavel_id"];
             isOneToOne: false;

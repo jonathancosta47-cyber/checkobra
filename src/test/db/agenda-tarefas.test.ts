@@ -58,6 +58,29 @@ beforeAll(async () => {
 let equipe = "";
 let quadroEquipe = "";
 let listaEquipe = "";
+describe("relações para a API (embutir nas consultas)", () => {
+  it("as tabelas que a tela embute têm chave estrangeira direta", async () => {
+    // o PostgREST só embute por FK: tar_tarefas → tar_quadros/tar_listas, tar_eventos → tar_atas…
+    const pares = (
+      await db.query<{ de: string; para: string }>(`
+        select c.conrelid::regclass::text as de, c.confrelid::regclass::text as para
+          from pg_constraint c where c.contype = 'f' and c.conrelid::regclass::text like 'tar_%'`)
+    ).rows.map((r) => `${r.de}>${r.para}`);
+    for (const p of [
+      "tar_tarefas>tar_quadros",
+      "tar_tarefas>tar_listas",
+      "tar_checklist>tar_tarefas",
+      "tar_comentarios>tar_tarefas",
+      "tar_anexos>tar_tarefas",
+      "tar_atas>tar_eventos",
+      "tar_ata_itens>tar_atas",
+      "tar_evento_participantes>tar_eventos",
+      "tar_equipe_membros>tar_equipes",
+    ])
+      expect(pares, p).toContain(p);
+  });
+});
+
 describe("equipes e quadros", () => {
   it("a gerência cria a equipe e o quadro; o inspetor não cria quadro de obra", async () => {
     equipe = (
