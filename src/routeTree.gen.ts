@@ -97,6 +97,7 @@ import { Route as SuprimentosCotacoesRouteImport } from './routes/suprimentos.co
 import { Route as SuprimentosEstoqueRouteImport } from './routes/suprimentos.estoque'
 import { Route as SuprimentosPedidosRouteImport } from './routes/suprimentos.pedidos'
 import { Route as SuprimentosRequisicoesRouteImport } from './routes/suprimentos.requisicoes'
+import { Route as TarefasIndexRouteImport } from './routes/tarefas.index'
 import { Route as TvSegurancaTokenRouteImport } from './routes/tv-seguranca.$token'
 import { Route as TvTokenRouteImport } from './routes/tv.$token'
 import { Route as VistoriasIndexRouteImport } from './routes/vistorias.index'
@@ -564,6 +565,11 @@ const SuprimentosRequisicoesRoute = SuprimentosRequisicoesRouteImport.update({
   path: '/suprimentos/requisicoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TarefasIndexRoute = TarefasIndexRouteImport.update({
+  id: '/tarefas/',
+  path: '/tarefas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TvSegurancaTokenRoute = TvSegurancaTokenRouteImport.update({
   id: '/tv-seguranca/$token',
   path: '/tv-seguranca/$token',
@@ -777,6 +783,7 @@ export interface FileRoutesByFullPath {
   '/qualidade/': typeof QualidadeIndexRoute
   '/seguranca/': typeof SegurancaIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
+  '/tarefas/': typeof TarefasIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
@@ -889,6 +896,7 @@ export interface FileRoutesByTo {
   '/qualidade': typeof QualidadeIndexRoute
   '/seguranca': typeof SegurancaIndexRoute
   '/suprimentos': typeof SuprimentosIndexRoute
+  '/tarefas': typeof TarefasIndexRoute
   '/vistorias': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
@@ -1002,6 +1010,7 @@ export interface FileRoutesById {
   '/qualidade/': typeof QualidadeIndexRoute
   '/seguranca/': typeof SegurancaIndexRoute
   '/suprimentos/': typeof SuprimentosIndexRoute
+  '/tarefas/': typeof TarefasIndexRoute
   '/vistorias/': typeof VistoriasIndexRoute
   '/admin/assinantes/$empresaId': typeof AdminAssinantesEmpresaIdRoute
   '/configuracoes/importacoes/cronograma': typeof ConfiguracoesImportacoesCronogramaRoute
@@ -1116,6 +1125,7 @@ export interface FileRouteTypes {
     | '/qualidade/'
     | '/seguranca/'
     | '/suprimentos/'
+    | '/tarefas/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
@@ -1228,6 +1238,7 @@ export interface FileRouteTypes {
     | '/qualidade'
     | '/seguranca'
     | '/suprimentos'
+    | '/tarefas'
     | '/vistorias'
     | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
@@ -1340,6 +1351,7 @@ export interface FileRouteTypes {
     | '/qualidade/'
     | '/seguranca/'
     | '/suprimentos/'
+    | '/tarefas/'
     | '/vistorias/'
     | '/admin/assinantes/$empresaId'
     | '/configuracoes/importacoes/cronograma'
@@ -1453,6 +1465,7 @@ export interface RootRouteChildren {
   QualidadeIndexRoute: typeof QualidadeIndexRoute
   SegurancaIndexRoute: typeof SegurancaIndexRoute
   SuprimentosIndexRoute: typeof SuprimentosIndexRoute
+  TarefasIndexRoute: typeof TarefasIndexRoute
   VistoriasIndexRoute: typeof VistoriasIndexRoute
   AdminAssinantesEmpresaIdRoute: typeof AdminAssinantesEmpresaIdRoute
   ConfiguracoesImportacoesCronogramaRoute: typeof ConfiguracoesImportacoesCronogramaRoute
@@ -2091,6 +2104,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuprimentosRequisicoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tarefas/': {
+      id: '/tarefas/'
+      path: '/tarefas'
+      fullPath: '/tarefas/'
+      preLoaderRoute: typeof TarefasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tv-seguranca/$token': {
       id: '/tv-seguranca/$token'
       path: '/tv-seguranca/$token'
@@ -2341,6 +2361,7 @@ const rootRouteChildren: RootRouteChildren = {
   QualidadeIndexRoute: QualidadeIndexRoute,
   SegurancaIndexRoute: SegurancaIndexRoute,
   SuprimentosIndexRoute: SuprimentosIndexRoute,
+  TarefasIndexRoute: TarefasIndexRoute,
   VistoriasIndexRoute: VistoriasIndexRoute,
   AdminAssinantesEmpresaIdRoute: AdminAssinantesEmpresaIdRoute,
   ConfiguracoesImportacoesCronogramaRoute:
